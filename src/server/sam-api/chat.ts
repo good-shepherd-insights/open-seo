@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getHostedBaseUrl } from "@/lib/auth";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { AppError } from "@/server/lib/errors";
-import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { SamSessionRepository } from "@/server/features/sam/SamSessionRepository";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { callSam } from "@/server/sam-api/pass";
@@ -59,10 +59,7 @@ export async function handleSamChatRequest(
   );
   const project =
     session &&
-    (await ProjectRepository.getProjectForOrganization(
-      session.projectId,
-      user.organizationId,
-    ));
+    (await ProjectService.getAccessibleProject(user, session.projectId));
   if (!session || !project) return new Response("Forbidden", { status: 403 });
 
   const pass = {

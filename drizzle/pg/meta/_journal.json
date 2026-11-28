@@ -379,6 +379,13 @@
       "when": 1795474589352,
       "tag": "0053_famous_thunderbolt",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797002108949,
+      "tag": "0054_member_projects",
+      "breakpoints": true
     }
   ]
 }

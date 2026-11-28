@@ -9,13 +9,13 @@ vi.mock("@/db", () => ({
   withTenant: (_tenant: unknown, fn: () => unknown) => fn(),
 }));
 
-const { getProjectForOrganization, getSuggestions } = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+const { getAccessibleProject, getSuggestions } = vi.hoisted(() => ({
+  getAccessibleProject: vi.fn(),
   getSuggestions: vi.fn(),
 }));
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
-  ProjectService: { getProjectForOrganization },
+  ProjectService: { getAccessibleProject },
 }));
 vi.mock("@/server/features/keywords/services/KeywordSuggestionService", () => ({
   KeywordSuggestionService: { getSuggestions },
@@ -23,7 +23,7 @@ vi.mock("@/server/features/keywords/services/KeywordSuggestionService", () => ({
 
 describe("get_suggested_keywords", () => {
   beforeEach(() => {
-    getProjectForOrganization.mockResolvedValue({
+    getAccessibleProject.mockResolvedValue({
       id: "project_1",
       domain: "harborviewjeep.com",
     });
