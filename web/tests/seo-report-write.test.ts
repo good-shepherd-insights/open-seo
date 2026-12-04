@@ -259,7 +259,11 @@ it("holds every lookup to the size the budget was reserved for, whatever the mod
   // Five keywords, each read three times, page one only.
   expect(sent("/serp/")).toHaveLength(15);
   for (const { payload } of sent("/serp/")) expect(payload.depth).toBe(10);
-  expect(sent("ranked_keywords")[0]!.payload.limit).toBe(100);
+  // Organic rankings only: DataForSEO counts ads unless asked not to.
+  expect(sent("ranked_keywords")[0]!.payload).toMatchObject({
+    limit: 100,
+    item_types: ["organic"],
+  });
 });
 
 it("refuses a tool once it has had its calls, and reads no more than twelve pages", async () => {
