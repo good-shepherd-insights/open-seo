@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { Monitor, Plus, Settings, Smartphone } from "lucide-react";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
@@ -14,10 +15,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
-import { LOCATIONS } from "@/client/features/keywords/locations";
 import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
 import { formatNextCheck } from "./scheduleTime";
-import { formatLocationLabel } from "@/shared/keyword-locations";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import {
   comparePeriodSchema,
@@ -43,6 +42,7 @@ export function RankTrackingDetailHeader({
   onComparePeriodChange,
   onEdit,
   onToggleAddKeywords,
+  locationSwitcher,
 }: {
   config: RankTrackingConfig;
   run: { lastCheckedAt: string | null } | null | undefined;
@@ -54,6 +54,7 @@ export function RankTrackingDetailHeader({
   onComparePeriodChange: (v: ComparePeriod) => void;
   onEdit: () => void;
   onToggleAddKeywords: () => void;
+  locationSwitcher: ReactNode;
 }) {
   const analyze = useAnalyzeWithSam("Rankings");
   return (
@@ -62,13 +63,10 @@ export function RankTrackingDetailHeader({
         <div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="text-lg font-semibold">{config.domain}</h2>
+            {locationSwitcher}
             {analyze.button}
           </div>
           <p className="text-xs text-muted-foreground">
-            {config.locationName
-              ? formatLocationLabel(config.locationName, 2)
-              : (LOCATIONS[config.locationCode] ?? "US")}{" "}
-            &middot;{" "}
             {config.devices === "desktop" ? (
               devicesLabel(config.devices)
             ) : (

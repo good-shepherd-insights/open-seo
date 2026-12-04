@@ -9,11 +9,18 @@ import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
-import { Field, FieldLabel } from "@/client/components/ui/field";
+import { Checkbox } from "@/client/components/ui/checkbox";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from "@/client/components/ui/field";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { domainField, normalizeDomain } from "@/types/schemas/domain";
 import {
@@ -25,6 +32,7 @@ import { getLanguageCode } from "@/client/features/keywords/locations";
 import {
   SERP_LANGUAGE_OPTIONS,
   getIsoCountryCode,
+  isSupportedLocationCode,
 } from "@/shared/keyword-locations";
 import type { ProjectMarket } from "@/client/features/projects/types";
 import { QueryError } from "@/client/components/QueryState";
@@ -44,13 +52,21 @@ import {
   type LocalScheduleTime,
 } from "./scheduleTime";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
+import { marketLabel } from "./LocationSwitcher";
 
 type Props = {
   projectId: string;
   existingConfig?: RankTrackingConfig | null;
+  /** Source tracker when adding another location for the same domain. */
+  addLocationFrom?: {
+    config: RankTrackingConfig;
+    keywordCount: number;
+  } | null;
   onClose: () => void;
   onSaved: (createdConfigId?: string) => void;
   onConfigCreated?: () => void;
+  /** Switch from edit settings into the add-location dialog for this domain. */
+  onAddLocation?: () => void;
 };
 
 type ConfigFormValues = Omit<SaveConfigInput, "scheduleTime"> & {
@@ -88,20 +104,16 @@ function validateConfig(values: ConfigFormValues) {
   return Object.keys(fields).length > 0 ? { fields } : undefined;
 }
 
-export function RankTrackingConfigModal({
-  projectId,
-  existingConfig,
-  onClose,
-  onSaved,
-  onConfigCreated,
-}: Props) {
+export function RankTrackingConfigModal(props: Props) {
+  const { projectId, existingConfig, addLocationFrom, onClose } = props;
   // A new domain starts from the project's market, so it waits for projects.
   const projectsQuery = useQuery({
     ...projectsQueryOptions(),
-    enabled: !existingConfig,
+    enabled: !existingConfig && !addLocationFrom,
   });
   const initialMarket =
     existingConfig ??
+    addLocationFrom?.config ??
     projectsQuery.data?.find((project) => project.id === projectId);
 
   if (!initialMarket) {
@@ -134,28 +146,29 @@ export function RankTrackingConfigModal({
   }
 
   return (
-    <RankTrackingConfigModalContent
-      projectId={projectId}
-      existingConfig={existingConfig}
-      initialMarket={initialMarket}
-      onClose={onClose}
-      onSaved={onSaved}
-      onConfigCreated={onConfigCreated}
-    />
+    <RankTrackingConfigModalContent {...props} initialMarket={initialMarket} />
   );
 }
 
 function RankTrackingConfigModalContent({
   projectId,
   existingConfig,
+  addLocationFrom,
   initialMarket,
   onClose,
   onSaved,
   onConfigCreated,
+  onAddLocation,
 }: Props & { initialMarket: ProjectMarket }) {
   const countryId = useId();
   const isEdit = !!existingConfig;
+  const isAddLocation = !isEdit && !!addLocationFrom;
+  const sourceConfig = addLocationFrom?.config ?? null;
+  const sourceKeywordCount = addLocationFrom?.keywordCount ?? 0;
   const [createdConfigId, setCreatedConfigId] = useState<string>();
+  const [copyKeywords, setCopyKeywords] = useState(
+    isAddLocation && sourceKeywordCount > 0,
+  );
   // An untouched edit leaves the stored run time alone; anything that changes
   // the schedule sends the time on screen so it is the one that gets saved.
   const [scheduleTimeEdited, setScheduleTimeEdited] = useState(false);
@@ -163,9 +176,14 @@ function RankTrackingConfigModalContent({
   const { createMutation, updateMutation } = useSaveConfigMutations({
     projectId,
     existingConfig,
-    onCreated: (configId) => {
-      setCreatedConfigId(configId);
+    isAddLocation,
+    onCreated: (configId, { copiedFromSource }) => {
       onConfigCreated?.();
+      if (copiedFromSource) {
+        onSaved(configId);
+      } else {
+        setCreatedConfigId(configId);
+      }
     },
     onUpdated: () => onSaved(),
   });
@@ -173,20 +191,33 @@ function RankTrackingConfigModalContent({
   // Built once: the schedule default is random, and new default values would
   // reset the form on every render.
   const [defaultValues] = useState<ConfigFormValues>(() => ({
-    domain: existingConfig?.domain ?? "",
-    locationCode: existingConfig?.locationCode ?? initialMarket.locationCode,
-    languageCode: existingConfig?.languageCode ?? initialMarket.languageCode,
-    targetingMode: existingConfig?.locationName ? "local" : "national",
+    domain: existingConfig?.domain ?? sourceConfig?.domain ?? "",
+    locationCode:
+      existingConfig?.locationCode ??
+      (isAddLocation
+        ? sourceConfig && isSupportedLocationCode(sourceConfig.locationCode)
+          ? sourceConfig.locationCode
+          : 2840
+        : initialMarket.locationCode),
+    languageCode:
+      existingConfig?.languageCode ??
+      sourceConfig?.languageCode ??
+      initialMarket.languageCode,
+    targetingMode:
+      isAddLocation || existingConfig?.locationName ? "local" : "national",
     locationName: existingConfig?.locationName ?? undefined,
-    devices: existingConfig?.devices ?? "mobile",
-    schedule: existingConfig?.scheduleInterval ?? "weekly",
+    devices: existingConfig?.devices ?? sourceConfig?.devices ?? "mobile",
+    schedule:
+      existingConfig?.scheduleInterval ??
+      sourceConfig?.scheduleInterval ??
+      "weekly",
     // Shown and edited in the browser's timezone; the server converts it to UTC.
     scheduleTime: localScheduleTimeFrom(
       existingConfig?.nextCheckAt
         ? parseDbTimestamp(existingConfig.nextCheckAt)
         : randomScheduleDate(),
     ),
-    serpDepth: existingConfig?.serpDepth ?? 40,
+    serpDepth: existingConfig?.serpDepth ?? sourceConfig?.serpDepth ?? 40,
   }));
 
   const form = useAppForm({
@@ -207,6 +238,10 @@ function RankTrackingConfigModalContent({
         scheduleTime: sendScheduleTime
           ? withBrowserTimeZone(value.scheduleTime)
           : undefined,
+        copyKeywordsFromConfigId:
+          isAddLocation && copyKeywords && sourceConfig
+            ? sourceConfig.id
+            : undefined,
       };
       await (isEdit
         ? updateMutation.mutateAsync(input)
@@ -245,73 +280,95 @@ function RankTrackingConfigModalContent({
             <form.Form className="flex flex-col gap-4">
               <DialogHeader>
                 <DialogTitle>
-                  {isEdit ? "Edit Domain Config" : "Add Domain"}
+                  {isEdit
+                    ? "Edit Domain Config"
+                    : isAddLocation
+                      ? "Add a location"
+                      : "Add Domain"}
                 </DialogTitle>
+                {isAddLocation && sourceConfig ? (
+                  <DialogDescription>
+                    Track {sourceConfig.domain} in another city or country.
+                  </DialogDescription>
+                ) : null}
               </DialogHeader>
 
-              <form.AppField
-                name="domain"
-                listeners={{
-                  onBlur: ({ value }) => {
-                    try {
-                      form.setFieldValue("domain", normalizeDomain(value), {
-                        dontValidate: true,
-                      });
-                    } catch {
-                      // Keep invalid partial input editable; submit shows the error.
-                    }
-                  },
-                }}
-              >
-                {(field) => (
-                  <field.TextField
-                    label="Target Domain"
-                    placeholder="example.com"
-                  />
-                )}
-              </form.AppField>
-
-              <Field>
-                <FieldLabel htmlFor={countryId}>Country</FieldLabel>
-                <CountryCombobox
-                  id={countryId}
-                  value={values.locationCode}
-                  onChange={(locationCode) => {
-                    form.setFieldValue("locationCode", locationCode);
-                    form.setFieldValue(
-                      "languageCode",
-                      getLanguageCode(locationCode),
-                    );
-                    // A picked city belongs to the previous country.
-                    form.setFieldValue("locationName", undefined);
+              {!isAddLocation ? (
+                <form.AppField
+                  name="domain"
+                  listeners={{
+                    onBlur: ({ value }) => {
+                      try {
+                        form.setFieldValue("domain", normalizeDomain(value), {
+                          dontValidate: true,
+                        });
+                      } catch {
+                        // Keep invalid partial input editable; submit shows the error.
+                      }
+                    },
                   }}
+                >
+                  {(field) => (
+                    <field.TextField
+                      label="Target Domain"
+                      placeholder="example.com"
+                    />
+                  )}
+                </form.AppField>
+              ) : null}
+
+              {isEdit ? (
+                <LockedMarket
+                  config={existingConfig}
+                  onAddLocation={onAddLocation}
                 />
-              </Field>
+              ) : (
+                <>
+                  <Field>
+                    <FieldLabel htmlFor={countryId}>Country</FieldLabel>
+                    <CountryCombobox
+                      id={countryId}
+                      value={values.locationCode}
+                      onChange={(locationCode) => {
+                        form.setFieldValue("locationCode", locationCode);
+                        form.setFieldValue(
+                          "languageCode",
+                          getLanguageCode(locationCode),
+                        );
+                        // A picked city belongs to the previous country.
+                        form.setFieldValue("locationName", undefined);
+                      }}
+                    />
+                  </Field>
 
-              <form.Field name="locationName">
-                {(field) => (
-                  <SearchTargetingField
-                    mode={values.targetingMode}
-                    onModeChange={(mode) =>
-                      form.setFieldValue("targetingMode", mode)
-                    }
-                    locationName={field.state.value}
-                    onLocationNameChange={field.handleChange}
-                    countryCode={getIsoCountryCode(values.locationCode)}
-                    error={getFieldError(field.state.meta.errors) ?? undefined}
-                  />
-                )}
-              </form.Field>
+                  <form.Field name="locationName">
+                    {(field) => (
+                      <SearchTargetingField
+                        mode={values.targetingMode}
+                        onModeChange={(mode) =>
+                          form.setFieldValue("targetingMode", mode)
+                        }
+                        locationName={field.state.value}
+                        onLocationNameChange={field.handleChange}
+                        countryCode={getIsoCountryCode(values.locationCode)}
+                        error={
+                          getFieldError(field.state.meta.errors) ?? undefined
+                        }
+                      />
+                    )}
+                  </form.Field>
 
-              <form.AppField name="languageCode">
-                {(field) => (
-                  <field.SelectField
-                    label="Language"
-                    items={LANGUAGE_ITEMS}
-                    description="Defaults to the country's language. Any language can be tracked in any country — pick the one your customers search in."
-                  />
-                )}
-              </form.AppField>
+                  <form.AppField name="languageCode">
+                    {(field) => (
+                      <field.SelectField
+                        label="Language"
+                        items={LANGUAGE_ITEMS}
+                        description="Defaults to the country's language. Any language can be tracked in any country — pick the one your customers search in."
+                      />
+                    )}
+                  </form.AppField>
+                </>
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <form.AppField name="devices">
@@ -353,10 +410,34 @@ function RankTrackingConfigModalContent({
                 )}
               </form.AppField>
 
+              {isAddLocation && sourceConfig && sourceKeywordCount > 0 ? (
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id={`${countryId}-copy`}
+                    checked={copyKeywords}
+                    onCheckedChange={setCopyKeywords}
+                  />
+                  <FieldContent>
+                    <FieldLabel htmlFor={`${countryId}-copy`}>
+                      Copy {sourceKeywordCount}{" "}
+                      {sourceKeywordCount === 1 ? "keyword" : "keywords"} from{" "}
+                      {marketLabel(sourceConfig)}
+                    </FieldLabel>
+                    <FieldDescription>
+                      Keep the same keywords and pins, with local search volumes
+                      for this location.
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
+              ) : null}
+
               <CostEstimate
                 devices={values.devices}
                 serpDepth={values.serpDepth}
                 schedule={values.schedule}
+                keywordCount={
+                  isAddLocation && copyKeywords ? sourceKeywordCount : undefined
+                }
               />
 
               <DialogFooter>
@@ -369,7 +450,11 @@ function RankTrackingConfigModalContent({
                   Cancel
                 </Button>
                 <form.SubmitButton>
-                  {isEdit ? "Save Changes" : "Add Domain"}
+                  {isEdit
+                    ? "Save Changes"
+                    : isAddLocation
+                      ? "Add Location"
+                      : "Add Domain"}
                 </form.SubmitButton>
               </DialogFooter>
             </form.Form>
@@ -384,7 +469,10 @@ function CostEstimate({
   devices,
   serpDepth,
   schedule,
-}: Pick<ConfigFormValues, "devices" | "serpDepth" | "schedule">) {
+  keywordCount,
+}: Pick<ConfigFormValues, "devices" | "serpDepth" | "schedule"> & {
+  keywordCount?: number;
+}) {
   const { costUsd: costPerKeyword } = estimateRankCheckCredits(
     ["plain keyword"],
     devices,
@@ -392,24 +480,72 @@ function CostEstimate({
   );
   const checksPerMonth =
     schedule === "daily" ? 30 : schedule === "weekly" ? 4 : 1;
+  const copiedCost = keywordCount
+    ? estimateRankCheckCredits(
+        Array<string>(keywordCount).fill("plain keyword"),
+        devices,
+        serpDepth,
+      ).costUsd
+    : null;
+  const keywordsLabel = keywordCount
+    ? `${keywordCount} ${keywordCount === 1 ? "keyword" : "keywords"}`
+    : "50 keywords";
   return (
     <div className="space-y-0.5 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
       <div>
         <span className="font-mono font-semibold text-foreground">
-          up to ${costPerKeyword.toFixed(4)}
+          up to $
+          {copiedCost !== null
+            ? copiedCost.toFixed(2)
+            : costPerKeyword.toFixed(4)}
         </span>{" "}
-        per keyword per check
+        {copiedCost !== null
+          ? `for ${keywordsLabel} per check`
+          : "per keyword per check"}
       </div>
       <div>{RANK_CHECK_DURATION_COPY}</div>
       {schedule !== "manual" && (
         <div>
-          50 keywords would cost up to{" "}
+          {keywordsLabel} would cost up to{" "}
           <span className="font-mono font-semibold text-foreground">
-            ${(costPerKeyword * 50 * checksPerMonth).toFixed(2)}
+            ${((copiedCost ?? costPerKeyword * 50) * checksPerMonth).toFixed(2)}
           </span>
           /month
         </div>
       )}
     </div>
+  );
+}
+
+function LockedMarket({
+  config,
+  onAddLocation,
+}: {
+  config: RankTrackingConfig;
+  onAddLocation?: () => void;
+}) {
+  const language =
+    SERP_LANGUAGE_OPTIONS.find((option) => option.code === config.languageCode)
+      ?.label ?? config.languageCode;
+  return (
+    <Field>
+      <FieldLabel>Location &amp; language</FieldLabel>
+      <div className="rounded-lg bg-muted px-3 py-2.5 text-sm">
+        {marketLabel(config)}
+        {config.locationName ? null : " (whole country)"} &middot; {language}
+      </div>
+      {onAddLocation ? (
+        <FieldDescription>
+          <button
+            type="button"
+            className="underline underline-offset-2"
+            onClick={onAddLocation}
+          >
+            Add a new location
+          </button>{" "}
+          to track somewhere else.
+        </FieldDescription>
+      ) : null}
+    </Field>
   );
 }
