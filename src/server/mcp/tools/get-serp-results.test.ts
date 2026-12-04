@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { getSerpResultsTool } from "./get-serp-results";
 import { makeToolContext, textContent } from "./tool-test-support";
 import { serpSchema } from "@/shared/mcp-contracts";
@@ -294,5 +295,70 @@ describe("get_serp_results", () => {
     await getSerpResultsTool.handler(args, toolContext);
 
     expect(post).toHaveBeenCalledTimes(3);
+  });
+
+  it("accepts a bare keyword string as a query", async () => {
+    const { post } = mockSearch(completed(organic(1, "a.com")));
+    const schema = z.object(getSerpResultsTool.config.inputSchema);
+
+    expect(
+      schema.safeParse({ projectId: "project_1", queries: ["seo tools"] })
+        .success,
+    ).toBe(true);
+    await getSerpResultsTool.handler(
+      { projectId: "project_1", queries: ["seo tools"] },
+      toolContext,
+    );
+
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ keyword: "seo tools" }),
+    );
+  });
+
+  it("explains a queries value that isn't a list of searches", () => {
+    const parsed = z
+      .object(getSerpResultsTool.config.inputSchema)
+      .safeParse({ projectId: "project_1", queries: "seo tools" });
+
+    expect(parsed.error?.issues[0].message).toContain(
+      "Expected a list of 1 to 10 searches",
+    );
+  });
+
+  it("reads an ISO 3166 country number as its DataForSEO code and says so", async () => {
+    const { post } = mockSearch(completed(organic(1, "a.com")));
+    const query = { keyword: "seo tools", locationCode: 826 };
+
+    expect(
+      z
+        .object(getSerpResultsTool.config.inputSchema)
+        .safeParse({ projectId: "project_1", queries: [query] }).success,
+    ).toBe(true);
+    const result = await getSerpResultsTool.handler(
+      { projectId: "project_1", queries: [query] },
+      toolContext,
+    );
+
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ locationCode: 2826 }),
+    );
+    expect(textContent(result)).toContain("locationCode 826 read as 2826 (UK)");
+  });
+
+  it("fails only the query with an unknown location code, and says what to use", async () => {
+    mockSearch(completed(organic(1, "a.com")));
+
+    const result = await getSerpResultsTool.handler(
+      {
+        projectId: "project_1",
+        queries: [{ keyword: "bad", locationCode: 9999 }, "seo tools"],
+      },
+      toolContext,
+    );
+
+    expect(textContent(result)).toContain(
+      '"bad": FAILED — Unsupported location code 9999.',
+    );
+    expect(textContent(result)).toContain("1 of 2 queries succeeded.");
   });
 });

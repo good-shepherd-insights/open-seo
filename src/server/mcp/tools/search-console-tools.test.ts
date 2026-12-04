@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { GscApiError, GscNotConnectedError } from "@/server/lib/gscErrors";
 import {
   getSearchConsolePerformanceTool,
@@ -322,6 +323,16 @@ describe("get_search_console_performance", () => {
       reason: "gsc_oauth_not_configured",
     });
     expect(mocks.GscService.getPerformance).not.toHaveBeenCalled();
+  });
+
+  it.each([["query"], [[]]])("explains dimensions %j", (dimensions) => {
+    const parsed = z
+      .object(getSearchConsolePerformanceTool.config.inputSchema)
+      .safeParse({ projectId: "project_1", dimensions });
+
+    expect(parsed.error?.issues[0].message).toBe(
+      'Expected a list of 1 to 4 of query, page, country, device, date, searchAppearance, brandedClassification, e.g. ["query", "page"].',
+    );
   });
 });
 

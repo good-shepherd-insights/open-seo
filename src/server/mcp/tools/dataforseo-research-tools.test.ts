@@ -587,6 +587,19 @@ describe("get_ranked_keywords scope handling", () => {
     );
   });
 
+  it.each([
+    ["www.acmeexample.com", true],
+    ["acmeexample.com/blog", true],
+    ["https://acmeexample.com/pricing", true],
+    ["not a domain", false],
+  ])("checks target %s at the input boundary", (target, ok) => {
+    expect(
+      z
+        .object(researchTools.getRankedKeywordsTool.config.inputSchema)
+        .safeParse({ projectId: "project_1", target }).success,
+    ).toBe(ok);
+  });
+
   it("defaults a bare domain to subdomains scope with no scope filters", async () => {
     const result = await researchTools.getRankedKeywordsTool.handler(
       { projectId: "project_1", target: "acmeexample.com" },

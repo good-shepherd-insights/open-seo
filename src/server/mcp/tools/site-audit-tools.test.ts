@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 const {
   hasPaidPlanMock,
@@ -156,6 +157,39 @@ describe("run_site_audit page budget", () => {
     );
     expect(textContent(result)).not.toContain("limited to");
   });
+
+  it.each([
+    [
+      5,
+      10,
+      "Audits crawl at least 10 pages, so this one has a budget of 10, not the 5 requested.",
+    ],
+    [
+      20_000,
+      10_000,
+      "Audits are limited to 10,000 pages, so this audit covers at most 10,000 of the 20,000 requested.",
+    ],
+  ])(
+    "runs a %i-page budget at %i and says so",
+    async (requested, expected, note) => {
+      hasPaidPlanMock.mockResolvedValue(true);
+
+      expect(
+        z.object(runSiteAuditTool.config.inputSchema).safeParse({
+          projectId: "project-1",
+          url: "https://example.com",
+          maxPages: requested,
+        }).success,
+      ).toBe(true);
+      const result = await runAudit(requested);
+
+      expect(workflowCreateMock.mock.calls[0][0].params.config.maxPages).toBe(
+        expected,
+      );
+      expect(textContent(result)).toContain(note);
+      expect(result.structuredContent).toMatchObject({ adjusted: note });
+    },
+  );
 
   it("defaults a URL with a path to subfolder scope and lets domain scope opt out", async () => {
     hasPaidPlanMock.mockResolvedValue(true);
