@@ -7,6 +7,7 @@ import { RecentSearches } from "@/client/components/RecentSearches";
 import { LOCATIONS } from "@/client/features/keywords/utils";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import type { KeywordResearchControllerState } from "./types";
+import { normalizeKeyword } from "@/shared/keyword-text";
 import {
   KeywordSuggestions,
   keywordSuggestionsQueryOptions,
@@ -56,7 +57,7 @@ export function KeywordResearchNoResults({
 export function KeywordSearchHistory({ controller, projectId }: Props) {
   const suggestionsQuery = useQuery(keywordSuggestionsQueryOptions(projectId));
   const searched = new Set(
-    controller.history.map((item) => item.keyword.trim().toLowerCase()),
+    controller.history.map((item) => normalizeKeyword(item.keyword)),
   );
   const suggestions = (suggestionsQuery.data?.suggestions ?? []).filter(
     (suggestion) => !searched.has(suggestion.keyword),
