@@ -42,6 +42,8 @@ export function LaunchView({
           maxPagesLimit={controller.maxPagesLimit}
           canRenderJavaScript={controller.canRenderJavaScript}
           outOfCredits={controller.outOfCredits}
+          syncScopeForUrl={controller.syncScopeForUrl}
+          setScope={controller.setScope}
         />
 
         <AuditHistorySection

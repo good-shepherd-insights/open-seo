@@ -105,6 +105,9 @@ export function AuditReport({
         title={extractHostname(audit.startUrl)}
         description={[
           formatStartedAt(audit.startedAt),
+          ...(audit.config.pathPrefix
+            ? [`Subfolder ${audit.config.pathPrefix}/`]
+            : []),
           `${plural(data.pageCount, "page")} crawled`,
           ...(testedCount > 0
             ? [`${testedCount} tested for speed on mobile and desktop`]

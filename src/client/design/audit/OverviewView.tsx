@@ -317,6 +317,20 @@ function About({ data }: { data: AuditResultsData }) {
             audit.completedAt ? formatStartedAt(audit.completedAt) : "–",
           ],
           ["Start page", audit.startUrl],
+          [
+            "Crawl scope",
+            audit.config.pathPrefix
+              ? `Subfolder ${audit.config.pathPrefix}/`
+              : "Domain",
+          ],
+          ...(audit.config.pathPrefix
+            ? [
+                ["Orphan page check", "Not run for a subfolder"] as [
+                  string,
+                  string,
+                ],
+              ]
+            : []),
           ["Page limit", audit.config.maxPages.toLocaleString()],
           ["Read", fetchClassCounts.ok.toLocaleString(), "good"],
           ["Blocked", fetchClassCounts.blocked.toLocaleString()],
