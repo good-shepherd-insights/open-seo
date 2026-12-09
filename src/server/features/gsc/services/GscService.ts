@@ -215,6 +215,8 @@ async function setSite(input: {
     projectId: input.projectId,
     organizationId: input.organizationId,
     siteUrl: input.siteUrl,
+    platform: match.platformProperty?.platform ?? null,
+    platformHandle: match.platformProperty?.handle ?? null,
     connectedByUserId: input.userId,
     gscAccountId: input.accountId,
     connectedAccountEmail,
