@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
+import { showErrorToast } from "@/client/lib/errorToast";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Button } from "@/client/components/ui/button";
@@ -79,7 +80,7 @@ export function InviteTeammateModal({
           onSubmit: { fields: { email: "This person is already a member." } },
         });
       } else {
-        toast.error(inviteErrorMessage(error));
+        showErrorToast(error, inviteErrorMessage(error));
       }
       // An email-send failure still creates the pending row — show it.
       onInvited();

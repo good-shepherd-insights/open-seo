@@ -19,6 +19,8 @@ import { z } from "zod";
 import { CURRENT_TERMS_VERSION } from "@/shared/terms";
 import { getAuthMode, isHostedAuthMode, usesBetterAuth } from "@/lib/auth-mode";
 import { AppError } from "@/server/lib/errors";
+import { assertCanAddMember } from "@/server/billing/plan-limits";
+import { FREE_PLAN_LIMITS } from "@/shared/billing";
 import { authConfigMissing } from "@/shared/errors";
 import { createApiKeyPlugin } from "@/lib/auth-api-key";
 import { getActiveOrganizationId } from "@/lib/auth-session";
@@ -88,6 +90,18 @@ const leftMemberSchema = z.object({
   organizationId: z.string().min(1),
 });
 
+// Better-auth shows a hook's message only when the hook throws its APIError.
+async function assertFreePlanMember(organizationId: string, members: number) {
+  try {
+    await assertCanAddMember(organizationId, members);
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw new APIError("FORBIDDEN", { message: error.message });
+    }
+    throw error;
+  }
+}
+
 function createAuth() {
   // Modes with their own accounts need the real configured URL (cookies,
   // callbacks, /api/auth routes all use it). The other self-hosted modes only
@@ -126,6 +140,11 @@ function createAuth() {
                     message: "Teammates can only be invited as admins.",
                   });
                 }
+                // Any invite would add a second user to a Free organization.
+                await assertFreePlanMember(
+                  invitation.organizationId,
+                  FREE_PLAN_LIMITS.users,
+                );
               },
               beforeAcceptInvitation: async ({ invitation, user }) => {
                 const existing = await AuthRepository.getMembership(
@@ -137,6 +156,11 @@ function createAuth() {
                     message: "You are already a member of this organization.",
                   });
                 }
+                // An invite sent while the organization paid for the Plan.
+                await assertFreePlanMember(
+                  invitation.organizationId,
+                  await AuthRepository.countMembers(invitation.organizationId),
+                );
               },
               // The invite flow only ever mints "admin", but the raw
               // update-member-role endpoint accepts any role string and the

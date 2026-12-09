@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUp, Square } from "lucide-react";
+import { useIsMobile } from "@/client/hooks/use-mobile";
 import {
   InputGroup,
   InputGroupAddon,
@@ -17,6 +18,7 @@ export function ChatComposer({
   /** Cancels the running turn; while busy the send button becomes Stop. */
   onStop: () => void;
 }) {
+  const isMobile = useIsMobile();
   const [value, setValue] = useState("");
 
   function submit() {
@@ -48,7 +50,11 @@ export function ChatComposer({
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={handleKey}
           rows={1}
-          placeholder="Ask SAM to research, analyze, or track anything…"
+          placeholder={
+            isMobile
+              ? "Ask SAM anything…"
+              : "Ask SAM to research, analyze, or track anything…"
+          }
           className="max-h-40 min-h-0 px-3 leading-relaxed"
         />
         <InputGroupAddon align="inline-end">

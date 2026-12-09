@@ -1,20 +1,5 @@
 import { waitUntil } from "cloudflare:workers";
-import {
-  insufficientCredits,
-  serviceUnavailable,
-  serviceTaskMissing,
-  urlInvalid,
-  domainInvalid,
-  crawlTargetBlocked,
-  forbidden,
-  notImplemented,
-  jsonRequired,
-  domainRequired,
-  unauthenticated,
-  notFound,
-  rateLimited,
-  authConfigMissing,
-} from "@/shared/errors";
+import { domainInvalid } from "@/shared/errors";
 import { identity, sortBy } from "remeda";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";

@@ -31,11 +31,21 @@ export const Route = createFileRoute("/_authenticated/onboarding/")({
   // asked for before useOnboardingRedirect sent them here.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { step: number; domain?: string; redirect?: string } => {
+  ): {
+    step: number;
+    domain?: string;
+    redirect?: string;
+    credits?: "paid" | "canceled";
+  } => {
     const raw = Number(search.step);
     return {
       step: Number.isFinite(raw) ? clampStep(raw) : 0,
       domain: typeof search.domain === "string" ? search.domain : undefined,
+      // Stripe's return to the starting credits step.
+      credits:
+        search.credits === "paid" || search.credits === "canceled"
+          ? search.credits
+          : undefined,
       redirect:
         typeof search.redirect === "string"
           ? normalizeAuthRedirect(search.redirect)
@@ -59,7 +69,7 @@ export const Route = createFileRoute("/_authenticated/onboarding/")({
 function OnboardingPage() {
   const { data: session } = useSession();
   const navigate = useNavigate();
-  const { step, domain, redirect: returnTo } = Route.useSearch();
+  const { step, domain, redirect: returnTo, credits } = Route.useSearch();
 
   const saveMutation = useMutation({
     mutationFn: (extra: { completed?: boolean }) =>
@@ -146,6 +156,7 @@ function OnboardingPage() {
       onSkip={handleSkip}
       onFinish={handleFinish}
       suggestedDomain={domain}
+      credits={credits}
       isSaving={saveMutation.isPending}
       accountMenu={<PlanPageAccountMenu email={session?.user?.email} />}
     />

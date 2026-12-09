@@ -63,6 +63,11 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
       <WebsiteSetupReview
         projectId={projectId}
         research={research}
+        draftedOverview={
+          !context.data?.sections.some(
+            (section) => section.key === "business_overview",
+          )
+        }
         saving={saveMutation.isPending}
         error={saveMutation.isError}
         onSave={(accepted) => saveMutation.mutate(accepted)}

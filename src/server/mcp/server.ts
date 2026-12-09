@@ -127,6 +127,7 @@ import {
 } from "@/server/mcp/tools/site-audit-cleanup-tools";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
 import { explorePromptTool } from "@/server/mcp/tools/explore-prompt";
+import { lookupBrandTool } from "@/server/mcp/tools/lookup-brand";
 import { registerWidgetResource } from "@/server/mcp/widget-resource";
 import { rememberWidgetResult } from "@/server/mcp/widget-results";
 import { MCP_WIDGET_TOOLS } from "@/shared/mcp-contracts";
@@ -280,6 +281,7 @@ export function registerOpenSeoTools(
   register(searchSerpLocationsTool);
   register(getAiVisibilityTrackerTool);
   register(explorePromptTool);
+  register(lookupBrandTool);
   register(generateAiVisibilityPromptsTool);
   register(researchAiVisibilityPromptsTool);
   register(completeAiResearchSetupTool);

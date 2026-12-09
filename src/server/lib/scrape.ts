@@ -5,6 +5,7 @@
 // gracefully (less text); a Browser Rendering upgrade can slot in behind this
 // same interface later.
 
+import { z } from "zod";
 import { DASHBOARD_URL } from "@/shared/branding";
 import { publicFetch } from "@/server/lib/public-fetch";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
@@ -242,11 +243,86 @@ export async function discoverSiteUrls(
  * Discovers a site's representative URLs (homepage + sitemap) and reads them.
  * Just URL discovery on top of readPages, which does the validated fetching.
  */
+const crawlSchema = z.object({
+  results: z.array(
+    z.object({
+      markdown: z.string(),
+      metadata: z.object({ url: z.string(), title: z.string().nullish() }),
+    }),
+  ),
+});
+const crawlUsageSchema = z.object({
+  key_metadata: z.object({ credits_consumed: z.number() }).optional(),
+});
+
+/**
+ * Reads the site through Context's crawl: one call that follows links from
+ * the start page and renders JavaScript, so it reaches the pages a business
+ * describes itself on (about, services, pricing, contact) instead of the
+ * sitemap's first entries. Null when Context is unavailable or fails, so the
+ * caller falls back to the plain fetch.
+ */
+async function crawlWithContext(
+  startUrl: string,
+  maxPages: number,
+  contextUsage: RenderUsage,
+): Promise<ScrapedPage[] | null> {
+  const contextFetch = await getContextFetch();
+  if (!contextFetch) return null;
+  try {
+    const response = await contextFetch(
+      "https://api.context.dev/v1/web/crawl",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          url: startUrl,
+          maxPages,
+          // Drops navigation and footers, which repeat on every page.
+          useMainContentOnly: true,
+          stopAfterMs: 60_000,
+        }),
+        signal: AbortSignal.timeout(70_000),
+      },
+    );
+    const json: unknown = await response.json();
+    // Bill what Context reports, even for a failed or partial crawl.
+    const usage = crawlUsageSchema.safeParse(json);
+    const data = response.ok ? crawlSchema.safeParse(json) : null;
+    contextUsage.contextCredits +=
+      (usage.success ? usage.data.key_metadata?.credits_consumed : undefined) ??
+      (data?.success ? data.data.results.length : 0);
+    if (!data?.success) return null;
+    return data.data.results
+      .map((page) => ({
+        url: page.metadata.url,
+        title: page.metadata.title ?? null,
+        text: page.markdown.slice(0, PER_PAGE_CHAR_LIMIT),
+      }))
+      .filter((page) => page.text.trim().length > 0);
+  } catch {
+    // Provider bodies can contain page data or credentials; nothing is logged.
+    return null;
+  }
+}
+
 export async function readSite(
   domain: string,
   maxPages: number = MAX_PAGES,
   contextUsage?: RenderUsage,
 ): Promise<SiteReadResult> {
+  if (contextUsage) {
+    let startUrl: string | null = null;
+    try {
+      startUrl = await normalizeAndValidateStartUrl(domain);
+    } catch {
+      // Invalid or blocked: the plain path below reports it as blocked.
+    }
+    const pages = startUrl
+      ? await crawlWithContext(startUrl, maxPages, contextUsage)
+      : null;
+    if (pages?.length) return { pages, blocked: false };
+  }
   const discovered = await discoverSiteUrls(domain, maxPages);
   if (discovered.blocked) {
     return { pages: [], blocked: true };

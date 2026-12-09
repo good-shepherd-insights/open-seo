@@ -23,6 +23,7 @@ import {
   useKeywordResearchPagination,
 } from "./KeywordResearchPagination";
 import { TablePagination } from "@/client/components/table/TablePagination";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import {
   TableBulkActionBar,
   TableBulkActionButton,
@@ -99,6 +100,7 @@ function TableCard({ controller }: Props) {
   const { page, pageSize, pageRange, pageRows, setPage, setPageSize } =
     useKeywordResearchPagination(filteredRows);
   const keywordCount = filteredRows.length;
+  const analyze = useAnalyzeWithSam("Keyword ideas");
 
   const keywordCountLabel =
     selectedKeywordRows.length > 0
@@ -120,6 +122,19 @@ function TableCard({ controller }: Props) {
             >
               Save<span className="hidden md:inline"> Keywords</span>
             </TableBulkActionButton>
+            {analyze.button ? (
+              <TableBulkActionButton
+                onClick={() =>
+                  analyze.ask(
+                    `Selected keywords: ${selectedKeywordRows
+                      .map((row) => row.keyword)
+                      .join(", ")}`,
+                  )
+                }
+              >
+                Ask SAM about these
+              </TableBulkActionButton>
+            ) : null}
             <TableBulkExportMenu
               actions={[
                 {
@@ -155,11 +170,14 @@ function TableCard({ controller }: Props) {
           <>
             <DataTableToolbar
               actions={
-                <ExportMenu
-                  actions={["sheets", "csv"]}
-                  onExport={controller.exportAll}
-                  disabled={filteredRows.length === 0}
-                />
+                <>
+                  {analyze.button}
+                  <ExportMenu
+                    actions={["sheets", "csv"]}
+                    onExport={controller.exportAll}
+                    disabled={filteredRows.length === 0}
+                  />
+                </>
               }
             >
               <DataTableFilterToggle
@@ -173,6 +191,11 @@ function TableCard({ controller }: Props) {
                 {keywordCountLabel}
               </span>
             </DataTableToolbar>
+            {analyze.insight ? (
+              <div className="border-b border-border px-4 py-3">
+                {analyze.insight}
+              </div>
+            ) : null}
             {showFilters ? <TableFilters controller={controller} /> : null}
           </>
         }

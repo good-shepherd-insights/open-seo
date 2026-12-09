@@ -1,9 +1,4 @@
-import {
-  AUTUMN_AGENCY_PLAN_ID,
-  AUTUMN_PAID_PLAN_ID,
-  AUTUMN_PRO_PLAN_ID,
-  type CheckoutPlanId,
-} from "@/shared/billing";
+import { AUTUMN_PAID_PLAN_ID, type CheckoutPlanId } from "@/shared/billing";
 
 // What a checkout page advertises before the customer holds the plan. Once
 // they do, everything shown about it comes from the Autumn customer (see
@@ -21,20 +16,6 @@ export const BASE_PLAN_OFFER = {
   priceUsd: 199.99,
   monthlyCreditsUsd: 200,
 } satisfies PlanOffer;
-
-export const GROWTH_PLAN_OFFER: PlanOffer = {
-  planId: AUTUMN_PRO_PLAN_ID,
-  name: "Growth Plan",
-  priceUsd: 499.99,
-  monthlyCreditsUsd: 500,
-};
-
-export const ULTIMATE_PLAN_OFFER: PlanOffer = {
-  planId: AUTUMN_AGENCY_PLAN_ID,
-  name: "Ultimate Plan",
-  priceUsd: 999.99,
-  monthlyCreditsUsd: 1000,
-};
 
 export function monthlyCreditsFeature(offer: PlanOffer) {
   const usd = offer.monthlyCreditsUsd.toLocaleString("en-US", {

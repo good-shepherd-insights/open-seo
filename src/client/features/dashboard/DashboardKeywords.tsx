@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TabsTrigger } from "@/client/components/ui/tabs";
 import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
 import { QueryError } from "@/client/components/QueryState";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import {
   getDashboardEmergingQueries,
@@ -17,6 +18,11 @@ import { Freshness } from "./siteTabParts";
 const SOURCES = ["new", "top", "striking"] as const;
 type Source = (typeof SOURCES)[number];
 
+const TAB_NAMES: Record<Source, string> = {
+  new: "New keywords",
+  top: "Top keywords",
+  striking: "Striking distance",
+};
 const DESCRIPTIONS: Record<Source, string> = {
   new: "Searches where your website appeared in the latest week of Search Console data, but not in the previous four weeks.",
   top: "Searches bringing the most clicks to your website over the last 28 days.",
@@ -57,6 +63,7 @@ export function DashboardKeywords({
     enabled: connected && source === "striking",
     staleTime: 10 * 60_000,
   });
+  const analyze = useAnalyzeWithSam(`${TAB_NAMES[source]} table`);
   if (!connected)
     return (
       <GoogleConnectionCard provider="gsc" projectId={projectId} prominent />
@@ -108,38 +115,46 @@ export function DashboardKeywords({
             : { title: "No keywords yet" }
       }
       tabs={
-        <DataTableTabs
-          value={source}
-          onValueChange={(value) => {
-            const next = SOURCES.find((item) => item === value);
-            if (next) setSource(next);
-          }}
-          actions={
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={
-                <Link
-                  to="/p/$projectId/search-performance"
-                  params={{ projectId }}
-                />
-              }
-            >
-              View full GSC insights →
-            </Button>
-          }
-          description={
-            <>
-              {DESCRIPTIONS[source]}
-              {cached ? <Freshness {...cached} /> : null}
-            </>
-          }
-        >
-          <TabsTrigger value="new">New keywords</TabsTrigger>
-          <TabsTrigger value="top">Top keywords</TabsTrigger>
-          <TabsTrigger value="striking">Striking distance</TabsTrigger>
-        </DataTableTabs>
+        <>
+          <DataTableTabs
+            value={source}
+            onValueChange={(value) => {
+              const next = SOURCES.find((item) => item === value);
+              if (next) setSource(next);
+            }}
+            actions={
+              <>
+                {analyze.button}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      to="/p/$projectId/search-performance"
+                      params={{ projectId }}
+                    />
+                  }
+                >
+                  View full GSC insights →
+                </Button>
+              </>
+            }
+            description={
+              <>
+                {DESCRIPTIONS[source]}
+                {cached ? <Freshness {...cached} /> : null}
+              </>
+            }
+          >
+            <TabsTrigger value="new">New keywords</TabsTrigger>
+            <TabsTrigger value="top">Top keywords</TabsTrigger>
+            <TabsTrigger value="striking">Striking distance</TabsTrigger>
+          </DataTableTabs>
+          {analyze.insight ? (
+            <div className="border-b px-4 py-3">{analyze.insight}</div>
+          ) : null}
+        </>
       }
     />
   );

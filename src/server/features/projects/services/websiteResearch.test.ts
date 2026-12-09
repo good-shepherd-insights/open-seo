@@ -88,6 +88,7 @@ const competitor = {
   sourceUrl: "https://rival.com/",
 };
 const overview = "Saved overview".padEnd(3800, ".");
+const savedKeys = ["business_overview", "positioning", "writing_preferences"];
 type ResearchTools = {
   search_competitors: {
     execute: (input: { queries: string[] }) => Promise<unknown>;
@@ -98,9 +99,9 @@ type ResearchTools = {
 };
 
 beforeEach(() => {
-  listSections.mockResolvedValue([
-    { key: "business_overview", content: overview },
-  ]);
+  listSections.mockResolvedValue(
+    savedKeys.map((key) => ({ key, content: overview })),
+  );
   listCompetitors.mockResolvedValue([
     { domain: "saved-rival.com", name: "Saved rival", notes: "User notes" },
   ]);

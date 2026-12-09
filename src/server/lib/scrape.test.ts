@@ -118,6 +118,19 @@ describe("readSite with Context usage", () => {
             Status: 0,
             Answer: [{ type: 1, data: "93.184.216.34" }],
           });
+        if (url === "https://api.context.dev/v1/web/crawl")
+          return Response.json({
+            results: [
+              {
+                markdown: "About us: we sell linen sheets.",
+                metadata: {
+                  url: "https://store.example.com/about",
+                  title: "About",
+                },
+              },
+            ],
+            key_metadata: { credits_consumed: 3 },
+          });
         if (url.startsWith("https://api.context.dev/"))
           return Response.json({
             success: true,
@@ -143,7 +156,32 @@ describe("readSite with Context usage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reads a blocked page through Context and counts its credit", async () => {
+  it("reads the site through Context's crawl and bills what it reports", async () => {
+    const usage = { cloudflareAttempts: 0, contextCredits: 0 };
+
+    const result = await readSite("store.example.com", 3, usage);
+
+    expect(result).toEqual({
+      pages: [
+        {
+          url: "https://store.example.com/about",
+          title: "About",
+          text: "About us: we sell linen sheets.",
+        },
+      ],
+      blocked: false,
+    });
+    expect(usage.contextCredits).toBe(3);
+  });
+
+  it("falls back to reading pages when the crawl fails", async () => {
+    const fetchMock = vi.mocked(fetch);
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) =>
+      input === "https://api.context.dev/v1/web/crawl"
+        ? new Response("{}", { status: 500 })
+        : base(input, init),
+    );
     const usage = { cloudflareAttempts: 0, contextCredits: 0 };
 
     const result = await readSite("store.example.com", 3, usage);

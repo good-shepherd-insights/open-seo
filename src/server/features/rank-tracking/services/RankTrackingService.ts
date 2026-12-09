@@ -12,7 +12,6 @@ import { RankTrackingRepository } from "@/server/features/rank-tracking/reposito
 import { assertSerpLocationNameAccepted } from "@/server/lib/dataforseo/serp-location-validate";
 import { AppError } from "@/server/lib/errors";
 import {
-  domainInvalid,
   nameRequired,
   rankTrackerDuplicate,
   paymentRequired,
@@ -33,7 +32,6 @@ import {
   estimateRankCheckCredits,
   isRankCheckDelayed,
   MAX_CONFIGS_PER_PROJECT,
-  rankCheckCostApprovalError,
 } from "@/shared/rank-tracking";
 import { resolveNextCheckAt } from "./configSchedule";
 import {

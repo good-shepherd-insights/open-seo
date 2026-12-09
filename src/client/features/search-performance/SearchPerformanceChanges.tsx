@@ -170,6 +170,7 @@ export function BiggestChangesCard({
   return (
     <CardShell
       title="Biggest changes"
+      sam="Biggest changes"
       icon={<TrendingUpDown className="size-5" />}
       titleInfo={
         <span className={cardMetaClass} title={comparedWith}>

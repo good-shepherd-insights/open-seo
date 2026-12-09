@@ -9,6 +9,7 @@ import { ProjectRepository } from "@/server/features/projects/repositories/Proje
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { isUniqueViolation } from "@/db/isUniqueViolation";
 import { AppError } from "@/server/lib/errors";
+import { assertCanAddProject } from "@/server/billing/plan-limits";
 import {
   domainInvalid,
   notFound,
@@ -107,6 +108,10 @@ export async function createProject(
   organizationId: string,
   input: CreateProjectInput,
 ) {
+  await assertCanAddProject(
+    organizationId,
+    await ProjectRepository.countProjects(organizationId),
+  );
   try {
     const row = await ProjectRepository.createProject(
       organizationId,
@@ -169,6 +174,10 @@ export async function restoreProject(
   organizationId: string,
   input: ArchivedProjectInput,
 ) {
+  await assertCanAddProject(
+    organizationId,
+    await ProjectRepository.countProjects(organizationId),
+  );
   try {
     await ProjectRepository.restoreProject(
       input.archivedProjectId,

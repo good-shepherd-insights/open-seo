@@ -34,6 +34,7 @@ export function DashboardLinkActivity({
       {(data) => (
         <CardShell
           title="New backlinks"
+          sam="New backlinks"
           icon={<Link2 className="size-5" />}
           titleInfo={
             <DashboardInfo label="About new links">

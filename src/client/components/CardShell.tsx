@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 
 /**
  * Card with a header row above its body: dashboard and connection cards.
@@ -17,14 +18,19 @@ export function CardShell({
   icon,
   titleInfo,
   action,
+  sam,
   children,
 }: {
   title: string;
   icon?: ReactNode;
   titleInfo?: ReactNode;
   action?: ReactNode;
+  /** Offers "Analyze with SAM" for this card, under this name. */
+  sam?: string;
   children: ReactNode;
 }) {
+  // A card without `sam` still calls the hook and simply shows neither part.
+  const analyze = useAnalyzeWithSam(sam ?? "");
   return (
     <Card size="lg" className="h-full">
       <CardHeader>
@@ -37,6 +43,14 @@ export function CardShell({
           <CardAction className="self-center">{action}</CardAction>
         ) : null}
       </CardHeader>
+      {sam && analyze.button ? (
+        <div className="-mt-2 flex justify-end px-(--card-spacing)">
+          {analyze.button}
+        </div>
+      ) : null}
+      {sam && analyze.insight ? (
+        <div className="px-(--card-spacing)">{analyze.insight}</div>
+      ) : null}
       <CardContent className="flex flex-1 flex-col">{children}</CardContent>
     </Card>
   );

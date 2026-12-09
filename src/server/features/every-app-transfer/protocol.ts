@@ -68,11 +68,6 @@ export const transferCommandSchema = z.discriminatedUnion("command", [
     users: z.array(transferUserSchema).max(10_000),
   }),
   z.object({ command: z.literal("rows"), ...importRowsSchema.shape }),
-  z.object({
-    command: z.literal("chat"),
-    sessionId: z.string().min(1),
-    messages: z.array(z.unknown()).min(1).max(500),
-  }),
   z.object({ command: z.literal("finish") }),
 ]);
 

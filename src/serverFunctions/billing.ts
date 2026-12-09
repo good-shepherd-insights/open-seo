@@ -1,21 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import {
-  insufficientCredits,
-  serviceUnavailable,
-  serviceTaskMissing,
-  urlInvalid,
-  domainInvalid,
-  crawlTargetBlocked,
-  forbidden,
-  notImplemented,
-  jsonRequired,
-  domainRequired,
-  unauthenticated,
-  notFound,
-  rateLimited,
-  authConfigMissing,
-} from "@/shared/errors";
 import { z } from "zod";
 import {
   autoReloadSettingsSchema,
@@ -24,14 +8,12 @@ import {
   TOP_UP_MIN_USD,
 } from "@/shared/billing";
 import { setOrganizationAutoReload } from "@/server/billing/auto-reload";
-import {
-  previewOrganizationPlanUpgrade,
-  upgradeOrganizationPlan,
-} from "@/server/billing/plan-upgrade";
 import { getOrganizationBillingAccount } from "@/server/billing/billing-account";
 import {
   createBillingPortalUrl,
   createPlanCheckoutUrl,
+  createSamAddonCheckoutUrl,
+  createStarterOfferCheckoutUrl,
   createTopUpCheckoutUrl,
 } from "@/server/billing/checkout";
 import {
@@ -83,27 +65,6 @@ export const reportCheckoutStart = createServerFn({ method: "POST" })
     captureMetaCheckoutStart(getRequest(), data.planId);
   });
 
-const upgradePlanInput = z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) });
-
-export const previewPlanUpgrade = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
-  .validator(upgradePlanInput)
-  .handler(({ data, context }) =>
-    previewOrganizationPlanUpgrade(context, data),
-  );
-
-// Charges the saved card at once, unlike the checkouts above: the page shows
-// the preview's charge before the click.
-export const upgradePlan = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
-  .validator(upgradePlanInput)
-  .handler(({ data, context }) =>
-    upgradeOrganizationPlan(context, {
-      ...data,
-      origin: getPublicOrigin(getRequest()),
-    }),
-  );
-
 export const createTopUpCheckout = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(
@@ -113,6 +74,24 @@ export const createTopUpCheckout = createServerFn({ method: "POST" })
   )
   .handler(({ data, context }) =>
     createTopUpCheckoutUrl(context, {
+      ...data,
+      origin: getPublicOrigin(getRequest()),
+    }),
+  );
+
+export const createSamAddonCheckout = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .handler(({ context }) =>
+    createSamAddonCheckoutUrl(context, {
+      origin: getPublicOrigin(getRequest()),
+    }),
+  );
+
+export const createStarterOfferCheckout = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(z.object({ returnTo: z.string().max(2000) }))
+  .handler(({ data, context }) =>
+    createStarterOfferCheckoutUrl(context, {
       ...data,
       origin: getPublicOrigin(getRequest()),
     }),

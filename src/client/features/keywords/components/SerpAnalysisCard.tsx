@@ -11,6 +11,7 @@ import { TablePagination } from "@/client/components/table/TablePagination";
 import { exportRows } from "@/client/lib/exportRows";
 import type { SerpResultItem } from "@/types/keywords";
 import { safeHttpUrl } from "@/shared/safe-url";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 
 const columnHelper = createColumnHelper<SerpResultItem>();
 
@@ -94,6 +95,9 @@ export function SerpAnalysisCard({
     [items, page, pageSize],
   );
   const table = useDataTable({ data: pageItems, columns });
+  const analyze = useAnalyzeWithSam(
+    keyword ? `Search results for ${keyword}` : "Search results",
+  );
   const hasItems = !loading && items.length > 0;
 
   // Out of credits, a retry can't help, but "Show top results" still brings
@@ -126,23 +130,26 @@ export function SerpAnalysisCard({
           <DataTableToolbar
             actions={
               hasItems ? (
-                <ExportMenu
-                  actions={["sheets", "csv"]}
-                  onExport={(format) =>
-                    void exportRows({
-                      format,
-                      feature: "serp_analysis",
-                      headers: ["Rank", "Title", "URL", "Domain"],
-                      rows: items.map((item) => [
-                        item.rank,
-                        item.title ?? "",
-                        item.url,
-                        item.domain,
-                      ]),
-                      filename: "serp-analysis",
-                    })
-                  }
-                />
+                <>
+                  {analyze.button}
+                  <ExportMenu
+                    actions={["sheets", "csv"]}
+                    onExport={(format) =>
+                      void exportRows({
+                        format,
+                        feature: "serp_analysis",
+                        headers: ["Rank", "Title", "URL", "Domain"],
+                        rows: items.map((item) => [
+                          item.rank,
+                          item.title ?? "",
+                          item.url,
+                          item.domain,
+                        ]),
+                        filename: "serp-analysis",
+                      })
+                    }
+                  />
+                </>
               ) : null
             }
           >
@@ -167,6 +174,11 @@ export function SerpAnalysisCard({
               ) : null}
             </div>
           </DataTableToolbar>
+          {hasItems && analyze.insight ? (
+            <div className="border-b border-border px-4 py-3">
+              {analyze.insight}
+            </div>
+          ) : null}
           {error && hasItems ? (
             <div className="border-b border-border px-4 py-3">
               <ErrorState

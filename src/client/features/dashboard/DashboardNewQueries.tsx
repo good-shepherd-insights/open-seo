@@ -47,6 +47,7 @@ export function DashboardNewQueries({
         ) : (
           <CardShell
             title="New keywords"
+            sam="New keywords"
             icon={<Tag className="size-5" />}
             titleInfo={
               <DashboardInfo label="About new keywords">

@@ -27,6 +27,8 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   PAYMENT_REQUIRED: `An active hosted subscription is required before you can use ${PRODUCT_NAME}.`,
   INSUFFICIENT_CREDITS:
     "You don't have enough credits for this. Upgrade your plan or buy more credits to keep going.",
+  PLAN_LIMIT_REACHED:
+    "The Free plan includes one user and one project. Upgrade to the Plan for unlimited users and projects.",
   PAYMENT_METHOD_REQUIRED:
     "We couldn't charge a card on file. Add or update your card in the billing portal, then try again.",
   PAYMENT_ACTION_REQUIRED:

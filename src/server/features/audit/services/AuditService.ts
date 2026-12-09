@@ -27,10 +27,8 @@ import { AppError } from "@/server/lib/errors";
 import {
   auditAlreadyRunning,
   auditCapacityReached,
-  auditConfigInvalid,
   auditNotFound,
   auditPageLimitExceeded,
-  forbidden,
   notFound,
   paymentRequired,
   projectStopAudit,

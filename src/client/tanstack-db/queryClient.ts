@@ -1,6 +1,5 @@
 import { MutationCache, QueryClient } from "@tanstack/query-core";
-import { toast } from "sonner";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { showErrorToast } from "@/client/lib/errorToast";
 
 declare module "@tanstack/query-core" {
   interface Register {
@@ -19,7 +18,7 @@ export const queryClient = new QueryClient({
       if (mutation.options.onError || mutation.meta?.errorToast === false) {
         return;
       }
-      toast.error(getStandardErrorMessage(error));
+      showErrorToast(error);
     },
   }),
   defaultOptions: {

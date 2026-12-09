@@ -93,7 +93,7 @@ function ShellHeader(project: ShellProject) {
   );
   const balance =
     ready && account.hasAccount && account.hasBilling ? (
-      <NavBalance isMobile={isMobile} onNavigate={close} />
+      <NavBalance onNavigate={close} />
     ) : null;
   if (isMobile) {
     return (

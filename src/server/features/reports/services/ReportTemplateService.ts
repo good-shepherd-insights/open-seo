@@ -1,6 +1,5 @@
 import { ReportTemplateRepository } from "@/server/features/reports/repositories/ReportTemplateRepository";
 import { AppError } from "@/server/lib/errors";
-import { nameRequired } from "@/shared/errors";
 import { formatCount } from "@/shared/format";
 import {
   REPORT_TEMPLATE_MAX_DESCRIPTION_CHARS,
@@ -42,7 +41,7 @@ async function getReportTemplate(
 function notFound(templateId: string) {
   return new AppError(
     "NOT_FOUND",
-    "We couldn't find that. It may have been moved or deleted.",
+    `No report template ${templateId} in this project. Call list_report_templates to see what exists.`,
   );
 }
 
@@ -72,22 +71,37 @@ async function saveReportTemplate(params: SaveParams): Promise<{
   const instructions = params.instructions.trim();
 
   if (name.length === 0) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError("VALIDATION_ERROR", "Give the template a name.");
   }
   if (name.length > REPORT_TEMPLATE_MAX_NAME_CHARS) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Name is ${formatCount(name.length)} characters; the limit is ${formatCount(REPORT_TEMPLATE_MAX_NAME_CHARS)}. Shorten it and save again.`,
+    );
   }
   if (description.length === 0) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Add a one-line description saying when to use this template. It is what an agent reads to decide.",
+    );
   }
   if (description.length > REPORT_TEMPLATE_MAX_DESCRIPTION_CHARS) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Description is ${formatCount(description.length)} characters; the limit is ${formatCount(REPORT_TEMPLATE_MAX_DESCRIPTION_CHARS)}. It is one line saying when to use the template — move the detail into the instructions.`,
+    );
   }
   if (instructions.length === 0) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Add instructions: the audience, the sections in order, the tone, and the sign-off.",
+    );
   }
   if (instructions.length > REPORT_TEMPLATE_MAX_INSTRUCTIONS_CHARS) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Instructions are ${formatCount(instructions.length)} characters; the limit is ${formatCount(REPORT_TEMPLATE_MAX_INSTRUCTIONS_CHARS)}. A template is a brief, not the report — say the audience, the sections in order, the tone and the sign-off, and cut the rest.`,
+    );
   }
 
   // One read serves the existence check, the duplicate-name check and the cap.
@@ -109,7 +123,10 @@ async function saveReportTemplate(params: SaveParams): Promise<{
       template.name.toLowerCase() === lowerName && template.id !== existing?.id,
   );
   if (clash) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `A template named "${clash.name}" exists in this project (id ${clash.id}). Pass its templateId to update it, or choose another name.`,
+    );
   }
 
   if (existing) {
@@ -126,7 +143,10 @@ async function saveReportTemplate(params: SaveParams): Promise<{
   // Plain read-then-write: concurrent saves can both pass at the cap, which is
   // accepted — this is a guardrail, not an invariant, and the next save refuses.
   if (templates.length >= REPORT_TEMPLATE_MAX_PER_PROJECT) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `This project has ${formatCount(REPORT_TEMPLATE_MAX_PER_PROJECT)} report templates, the limit. Delete one from the Templates page.`,
+    );
   }
 
   const id = crypto.randomUUID();

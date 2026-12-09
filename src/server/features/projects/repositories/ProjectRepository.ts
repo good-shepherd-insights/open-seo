@@ -243,7 +243,7 @@ async function deleteArchivedProject(
   organizationId: string,
 ) {
   const sessions = await db
-    .select({ id: samSessions.id })
+    .select({ id: samSessions.id, userId: samSessions.userId })
     .from(samSessions)
     .where(eq(samSessions.projectId, projectId));
   const [row] = await db
@@ -256,7 +256,7 @@ async function deleteArchivedProject(
       ),
     )
     .returning({ id: projects.id });
-  return row ? sessions.map((session) => session.id) : null;
+  return row ? sessions : null;
 }
 
 export const ProjectRepository = {

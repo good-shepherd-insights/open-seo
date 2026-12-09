@@ -23,6 +23,25 @@ export const websiteResearchSchema = z.object({
   name: z.string().trim().min(1).max(120),
   domain,
   overview: z.string().trim().min(1).max(PROSE_MAX_CHARS),
+  // Drafted from the website only when the project has none saved.
+  positioning: z
+    .string()
+    .trim()
+    .min(1)
+    .max(PROSE_MAX_CHARS)
+    .optional()
+    .describe(
+      "What makes us different from competitors, written as the business (We ...)",
+    ),
+  writingPreferences: z
+    .string()
+    .trim()
+    .min(1)
+    .max(PROSE_MAX_CHARS)
+    .optional()
+    .describe(
+      "Our voice guide, written as the business (We write ...): tone, formality, words we use",
+    ),
   competitors: z.array(websiteCompetitorSchema).max(5),
   preserveCompetitors: z.boolean(),
   // The first three topics seed tracking. All topic names and the suggested

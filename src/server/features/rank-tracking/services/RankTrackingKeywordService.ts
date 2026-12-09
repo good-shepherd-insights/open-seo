@@ -3,11 +3,7 @@ import type { rankTrackingKeywords } from "@/db/schema";
 import { getPaidPlanId } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
-import {
-  nameRequired,
-  rankConfigNotFound,
-  rankKeywordCostApproval,
-} from "@/shared/errors";
+import { rankConfigNotFound, rankKeywordCostApproval } from "@/shared/errors";
 import {
   BASE_KEYWORDS_PER_CONFIG,
   devicesCount,

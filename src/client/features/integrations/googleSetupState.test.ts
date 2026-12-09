@@ -19,6 +19,10 @@ vi.mock("@/serverFunctions/ga4", () => ({
   disconnectGa4: vi.fn(),
 }));
 vi.mock("@/serverFunctions/projects", () => ({ getProjects: vi.fn() }));
+// The cards' "Analyze with SAM" needs the router; these tests render without one.
+vi.mock("@/client/features/sam/SamInsight", () => ({
+  useAnalyzeWithSam: () => ({ button: null, insight: null, ask: () => {} }),
+}));
 vi.mock("@/serverFunctions/googleAccounts", () => ({
   getGoogleAccountRemovalImpact: vi.fn(),
   removeGoogleAccount: vi.fn(),

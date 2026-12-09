@@ -56,6 +56,7 @@ export function Ga4Card({
   return (
     <CardShell
       title="Google Analytics"
+      sam="Google Analytics"
       icon={<GoogleAnalyticsLogo className="size-5" />}
       titleInfo={
         <span className={cardMetaClass}>Organic search · Last 28 days</span>

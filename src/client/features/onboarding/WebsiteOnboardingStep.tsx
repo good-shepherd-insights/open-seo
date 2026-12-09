@@ -169,7 +169,8 @@ function WebsiteForm({
         <WizardFooter
           className="mt-4"
           onSkip={onSkip}
-          skipLabel="Skip for now"
+          // No website still goes on: the next step asks about the business.
+          skipLabel="I don’t have a website yet"
           continueAction={
             <form.Subscribe
               selector={(state) => ({

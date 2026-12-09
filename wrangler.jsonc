@@ -49,18 +49,11 @@
       "class_name": "LocalRankWorkflow",
     },
   ],
-  // Durable Object backing the SAM in-app agent (Agents SDK AIChatAgent). One
-  // instance per chat session; messages persist in the DO's SQLite.
   // SQLite-backed classes must be declared in `migrations` below for the
   // wrangler/workerd surfaces (local dev, Docker self-host); Alchemy deploys
   // derive SQLite backing on their own.
   "durable_objects": {
-    "bindings": [
-      {
-        "name": "SAM_CHAT",
-        "class_name": "SamChatAgent",
-      },
-    ],
+    "bindings": [],
   },
   // The site-audit engine lives in the open-seo-audit aux worker
   // (wrangler.audit.jsonc), including the scratchpad DO — the DO cannot be
@@ -102,6 +95,12 @@
     {
       "tag": "v5",
       "deleted_classes": ["OnboardingChatAgent"],
+    },
+    // SAM moved to its Mastra service; its chats live in Postgres. Deleting the
+    // class destroys the old Durable Object conversations.
+    {
+      "tag": "v6",
+      "deleted_classes": ["SamChatAgent"],
     },
   ],
   "triggers": {

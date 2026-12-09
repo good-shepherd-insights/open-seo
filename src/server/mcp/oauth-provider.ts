@@ -39,16 +39,6 @@ import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
 import { normalizeClientRegistrationRequest } from "@/server/mcp/oauth-registration";
 import { resolveHostedContext } from "@/middleware/ensure-user/hosted";
 import { handleMcpApiKeyRequest } from "@/server/mcp/api-key-auth";
-import {
-  unauthenticated,
-  notFound,
-  rateLimited,
-  forbidden,
-  projectDefault,
-  serviceUnavailable,
-  crawlTargetBlocked,
-  authConfigMissing,
-} from "@/shared/errors";
 
 const OAUTH_TOKEN_PATH = "/api/auth/oauth2/token";
 const OAUTH_REGISTER_PATH = "/api/auth/oauth2/register";

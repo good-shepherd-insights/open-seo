@@ -6,11 +6,17 @@ import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { DashboardDataTable } from "./DashboardDataTable";
 import { useState, type ComponentProps } from "react";
 import { TabsTrigger } from "@/client/components/ui/tabs";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { getDashboardBacklinks } from "@/serverFunctions/dashboard";
 import { Freshness, ExternalPage } from "./siteTabParts";
 const KINDS = ["new", "lost", "all"] as const;
 type Kind = (typeof KINDS)[number];
 
+const TAB_NAMES: Record<Kind, string> = {
+  new: "New",
+  lost: "Lost",
+  all: "Active",
+};
 const DESCRIPTIONS: Record<Kind, string> = {
   new: "Links to your website found in the past week. A link may be older than the date it was found.",
   lost: "Links that were found before but are no longer there. Last checked is when we last checked the link, not when it disappeared.",
@@ -25,6 +31,7 @@ export function DashboardBacklinks({
   domain: string;
 }) {
   const [kind, setKind] = useState<Kind>("new");
+  const analyze = useAnalyzeWithSam(`${TAB_NAMES[kind]} backlinks table`);
   const query = useQuery({
     queryKey: ["dashboardBacklinks", projectId, domain, kind],
     queryFn: () => getDashboardBacklinks({ data: { projectId, kind } }),
@@ -47,23 +54,29 @@ export function DashboardBacklinks({
         ) : null
       }
       tabs={
-        <DataTableTabs
-          value={kind}
-          onValueChange={(value) => {
-            const next = KINDS.find((item) => item === value);
-            if (next) setKind(next);
-          }}
-          description={
-            <>
-              {DESCRIPTIONS[kind]}
-              {query.data ? <Freshness {...query.data} /> : null}
-            </>
-          }
-        >
-          <TabsTrigger value="new">New this week</TabsTrigger>
-          <TabsTrigger value="lost">Lost links</TabsTrigger>
-          <TabsTrigger value="all">Active links</TabsTrigger>
-        </DataTableTabs>
+        <>
+          <DataTableTabs
+            value={kind}
+            actions={analyze.button}
+            onValueChange={(value) => {
+              const next = KINDS.find((item) => item === value);
+              if (next) setKind(next);
+            }}
+            description={
+              <>
+                {DESCRIPTIONS[kind]}
+                {query.data ? <Freshness {...query.data} /> : null}
+              </>
+            }
+          >
+            <TabsTrigger value="new">New this week</TabsTrigger>
+            <TabsTrigger value="lost">Lost links</TabsTrigger>
+            <TabsTrigger value="all">Active links</TabsTrigger>
+          </DataTableTabs>
+          {analyze.insight ? (
+            <div className="border-b px-4 py-3">{analyze.insight}</div>
+          ) : null}
+        </>
       }
     />
   );

@@ -47,24 +47,11 @@ try {
       name: "open-seo",
       modules: true,
       compatibilityDate: "2025-09-02",
-      script: `import { DurableObject } from 'cloudflare:workers';
-    export class SamChatAgent extends DurableObject {
-      tables() { return this.ctx.storage.sql.exec("SELECT name FROM sqlite_schema WHERE type='table'").toArray().map(r=>r.name).filter(n=>['assistant_messages','assistant_compactions','assistant_config','assistant_fts'].includes(n)); }
-      columns(table) { if(!this.tables().includes(table)) throw new Error('Unknown table'); return this.ctx.storage.sql.exec('PRAGMA table_info("'+table+'")').toArray().map(r=>r.name); }
-      rows(table,offset) { if(!this.tables().includes(table)) throw new Error('Unknown table'); return this.ctx.storage.sql.exec('SELECT * FROM "'+table+'" LIMIT 50 OFFSET ?',offset).toArray(); }
-    }
-    export default { fetch() { return new Response('Offline export reader'); } };`,
+      script: `export default { fetch() { return new Response('Offline export reader'); } };`,
       d1Databases: {
         DB: process.env.LEGACY_D1_ID ?? "37bee90a-e1aa-404f-b01e-b0d1d479bda1",
       },
       r2Buckets: { R2: "open-seo" },
-      durableObjects: {
-        SAM_CHAT: {
-          className: "SamChatAgent",
-          useSQLite: true,
-          unsafeUniqueKey: "open-seo-SamChatAgent",
-        },
-      },
       resourcePersistencePath: scratch,
     }),
   );
@@ -157,21 +144,6 @@ try {
       await saveRows(manifest.tables, { table }, columns, rows);
     }
   }
-  const namespace = await mf.getDurableObjectNamespace("SAM_CHAT");
-  if (all.includes("sam_sessions"))
-    for (const { id } of (await db.prepare("SELECT id FROM sam_sessions").all())
-      .results) {
-      const stub = namespace.get(namespace.idFromName(id));
-      const tables = await stub.tables();
-      for (const table of tables) {
-        const columns = await stub.columns(table);
-        for (let offset = 0; ; offset += 50) {
-          const rows = await stub.rows(table, offset);
-          if (!rows.length) break;
-          await saveRows(manifest.sam, { table, sessionId: id }, columns, rows);
-        }
-      }
-    }
   const bucket = await mf.getR2Bucket("R2");
   let cursor;
   do {

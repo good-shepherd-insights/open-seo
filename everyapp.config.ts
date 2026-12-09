@@ -24,7 +24,6 @@ export default {
     d1: ["DB"],
     kv: ["KV"],
     durableObjects: [
-      { name: "SAM_CHAT", className: "SamChatAgent" },
       // Each audit's crawl state, private to the audit Worker.
       {
         name: "AUDIT_SCRATCHPAD",

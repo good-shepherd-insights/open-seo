@@ -150,6 +150,7 @@ export function AiResearchSetupGate({
           <WebsiteSetupReview
             projectId={projectId}
             research={data.review}
+            draftedOverview={data.missingOverview}
             saving={save.isPending}
             error={save.isError}
             onSave={(accepted) => save.mutate(accepted)}

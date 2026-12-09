@@ -1,24 +1,8 @@
 import { AppError } from "@/server/lib/errors";
-import {
-  insufficientCredits,
-  serviceUnavailable,
-  serviceTaskMissing,
-  urlInvalid,
-  domainInvalid,
-  crawlTargetBlocked,
-  forbidden,
-  notImplemented,
-  jsonRequired,
-  domainRequired,
-  unauthenticated,
-  notFound,
-  rateLimited,
-  authConfigMissing,
-} from "@/shared/errors";
+import { domainInvalid } from "@/shared/errors";
 import {
   DEFAULT_LOCATION_CODE,
   getKeywordDataProvider,
-  getLanguageOptions,
   isLanguageServedForLocation,
 } from "@/shared/keyword-locations";
 

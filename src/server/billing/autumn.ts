@@ -48,6 +48,8 @@ export const autumn = {
     loadAutumn().then((client) => client.check(...args)),
   track: (...args: Parameters<Autumn["track"]>) =>
     loadAutumn().then((client) => client.track(...args)),
+  trackTokens: (...args: Parameters<Autumn["trackTokens"]>) =>
+    loadAutumn().then((client) => client.trackTokens(...args)),
   customers: {
     getOrCreate: (...args: Parameters<Autumn["customers"]["getOrCreate"]>) =>
       loadAutumn().then((client) => client.customers.getOrCreate(...args)),

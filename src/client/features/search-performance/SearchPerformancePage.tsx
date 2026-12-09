@@ -22,6 +22,7 @@ import { DimensionSection } from "@/client/features/search-performance/SearchPer
 import { SearchPerformanceOverview } from "@/client/features/search-performance/SearchPerformanceOverview";
 import { DATE_RANGE_LABELS } from "@/client/features/search-performance/SearchPerformanceSelects";
 import { SearchPerformanceLoadingState } from "@/client/features/search-performance/SearchPerformanceLoadingState";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import {
   tableQueryOptions,
   type DetailSelection,
@@ -132,6 +133,9 @@ export function SearchPerformancePage({
     Number(Boolean(device)) +
     Number(Boolean(brand));
   const tab = isWeb ? (search.tab ?? "striking") : "pages";
+  const tableSam = useAnalyzeWithSam(
+    `${tab === "striking" ? "Striking distance" : tab} table`,
+  );
   const page = search.page ?? 1;
   const pageSize = search.size ?? SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE;
 
@@ -352,6 +356,8 @@ export function SearchPerformancePage({
                   activeCount={textFilterCount}
                   onToggle={() => setShowFilters((current) => !current)}
                 />
+                <span className="ml-auto">{tableSam.button}</span>
+                {tableSam.insight}
               </div>
 
               {showFilters ? filtersPanel : null}

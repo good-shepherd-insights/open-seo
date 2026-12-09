@@ -5,18 +5,15 @@ import { autumn } from "@/server/billing/autumn";
 import { customerHasPaidPlan } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 import {
-  AUTUMN_AGENCY_ANNUAL_PLAN_ID,
-  AUTUMN_AGENCY_PLAN_ID,
   AUTUMN_CHECKOUT_SESSION_PARAMS,
-  AUTUMN_PAID_ANNUAL_PLAN_ID,
   AUTUMN_PAID_PLAN_ID,
-  AUTUMN_PRO_ANNUAL_PLAN_ID,
-  AUTUMN_PRO_PLAN_ID,
+  AUTUMN_SAM_ADDON_PLAN_ID,
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
-  AUTUMN_SEO_DATA_TOP_UP_PLAN_ID,
+  AUTUMN_STARTER_OFFER_PLAN_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
   BILLING_ROUTE,
   SUBSCRIBE_ROUTE,
+  topUpPlanId,
   type CheckoutPlanId,
 } from "@/shared/billing";
 
@@ -28,11 +25,6 @@ const PLAN_CHECKOUT_SESSION_PARAMS: Record<
   Record<string, unknown>
 > = {
   [AUTUMN_PAID_PLAN_ID]: AUTUMN_CHECKOUT_SESSION_PARAMS,
-  [AUTUMN_PRO_PLAN_ID]: AUTUMN_CHECKOUT_SESSION_PARAMS,
-  [AUTUMN_AGENCY_PLAN_ID]: AUTUMN_CHECKOUT_SESSION_PARAMS,
-  [AUTUMN_PAID_ANNUAL_PLAN_ID]: AUTUMN_CHECKOUT_SESSION_PARAMS,
-  [AUTUMN_PRO_ANNUAL_PLAN_ID]: AUTUMN_CHECKOUT_SESSION_PARAMS,
-  [AUTUMN_AGENCY_ANNUAL_PLAN_ID]: AUTUMN_CHECKOUT_SESSION_PARAMS,
 };
 
 // redirectMode "always" makes Autumn return a link instead of billing: Stripe
@@ -88,12 +80,14 @@ export async function createPlanCheckoutUrl(
   });
 }
 
-export function createTopUpCheckoutUrl(
+export async function createTopUpCheckoutUrl(
   caller: BillingCaller,
   args: { amountUsd: number; origin: string },
 ) {
+  // Plan holders buy packs at the Plan's discounts; Free pays face value.
+  const onPlan = await customerHasPaidPlan(caller.organizationId);
   return createCheckoutUrl(caller, {
-    planId: AUTUMN_SEO_DATA_TOP_UP_PLAN_ID,
+    planId: topUpPlanId(onPlan),
     successUrl: new URL(BILLING_ROUTE, args.origin).href,
     checkoutSessionParams: AUTUMN_CHECKOUT_SESSION_PARAMS,
     featureQuantities: [
@@ -102,6 +96,54 @@ export function createTopUpCheckoutUrl(
         quantity: args.amountUsd * AUTUMN_SEO_DATA_CREDITS_PER_USD,
       },
     ],
+  });
+}
+
+/** The SAM add-on, for Free and Plan organizations alike. */
+export function createSamAddonCheckoutUrl(
+  caller: BillingCaller,
+  args: { origin: string },
+) {
+  return createCheckoutUrl(caller, {
+    planId: AUTUMN_SAM_ADDON_PLAN_ID,
+    successUrl: new URL(BILLING_ROUTE, args.origin).href,
+    checkoutSessionParams: AUTUMN_CHECKOUT_SESSION_PARAMS,
+  });
+}
+
+/**
+ * Onboarding's starting credits: $1 once, for a new Free account that hasn't
+ * bought them. Stripe returns to the onboarding step that offered them.
+ */
+export async function createStarterOfferCheckoutUrl(
+  caller: BillingCaller,
+  args: { returnTo: string; origin: string },
+) {
+  const customer = await autumn.customers.getOrCreate({
+    customerId: caller.organizationId,
+  });
+  if (
+    customer.purchases.some(
+      (purchase) => purchase.planId === AUTUMN_STARTER_OFFER_PLAN_ID,
+    ) ||
+    (await customerHasPaidPlan(caller.organizationId))
+  )
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "The $5 starting credits are for new accounts, once.",
+    );
+  const back = (credits: string) => {
+    const url = new URL(normalizeAuthRedirect(args.returnTo), args.origin);
+    url.searchParams.set("credits", credits);
+    return url.href;
+  };
+  return createCheckoutUrl(caller, {
+    planId: AUTUMN_STARTER_OFFER_PLAN_ID,
+    successUrl: back("paid"),
+    checkoutSessionParams: {
+      ...AUTUMN_CHECKOUT_SESSION_PARAMS,
+      cancel_url: back("canceled"),
+    },
   });
 }
 

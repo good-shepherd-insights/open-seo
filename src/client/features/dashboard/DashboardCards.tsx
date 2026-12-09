@@ -96,6 +96,7 @@ export function GscCard({
   return (
     <CardShell
       title="GSC"
+      sam="GSC"
       icon={<GoogleSearchConsoleLogo className="size-5" />}
       titleInfo={
         <DateRangeSelect
@@ -200,7 +201,7 @@ export function AuditHealthCard({
   });
   if (!audit)
     return (
-      <CardShell title="Site health" icon={siteHealthIcon}>
+      <CardShell title="Site health" sam="Site health" icon={siteHealthIcon}>
         <EmptyState
           variant="plain"
           icon={ScanSearch}
@@ -246,6 +247,7 @@ export function AuditHealthCard({
     return (
       <CardShell
         title="Site health"
+        sam="Site health"
         icon={siteHealthIcon}
         action={
           <Link
@@ -292,6 +294,7 @@ export function AuditHealthCard({
   return (
     <CardShell
       title="Site health"
+      sam="Site health"
       icon={siteHealthIcon}
       titleInfo={
         audit.status === AuditStatus.Completed ? (

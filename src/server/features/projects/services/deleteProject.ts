@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
-import type { SamChatAgent } from "@/server/features/sam/SamChatAgent";
 import { deleteProjectAiObjects } from "@/server/features/ai-visibility/services/aiVisibilityStorage";
 import { DashboardCacheService } from "@/server/features/dashboard/services/DashboardCacheService";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { AppError } from "@/server/lib/errors";
 import { deleteR2Prefix } from "@/server/lib/r2";
+import { deleteSamChats } from "@/server/sam-api/pass";
 import type { ArchivedProjectInput } from "@/types/schemas/projects";
 
 /**
@@ -19,26 +19,25 @@ export async function deleteArchivedProject(
   input: ArchivedProjectInput,
 ) {
   const projectId = input.archivedProjectId;
-  const samSessionIds = await ProjectRepository.deleteArchivedProject(
+  const samSessions = await ProjectRepository.deleteArchivedProject(
     projectId,
     organizationId,
   );
-  if (!samSessionIds) throw new AppError("NOT_FOUND");
+  if (!samSessions) throw new AppError("NOT_FOUND");
 
   const cleanups: Promise<unknown>[] = [
     deleteR2Prefix(env.R2, `site-audit/${projectId}/`),
     deleteProjectAiObjects(env.R2, projectId),
     DashboardCacheService.deleteGscCache(projectId),
+    deleteSamChats(
+      samSessions.map((session) => ({
+        sub: session.userId,
+        organizationId,
+        projectId,
+        sessionId: session.id,
+      })),
+    ),
   ];
-  // env.d.ts declares the DO binding untyped; narrow so the RPC is typed.
-  const samChat =
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding is declared as this class in wrangler.jsonc
-    env.SAM_CHAT as unknown as DurableObjectNamespace<SamChatAgent>;
-  for (const sessionId of samSessionIds) {
-    cleanups.push(
-      samChat.get(samChat.idFromName(sessionId)).destroyForErasure(),
-    );
-  }
   const results = await Promise.allSettled(cleanups);
   for (const result of results) {
     if (result.status === "rejected") {

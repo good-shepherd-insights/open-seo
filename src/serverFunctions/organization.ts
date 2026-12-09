@@ -10,20 +10,12 @@ import { consumeInvitationSendBudget } from "@/server/auth/invitation-send-limit
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { transferOrganizationOwnership } from "@/server/auth/ownership-transfer";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
+import { assertCanAddMember } from "@/server/billing/plan-limits";
 import { sendHostedInvitationEmail } from "@/server/email/loops";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
-import {
-  unauthenticated,
-  notFound,
-  rateLimited,
-  forbidden,
-  projectDefault,
-  serviceUnavailable,
-  crawlTargetBlocked,
-  authConfigMissing,
-} from "@/shared/errors";
+import { notFound, projectDefault, serviceUnavailable } from "@/shared/errors";
 
 /** Teams, invitations and ownership live on the Every App gateway. */
 function refuseBehindEveryAppGateway() {
@@ -170,6 +162,11 @@ export const sendTeamInvitation = createServerFn({ method: "POST" })
     // low-privilege callers.
     requireOrgPermission(context, { invitation: ["create"] });
 
+    // Refused here with its own code, so the dialog can offer the upgrade.
+    await assertCanAddMember(
+      context.organizationId,
+      await AuthRepository.countMembers(context.organizationId),
+    );
     await consumeInvitationSendBudget(context.organizationId, data.email);
 
     const invitation = await getAuth()

@@ -3,7 +3,7 @@ import { requireOrgPermission } from "@/server/auth/org-gate";
 import { completeOnboardingFromAgent } from "@/server/features/activation/mcpActivation";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
-import { forbidden, jsonRequired } from "@/shared/errors";
+import { jsonRequired } from "@/shared/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { isHostedMcpClient, type ToolContext } from "@/server/mcp/context";

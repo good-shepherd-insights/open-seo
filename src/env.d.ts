@@ -16,9 +16,6 @@ declare namespace Cloudflare {
     BROWSER_RUN_API_TOKEN?: string;
     OAUTH_KV: KVNamespace;
 
-    // Durable Object backing the SAM in-app agent (see wrangler.jsonc).
-    SAM_CHAT: DurableObjectNamespace;
-
     // Durable Object holding per-audit crawl scratch state (frontier, link
     // edges, page mirror). Bound ONLY in the open-seo-audit aux worker;
     // untyped here — getAuditScratchpad narrows the stub.

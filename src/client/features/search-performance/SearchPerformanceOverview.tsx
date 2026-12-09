@@ -1,3 +1,4 @@
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { BiggestChangesCard } from "@/client/features/search-performance/SearchPerformanceChanges";
 import { SearchPerformanceChart } from "@/client/features/search-performance/SearchPerformanceChart";
@@ -28,13 +29,18 @@ export function SearchPerformanceOverview({
   isPlaceholderData: boolean;
   onSelect: (selection: DetailSelection) => void;
 }) {
+  const analyze = useAnalyzeWithSam("Performance");
   return (
     <>
       <Card
         size="lg"
         className={`transition-opacity ${isPlaceholderData ? "opacity-50" : ""}`}
       >
-        <CardContent>
+        <CardContent className="space-y-3">
+          {analyze.button ? (
+            <div className="flex justify-end">{analyze.button}</div>
+          ) : null}
+          {analyze.insight}
           <SearchPerformanceChart
             // A search type without position drops that metric.
             key={isWeb ? "web" : "pages"}

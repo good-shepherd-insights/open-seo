@@ -56,22 +56,6 @@ export function getOpenRouterAccess(env: object): OpenRouterAccess | null {
   return apiKey ? { apiKey, baseURL } : null;
 }
 
-/** SAM's model, from its Durable Object env. Sync: Think's getModel() is. */
-export function buildSamChatModel(
-  env: object,
-  reasoningEffort: "max" | "low",
-): LanguageModelV3 {
-  const access = getOpenRouterAccess(env);
-  if (!access) {
-    throw new Error("OPENROUTER_API_KEY is required for the SAM agent");
-  }
-  return buildChatAgentModel(
-    access,
-    getEnvValueSync(env, "OPENROUTER_MODEL"),
-    reasoningEffort,
-  );
-}
-
 /** For server code: the access, or the error a missing key always threw. */
 export async function requireOpenRouterAccess(): Promise<OpenRouterAccess> {
   const access = getOpenRouterAccess((await getWorkersEnv()) ?? {});
@@ -133,9 +117,6 @@ async function openAiBlockedHere(): Promise<boolean> {
  * the reasoning config rides in `extraBody`. Reasoning tokens stream on the
  * separate reasoning channel and are billed as output tokens, which the usage
  * accounting above captures.
- *
- * Sync on purpose: Think's `getModel()` hook is sync and runs on every turn,
- * so the SAM agent reads its access/model from its DO env and builds here.
  */
 export function buildChatAgentModel(
   access: OpenRouterAccess,

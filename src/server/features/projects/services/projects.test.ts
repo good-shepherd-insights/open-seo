@@ -23,6 +23,10 @@ vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
   ProjectRepository: mocks,
 }));
 
+vi.mock("@/server/billing/plan-limits", () => ({
+  assertCanAddProject: vi.fn(),
+}));
+
 const defaultProject = {
   id: "project_default",
   name: "Default",
@@ -132,7 +136,7 @@ describe("project service", () => {
           name: "Acme",
           domain: "999.999.999.999",
         }),
-      ).rejects.toThrow("Enter a valid domain");
+      ).rejects.toThrow("That domain doesn't look right");
       expect(mocks.updateProject).not.toHaveBeenCalled();
     });
   });

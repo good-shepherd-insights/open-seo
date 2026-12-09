@@ -12,35 +12,17 @@
  */
 
 import type { ErrorCode } from "@/shared/error-codes";
-export interface ErrorDef {
+interface ErrorDef {
   code: ErrorCode;
   message: string;
 }
 
 // ── Billing ──────────────────────────────────────────────────────────────────
 
-export const insufficientCredits: ErrorDef = {
-  code: "INSUFFICIENT_CREDITS",
-  message:
-    "You've run out of usage credits. Go to Billing to add more and keep using Maryland Insights SEO.",
-};
-
 export const paymentRequired: ErrorDef = {
   code: "PAYMENT_REQUIRED",
   message:
     "This feature needs a paid plan. Go to Billing to upgrade and unlock it.",
-};
-
-export const balanceIssue: ErrorDef = {
-  code: "PAYMENT_REQUIRED",
-  message:
-    "Your payment method was declined. Go to Billing to update it and try again.",
-};
-
-export const billingCustomerMissing: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message:
-    "We couldn't load your billing info. Email ${ERROR_SUPPORT_EMAIL} and we'll sort it out.",
 };
 
 export const authConfigMissing: ErrorDef = {
@@ -97,11 +79,6 @@ export const auditNotFound: ErrorDef = {
     "We couldn't find that audit in this project. It may have been deleted.",
 };
 
-export const chatSessionNotFound: ErrorDef = {
-  code: "NOT_FOUND",
-  message: "That chat session has expired or been removed. Start a new one.",
-};
-
 export const rankConfigNotFound: ErrorDef = {
   code: "NOT_FOUND",
   message:
@@ -118,12 +95,6 @@ export const notFound: ErrorDef = {
 export const unauthenticated: ErrorDef = {
   code: "UNAUTHENTICATED",
   message: "Your session expired. Sign back in to continue.",
-};
-
-export const authMissingEnv: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message:
-    "Sign-in isn't set up right now. Email ${ERROR_SUPPORT_EMAIL} and we'll get it working.",
 };
 
 // ── Audit ────────────────────────────────────────────────────────────────────
@@ -145,31 +116,7 @@ export const auditPageLimitExceeded: ErrorDef = {
     "This audit would scan more pages than your plan allows. Upgrade to cover the whole site.",
 };
 
-export const auditContextMismatch: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message:
-    "We lost track of that audit mid-run. Email ${ERROR_SUPPORT_EMAIL} if this keeps happening.",
-};
-
-export const auditProjectMismatch: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message:
-    "We lost track of that audit mid-run. Email ${ERROR_SUPPORT_EMAIL} if this keeps happening.",
-};
-
-export const auditConfigInvalid: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message:
-    "That audit's settings are mixed up. Email ${ERROR_SUPPORT_EMAIL} and we'll fix it.",
-};
-
 // ── Upstream / service ───────────────────────────────────────────────────────
-
-export const serviceTaskMissing: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message:
-    "We couldn't start that scan. Please try again — if it keeps happening, email ${ERROR_SUPPORT_EMAIL}.",
-};
 
 export const serviceUnavailable: ErrorDef = {
   code: "UPSTREAM_UNAVAILABLE",
@@ -186,17 +133,6 @@ export const rateLimited: ErrorDef = {
 export const crawlTargetBlocked: ErrorDef = {
   code: "CRAWL_TARGET_BLOCKED",
   message: "This site won't let us scan it. Try a different site.",
-};
-
-export const crawlFailed: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message:
-    "We couldn't scan that site. Please try again — email ${ERROR_SUPPORT_EMAIL} if it keeps happening.",
-};
-
-export const crawlTimeout: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message: "That site took too long to respond. Please try again.",
 };
 
 // ── Rendering ────────────────────────────────────────────────────────────────
@@ -252,8 +188,3 @@ export const forbidden: ErrorDef = {
 };
 
 // ── Stub ─────────────────────────────────────────────────────────────────────
-
-export const notImplemented: ErrorDef = {
-  code: "INTERNAL_ERROR",
-  message: "This feature is coming soon. Check back in a few days.",
-};

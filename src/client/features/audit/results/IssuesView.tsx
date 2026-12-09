@@ -9,6 +9,7 @@ import {
 } from "@/shared/audit-issues";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { SeverityBadge } from "@/client/features/audit/shared";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { EmptyState } from "@/client/components/EmptyState";
 import { QueryState } from "@/client/components/QueryState";
 import { Skeleton } from "@/client/components/ui/skeleton";
@@ -155,6 +156,7 @@ function IssueRow({
   group: IssueGroup;
 }) {
   const [open, setOpen] = useState(false);
+  const analyze = useAnalyzeWithSam(`${group.title} issue`);
 
   return (
     <div
@@ -196,6 +198,8 @@ function IssueRow({
               <span className="text-foreground/80">{group.howToFix}</span>
             </p>
           )}
+          {analyze.button ? <div>{analyze.button}</div> : null}
+          {analyze.insight}
           <AffectedUrlList auditRef={auditRef} group={group} />
         </div>
       )}
