@@ -100,6 +100,7 @@ import {
 import { listSavedKeywordsTool } from "@/server/mcp/tools/list-saved-keywords";
 import { removeSavedKeywordsTool } from "@/server/mcp/tools/remove-saved-keywords";
 import { updateAiResearchKeywordsTool } from "@/server/mcp/tools/update-ai-research-keywords";
+import { listAiResearchKeywordsTool } from "@/server/mcp/tools/list-ai-research-keywords";
 import {
   findSerpCompetitorsTool,
   getGoogleBusinessQuestionsTool,
@@ -115,6 +116,11 @@ import {
   getLocalRankGridTool,
   listBusinessCategoriesTool,
 } from "@/server/mcp/tools/local-seo-tools";
+import { getLocalTrackerTool } from "@/server/mcp/tools/get-local-tracker";
+import {
+  getDashboardBacklinksTool,
+  getDashboardNewKeywordsTool,
+} from "@/server/mcp/tools/dashboard-tools";
 import {
   deleteReportTool,
   getReportTool,
@@ -297,6 +303,7 @@ export function registerOpenSeoTools(
   register(getDomainKeywordSuggestionsTool);
   register(getBacklinksOverviewTool);
   register(getBacklinksProfileTool);
+  register(getDashboardBacklinksTool);
   register(buildDisavowFileTool);
   register(getSerpResultsTool);
   register(searchSerpLocationsTool);
@@ -317,6 +324,7 @@ export function registerOpenSeoTools(
   register(generateAiVisibilityPromptsTool);
   register(researchAiVisibilityPromptsTool);
   register(completeAiResearchSetupTool);
+  register(listAiResearchKeywordsTool);
   register(updateAiResearchKeywordsTool);
   register(saveAiVisibilityTrackerTool);
   register(estimateAiVisibilityCostTool);
@@ -346,10 +354,12 @@ export function registerOpenSeoTools(
   register(getBusinessUpdatesTool);
   register(listBusinessCategoriesTool);
   register(getLocalRankGridTool);
+  register(getLocalTrackerTool);
   register(getKeywordMetricsTool);
   register(listSearchConsoleSitesTool);
   register(setSearchConsoleSiteTool);
   register(getSearchConsolePerformanceTool);
+  register(getDashboardNewKeywordsTool);
   register(inspectUrlsTool);
   register(submitIndexNowUrlsTool);
   register(listGoogleAnalyticsPropertiesTool);

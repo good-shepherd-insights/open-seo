@@ -5,8 +5,9 @@ import {
   useParams,
   useRouter,
 } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { samCardQuestions } from "@/client/features/sam/samCardQuestions";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
 import { useSamPanel } from "@/client/features/sam/SamPanel";
 import { useSamChat } from "@/client/features/sam/useSamChat";
@@ -18,6 +19,13 @@ import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
 import { ErrorState } from "@/client/components/ErrorState";
 import { Markdown } from "@/client/components/Markdown";
 import { Button } from "@/client/components/ui/button";
+import { Input } from "@/client/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/client/components/ui/popover";
+import { Separator } from "@/client/components/ui/separator";
 import { Spinner } from "@/client/components/ui/spinner";
 import { BILLING_ROUTE } from "@/shared/billing";
 
@@ -32,14 +40,17 @@ export function useAnalyzeWithSam(card: string) {
   const { projectId } = useParams({ strict: false });
   // What SAM was asked about: the section, or something picked in it.
   const [asked, setAsked] = useState<string | null>(null);
+  // The question picked or typed in the menu, if any.
+  const [question, setQuestion] = useState<string | null>(null);
   const panel = useSamPanel();
   const open = asked !== null;
   // Without the add-on, Analyze with SAM shows what SAM does instead; buying
   // it there comes back to this card.
-  const ask = (subject: string | null) =>
-    subject && panel?.hasSam === false
-      ? panel.showPitch(card)
-      : setAsked(subject);
+  const ask = (subject: string | null, nextQuestion: string | null = null) => {
+    if (subject && panel?.hasSam === false) return panel.showPitch(card);
+    setQuestion(nextQuestion);
+    setAsked(subject);
+  };
 
   // Back from buying SAM (or not) for this card: show it, and after a
   // purchase start its analysis. Skips the add-on check: just after buying,
@@ -67,7 +78,11 @@ export function useAnalyzeWithSam(card: string) {
 
   if (!projectId) return { button: null, insight: null, ask: () => {} };
   return {
-    button: (
+    // Subscribers choose what SAM looks at first; everyone else gets the
+    // button as before (the pitch without the add-on).
+    button: panel?.hasSam ? (
+      <AnalyzeMenu card={card} onAsk={(text) => ask(card, text)} />
+    ) : (
       <Button
         variant="link"
         size="sm"
@@ -82,9 +97,10 @@ export function useAnalyzeWithSam(card: string) {
     ),
     insight: asked ? (
       <SamInsight
-        key={asked}
+        key={`${asked}\n${question ?? ""}`}
         projectId={projectId}
         card={asked}
+        question={question}
         onClose={() => setAsked(null)}
       />
     ) : null,
@@ -92,13 +108,114 @@ export function useAnalyzeWithSam(card: string) {
   };
 }
 
+/** The subscriber's Analyze with SAM: common questions, or their own. */
+function AnalyzeMenu({
+  card,
+  onAsk,
+}: {
+  card: string;
+  onAsk: (question: string) => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [text, setText] = useState("");
+  const pick = (question: string) => {
+    setMenuOpen(false);
+    setText("");
+    onAsk(question);
+  };
+  return (
+    <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="link"
+            size="sm"
+            className="px-0"
+            data-sam-card={card}
+            aria-label={`Analyze ${card} with SAM`}
+          />
+        }
+      >
+        Analyze with SAM
+        <ChevronDown aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        aria-label={`Analyze ${card} with SAM`}
+        className="w-[372px] max-w-[calc(100vw-2rem)] gap-0 p-1.5"
+      >
+        <p className="px-2.5 pt-2 pb-1 text-[13px] text-muted-foreground">
+          What should SAM look at?
+        </p>
+        {samCardQuestions(card).map((item) => (
+          <button
+            key={item.text}
+            type="button"
+            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2 text-left outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+            onClick={() => pick(item.text)}
+          >
+            <SparkIcon />
+            <span className="min-w-0 flex-1">
+              {item.text}
+              <small className="block text-[13px] text-muted-foreground">
+                {item.detail}
+              </small>
+            </span>
+          </button>
+        ))}
+        <Separator className="my-1.5" />
+        <form
+          className="flex gap-1.5 p-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (text.trim()) pick(text.trim());
+          }}
+        >
+          <Input
+            aria-label={`Ask SAM about ${card}`}
+            placeholder="Ask SAM about this card…"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            className="h-11 flex-1"
+          />
+          <Button type="submit" className="h-11" disabled={!text.trim()}>
+            Ask
+          </Button>
+        </form>
+        <p className="px-2.5 py-1.5 text-[13px] text-muted-foreground">
+          SAM reads this card’s latest results and your business profile.
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function SparkIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="mt-0.5 size-4 flex-none text-primary"
+    >
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
+    </svg>
+  );
+}
+
 function SamInsight({
   projectId,
   card,
+  question,
   onClose,
 }: {
   projectId: string;
   card: string;
+  question: string | null;
   onClose: () => void;
 }) {
   // The page it sits on, from the address: /p/<id>/search-performance → search-performance.
@@ -174,7 +291,7 @@ function SamInsight({
           <InsightRun
             projectId={projectId}
             sessionId={create.data.id}
-            ask={`Analyze the "${card}" section on the ${page} page.${settings}`}
+            ask={`Analyze the "${card}" section on the ${page} page.${question ? ` The user asks: ${question}` : ""}${settings}`}
             card={card}
             shareHistory={shareHistory}
           />

@@ -13,6 +13,7 @@ const toolLabel = (partType: string) => {
 
 // The pages an analysis can open (SAM's show_analysis page enum).
 const PAGES = {
+  dashboard: "/p/$projectId",
   "search-performance": "/p/$projectId/search-performance",
   backlinks: "/p/$projectId/backlinks",
   audit: "/p/$projectId/audit",
@@ -21,6 +22,11 @@ const PAGES = {
   "rank-tracking": "/p/$projectId/rank-tracking",
   "ai-visibility": "/p/$projectId/ai-visibility",
   domain: "/p/$projectId/domain",
+  "local-seo": "/p/$projectId/local-seo",
+  "brand-lookup": "/p/$projectId/brand-lookup",
+  "prompt-explorer": "/p/$projectId/prompt-explorer",
+  context: "/p/$projectId/context",
+  reports: "/p/$projectId/reports",
 } as const;
 
 // SAM's show_analysis input (its schema lives in SAM): the answer for one card.
@@ -62,7 +68,7 @@ export function AnalysisCard({
   if (!parsed.success) return null;
   const { card, headline, points, actions, followUps } = parsed.data;
   // A link to the page already open goes nowhere, so SAM does that step instead.
-  const here = pathname.split("/")[3] ?? "";
+  const here = pathname.split("/")[3] || "dashboard";
   return (
     <div className="space-y-3">
       {inline ? null : <p className="text-muted-foreground">{card}</p>}
