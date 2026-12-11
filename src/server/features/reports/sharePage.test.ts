@@ -62,10 +62,10 @@ describe("renderSharePage", () => {
     expect($('meta[property="og:image"]').attr("content")).toBe(imageUrl);
     expect($('meta[name="twitter:image"]').attr("content")).toBe(imageUrl);
     expect($('meta[property="og:image:alt"]').attr("content")).toBe(
-      `${SHARED_REPORT.title} - OpenSEO`,
+      `${SHARED_REPORT.title} - Maryland Insights SEO`,
     );
     expect($('meta[name="twitter:image:alt"]').attr("content")).toBe(
-      `${SHARED_REPORT.title} - OpenSEO`,
+      `${SHARED_REPORT.title} - Maryland Insights SEO`,
     );
     // The Share button's script is inline, so the policy only runs it by nonce.
     expect($("script").attr("nonce")).toBe(NONCE);
