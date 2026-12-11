@@ -59,3 +59,25 @@ export const dashboardSearchSchema = z.object({
 export const dashboardBacklinksInputSchema = dashboardProjectInputSchema.extend(
   { kind: z.enum(["new", "lost", "all"]).default("new") },
 );
+
+// The Get started page's steps, in order. Each fills one or more Overview cards.
+export const dashboardSetupStepIdSchema = z.enum([
+  "website",
+  "business",
+  "gsc",
+  "ga4",
+  "audit",
+  "keywords",
+  "rank_tracking",
+  "local_seo",
+  "backlinks",
+  "competitors",
+  "agent",
+]);
+export type DashboardSetupStepId = z.infer<typeof dashboardSetupStepIdSchema>;
+export const dashboardSetupProgressInputSchema =
+  dashboardProjectInputSchema.extend({
+    step: dashboardSetupStepIdSchema,
+    // The step being left unfinished, which then shows as skipped.
+    skipped: dashboardSetupStepIdSchema.optional(),
+  });

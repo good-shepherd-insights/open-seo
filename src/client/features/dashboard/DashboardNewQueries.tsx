@@ -15,7 +15,7 @@ import {
   TableCell,
 } from "@/client/components/ui/table";
 import { getDashboardEmergingQueries } from "@/serverFunctions/dashboard";
-import { Freshness, DashboardInfo } from "./siteTabParts";
+import { Freshness } from "./siteTabParts";
 import { cardTableClass, moreDetailsClass } from "./cardParts";
 
 export function DashboardNewQueries({
@@ -49,15 +49,6 @@ export function DashboardNewQueries({
             title="New keywords"
             sam="New keywords"
             icon={<Tag className="size-5" />}
-            titleInfo={
-              <DashboardInfo label="About new keywords">
-                <p>Searches where your website recently appeared on Google.</p>
-                <p className="mt-2">
-                  We saw these in the latest week of Search Console data, but
-                  not in the previous four weeks.
-                </p>
-              </DashboardInfo>
-            }
             action={
               <Link
                 to="/p/$projectId"
@@ -70,7 +61,14 @@ export function DashboardNewQueries({
               </Link>
             }
           >
-            <Freshness {...data} />
+            <div className="-mt-2 mb-3 flex flex-wrap items-center justify-between gap-x-4">
+              <p className="text-sm text-muted-foreground">
+                Searches where your website recently appeared on Google. We saw
+                these in the latest week of Search Console data, but not in the
+                previous four weeks.
+              </p>
+              <Freshness {...data} />
+            </div>
             {data.value.rows.length ? (
               <Table className={cardTableClass}>
                 <TableHeader>

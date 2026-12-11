@@ -25,6 +25,9 @@ import {
 } from "@/client/features/keywords/utils";
 import { formatDecimal } from "@/client/features/backlinks/backlinksPageUtils";
 import { MetricRow } from "@/client/features/dashboard/DashboardMetrics";
+import { LocationChipSelect } from "@/client/components/LocationSelect";
+import { KeywordAreaField } from "@/client/features/keywords/page/KeywordAreaField";
+import { usePreferredKeywordLocation } from "@/client/features/keywords/hooks/usePreferredKeywordLocation";
 import {
   cardTableClass,
   formatDay,
@@ -66,6 +69,10 @@ export function KeywordResearchCard({
 }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const { preferredLocationCode } = usePreferredKeywordLocation(projectId);
+  // Starts where the last run searched; the pickers change it for the next search.
+  const [loc, setLoc] = useState(run?.locationCode ?? preferredLocationCode);
+  const [locName, setLocName] = useState(run?.locationName ?? undefined);
   const location = run
     ? {
         loc: run.locationCode ?? undefined,
@@ -102,7 +109,7 @@ export function KeywordResearchCard({
       ) : null}
       {/* Searching opens Keyword research with the query; nothing runs here. */}
       <form
-        className="mb-4 flex gap-2"
+        className="mb-4 flex flex-col gap-2.5"
         onSubmit={(event) => {
           event.preventDefault();
           const q = query.trim();
@@ -110,17 +117,34 @@ export function KeywordResearchCard({
           void navigate({
             to: "/p/$projectId/keywords",
             params: { projectId },
-            search: { q, ...location },
+            search: { q, loc, locName },
           });
         }}
       >
-        <Input
-          aria-label="Keywords"
-          placeholder="Enter a keyword"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Button type="submit">Search</Button>
+        <div className="flex gap-2.5">
+          <Input
+            aria-label="Keywords"
+            placeholder="Enter a keyword"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Button type="submit">Search</Button>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <LocationChipSelect
+            value={loc}
+            onChange={(code) => {
+              setLoc(code);
+              // An area belongs to one country.
+              setLocName(undefined);
+            }}
+          />
+          <KeywordAreaField
+            locationCode={loc}
+            value={locName}
+            onChange={setLocName}
+          />
+        </div>
       </form>
       {run?.rows.length ? (
         <Table className={cardTableClass}>

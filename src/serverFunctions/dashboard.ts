@@ -4,11 +4,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { DashboardService } from "@/server/features/dashboard/services/DashboardService";
 import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
+import { DashboardSetupService } from "@/server/features/dashboard/services/DashboardSetupService";
 import { OverviewCardOrderRepository } from "@/server/features/dashboard/repositories/OverviewCardOrderRepository";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   dashboardProjectInputSchema,
   dashboardBacklinksInputSchema,
+  dashboardSetupProgressInputSchema,
   dashboardStepDismissalSchema,
   overviewCardOrderInputSchema,
 } from "@/types/schemas/dashboard";
@@ -144,3 +146,30 @@ export const getDashboardEmergingQueries = createServerFn({ method: "POST" })
       context.organizationId,
     ),
   );
+
+// The Get started page for this person and project. Stored results only:
+// nothing runs and nothing is charged.
+export const getDashboardSetup = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(dashboardProjectInputSchema)
+  .handler(({ context }) =>
+    DashboardSetupService.getSetup({
+      userId: context.userId,
+      projectId: context.projectId,
+      domain: context.project.domain,
+    }),
+  );
+
+// Keeps the step this person is on, so Get started reopens there.
+export const saveDashboardSetupProgress = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(dashboardSetupProgressInputSchema)
+  .handler(async ({ context, data }) => {
+    await DashboardSetupService.saveProgress({
+      userId: context.userId,
+      projectId: context.projectId,
+      step: data.step,
+      skipped: data.skipped,
+    });
+    return { ok: true as const };
+  });

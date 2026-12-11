@@ -9,7 +9,7 @@ import {
   DashboardTabs,
   DashboardTabTrigger,
 } from "@/client/design/dashboard/DashboardTabs";
-import { GetStartedScreen } from "@/client/design/dashboard/GetStartedScreen";
+import { GetStartedStrip } from "@/client/design/get-started/GetStartedStrip";
 import { useProjectAnswersPending } from "@/client/design/dashboard/useProjectAnswers";
 import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
@@ -258,11 +258,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           />
         ) : null}
 
-        <GetStartedScreen
-          key={projectId}
-          projectId={projectId}
-          activation={activation}
-        />
+        <GetStartedStrip projectId={projectId} />
 
         <p className="text-sm text-muted-foreground">
           Each card shows the latest results from the last time you used that

@@ -1,5 +1,3 @@
-import { Popover } from "@base-ui/react/popover";
-import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -48,31 +46,5 @@ export function ExternalPage({
     </a>
   ) : (
     <span>{label || "—"}</span>
-  );
-}
-
-export function DashboardInfo({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <Popover.Root>
-      <Popover.Trigger
-        aria-label={label}
-        className="-mx-1.5 grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-      >
-        <Info className="size-4" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner sideOffset={8} className="z-50">
-          <Popover.Popup className="max-w-xs rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-lg">
-            {children}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
   );
 }

@@ -117,6 +117,7 @@ export const {
   projectActivationState,
   dashboardCardPositions,
   dashboardStepDismissals,
+  dashboardSetupProgress,
   backlinkSnapshots,
   toolRuns,
   toolRunRows,

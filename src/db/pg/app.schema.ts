@@ -674,6 +674,27 @@ export const dashboardStepDismissals = pgTable(
   ],
 );
 
+// Where each person is in a project's Get started page, so they come back to
+// the same step. Skips are dashboard_step_dismissals rows for the same person
+// and project; which cards are ready is derived from the tools' stored results.
+export const dashboardSetupProgress = pgTable(
+  "dashboard_setup_progress",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    currentStep: text("current_step").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.projectId] }),
+    index("dashboard_setup_progress_project_idx").on(table.projectId),
+  ],
+);
+
 // Crawler-access credentials for one host (currently only Shopify's
 // domain-scoped crawler signature). Stored on the project (website) it was
 // added for; an audit looks across the organization's projects, so a second
