@@ -5,7 +5,7 @@ import {
   useParams,
   useRouter,
 } from "@tanstack/react-router";
-import { ChevronDown, X } from "lucide-react";
+import { ArrowRight, ChevronDown, X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { samCardQuestions } from "@/client/features/sam/samCardQuestions";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
@@ -159,7 +159,10 @@ function AnalyzeMenu({
             className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2 text-left outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
             onClick={() => pick(item.text)}
           >
-            <SparkIcon />
+            <ArrowRight
+              aria-hidden="true"
+              className="mt-0.5 size-4 flex-none text-primary"
+            />
             <span className="min-w-0 flex-1">
               {item.text}
               <small className="block text-[13px] text-muted-foreground">
@@ -192,23 +195,6 @@ function AnalyzeMenu({
         </p>
       </PopoverContent>
     </Popover>
-  );
-}
-
-function SparkIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="mt-0.5 size-4 flex-none text-primary"
-    >
-      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
-    </svg>
   );
 }
 
