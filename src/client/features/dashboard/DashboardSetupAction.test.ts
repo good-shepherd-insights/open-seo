@@ -122,7 +122,9 @@ describe("DashboardSetupAction skills step", () => {
       const $ = renderSkillsStep({ webChats, domain: null });
       expect($("a[target='_blank']")).toHaveLength(0);
       expect($.text()).toContain("Copy prompt");
-      expect($("pre").text()).toContain("https://seo.example.com/skills/index.md");
+      expect($("pre").text()).toContain(
+        "https://seo.example.com/skills/index.md",
+      );
     },
   );
 });
