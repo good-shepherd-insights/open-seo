@@ -26,7 +26,7 @@ type SamPanelState = {
   openChat: () => void;
   /** What SAM does and costs, for an organization without the add-on.
    *  From a card's Analyze with SAM, buying it returns to that card. */
-  showPitch: (card?: string) => void;
+  showPitch: (card?: string, question?: string | null) => void;
 };
 
 const SamPanelContext = createContext<SamPanelState | null>(null);
@@ -47,13 +47,16 @@ export function SamPanelProvider({
   const hasSam = useHasSam();
   const [chat, setChat] = useState<{ sessionId?: string } | null>(null);
   // The card whose Analyze with SAM opened the pitch, if any.
-  const [pitch, setPitch] = useState<{ card?: string } | null>(null);
+  const [pitch, setPitch] = useState<{
+    card?: string;
+    question?: string | null;
+  } | null>(null);
   const state: SamPanelState = {
     hasSam,
     openSam: (sessionId) =>
       hasSam === false ? setPitch({}) : setChat({ sessionId }),
     openChat: () => setChat({}),
-    showPitch: (card) => setPitch({ card }),
+    showPitch: (card, question) => setPitch({ card, question }),
   };
   // The chat belongs to one project.
   useEffect(() => setChat(null), [projectId]);
@@ -81,6 +84,7 @@ export function SamPanelProvider({
           <SamPitch
             projectId={projectId}
             card={pitch?.card}
+            question={pitch?.question}
             onClose={() => setPitch(null)}
           />
         </DialogContent>

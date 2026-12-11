@@ -24,10 +24,13 @@ import {
 export function SamPitch({
   projectId,
   card,
+  question,
   onClose,
 }: {
   projectId?: string | null;
   card?: string;
+  /** What the buyer asked in Analyze with SAM; the analysis answers it after. */
+  question?: string | null;
   onClose?: () => void;
 }) {
   const canManage = useCanManageBilling();
@@ -134,7 +137,9 @@ export function SamPitch({
                 pending={checkout.isPending}
                 disabled={checkout.isPending}
                 onClick={() =>
-                  checkout.mutate(card ? samCardReturnPath(card) : undefined)
+                  checkout.mutate(
+                    card ? samCardReturnPath(card, question) : undefined,
+                  )
                 }
                 className="rounded-[10px] px-[18px] text-[15px]"
               >

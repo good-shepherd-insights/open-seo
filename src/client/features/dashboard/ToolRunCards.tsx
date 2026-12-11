@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowUpRight, Gauge, Link2, Search, Users } from "lucide-react";
+import { ArrowUpRight, Gauge, Link2, Play, Search, Users } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
@@ -34,7 +34,6 @@ import {
   formatRunDay,
   formatRunTime,
   LastRunLine,
-  moreDetailsClass,
   openToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
@@ -369,9 +368,11 @@ export function CompetitorsCard({
                         to="/p/$projectId/domain"
                         params={{ projectId }}
                         search={{ domain: entry.domain }}
-                        className={moreDetailsClass}
+                        className={openToolClass}
+                        aria-label="Run Domain overview"
+                        title="Run Domain overview"
                       >
-                        Run Domain overview
+                        <Play />
                       </Link>
                     </TableCell>
                   )}

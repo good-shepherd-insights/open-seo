@@ -13,6 +13,7 @@ import { useSamPanel } from "@/client/features/sam/SamPanel";
 import { useSamChat } from "@/client/features/sam/useSamChat";
 import {
   SAM_CARD_PARAM,
+  SAM_QUESTION_PARAM,
   SAM_START_PARAM,
 } from "@/client/features/sam/samReturn";
 import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
@@ -44,10 +45,11 @@ export function useAnalyzeWithSam(card: string) {
   const [question, setQuestion] = useState<string | null>(null);
   const panel = useSamPanel();
   const open = asked !== null;
-  // Without the add-on, Analyze with SAM shows what SAM does instead; buying
-  // it there comes back to this card.
+  // Without the add-on, asking shows what SAM does instead; buying it there
+  // comes back to this card and answers the same question.
   const ask = (subject: string | null, nextQuestion: string | null = null) => {
-    if (subject && panel?.hasSam === false) return panel.showPitch(card);
+    if (subject && panel?.hasSam === false)
+      return panel.showPitch(card, nextQuestion);
     setQuestion(nextQuestion);
     setAsked(subject);
   };
@@ -64,11 +66,14 @@ export function useAnalyzeWithSam(card: string) {
     returnTaken = true;
     const url = new URL(router.history.location.href, window.location.origin);
     // `bought` stays for PurchaseDone, which says SAM is on and clears it.
-    for (const key of [SAM_CARD_PARAM, SAM_START_PARAM]) {
+    for (const key of [SAM_CARD_PARAM, SAM_START_PARAM, SAM_QUESTION_PARAM]) {
       url.searchParams.delete(key);
     }
     router.history.replace(url.pathname + url.search + url.hash);
-    if (params.has(SAM_START_PARAM)) setAsked(card);
+    if (params.has(SAM_START_PARAM)) {
+      setQuestion(params.get(SAM_QUESTION_PARAM));
+      setAsked(card);
+    }
     requestAnimationFrame(() =>
       document
         .querySelector(`[data-sam-card="${CSS.escape(card)}"]`)
@@ -78,9 +83,9 @@ export function useAnalyzeWithSam(card: string) {
 
   if (!projectId) return { button: null, insight: null, ask: () => {} };
   return {
-    // Subscribers choose what SAM looks at first; everyone else gets the
-    // button as before (the pitch without the add-on).
-    button: panel?.hasSam ? (
+    // Everyone chooses what SAM looks at first; without the add-on, Ask
+    // shows the pitch. Outside the app shell there is only the button.
+    button: panel ? (
       <AnalyzeMenu card={card} onAsk={(text) => ask(card, text)} />
     ) : (
       <Button
