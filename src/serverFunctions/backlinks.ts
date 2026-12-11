@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
+import { keepBacklinksResult } from "@/server/features/domain/services/savedDomainResults";
 import {
   backlinksOverviewInputSchema,
   backlinksRowsPageRequestSchema,
@@ -29,6 +30,12 @@ export const getBacklinksOverview = createServerFn({
       context.projectId,
       profile.overview,
     );
+    await keepBacklinksResult(
+      "backlinks_overview",
+      context,
+      data,
+      profile.overview,
+    );
     return profile.overview;
   });
 
@@ -37,11 +44,13 @@ export const getBacklinksRows = createServerFn({
 })
   .middleware(requireProjectContext)
   .validator(backlinksRowsPageRequestSchema)
-  .handler(({ data, context }) =>
-    BacklinksService.profileBacklinksPage(data, context, {
+  .handler(async ({ data, context }) => {
+    const page = await BacklinksService.profileBacklinksPage(data, context, {
       hideSpam: data.hideSpam ?? true,
-    }),
-  );
+    });
+    await keepBacklinksResult("backlinks", context, data, page);
+    return page;
+  });
 
 export const getBacklinksReferringDomains = createServerFn({
   method: "POST",
@@ -58,6 +67,7 @@ export const getBacklinksReferringDomains = createServerFn({
       { ...data, projectId: context.projectId },
       page.rows,
     );
+    await keepBacklinksResult("referring_domains", context, data, page);
     return page;
   });
 
@@ -66,6 +76,8 @@ export const getBacklinksTopPages = createServerFn({
 })
   .middleware(requireProjectContext)
   .validator(topPagesPageRequestSchema)
-  .handler(({ data, context }) =>
-    BacklinksService.profileTopPagesPage(data, context),
-  );
+  .handler(async ({ data, context }) => {
+    const page = await BacklinksService.profileTopPagesPage(data, context);
+    await keepBacklinksResult("top_pages", context, data, page);
+    return page;
+  });

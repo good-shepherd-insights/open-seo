@@ -652,7 +652,8 @@ export const toolRunRows = sqliteTable(
 );
 
 // Every Domain overview result the app fetched: the overview, and each page
-// of the keyword and pages lists. Reopening a lookup serves the newest one,
+// of the keyword and pages lists, and every Backlinks result (overview and
+// each page of its lists), dated, as history. Reopening a Domain a lookup serves the newest one,
 // so it is never bought again until the user refreshes it; older fetches stay
 // as history. request_key hashes the request (domain, market, page, sort,
 // filters). payload is the result exactly as the provider page was served.
@@ -663,7 +664,17 @@ export const domainResults = sqliteTable(
     projectId: text("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["overview", "keywords", "pages"] }).notNull(),
+    kind: text("kind", {
+      enum: [
+        "overview",
+        "keywords",
+        "pages",
+        "backlinks_overview",
+        "backlinks",
+        "referring_domains",
+        "top_pages",
+      ],
+    }).notNull(),
     domain: text("domain").notNull(),
     requestKey: text("request_key").notNull(),
     payload: text("payload").notNull(),
