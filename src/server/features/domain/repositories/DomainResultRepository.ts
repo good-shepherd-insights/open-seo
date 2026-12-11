@@ -1,4 +1,4 @@
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, asc, desc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { domainResults } from "@/db/schema";
 
@@ -45,4 +45,19 @@ async function getLatest(
   return row ? JSON.parse(row.payload) : null;
 }
 
-export const DomainResultRepository = { save, getLatest };
+/** Every stored result of this request, oldest first. */
+async function listAll(projectId: string, requestKey: string) {
+  const rows = await db
+    .select({ payload: domainResults.payload })
+    .from(domainResults)
+    .where(
+      and(
+        eq(domainResults.projectId, projectId),
+        eq(domainResults.requestKey, requestKey),
+      ),
+    )
+    .orderBy(asc(domainResults.fetchedAt));
+  return rows.map((row): unknown => JSON.parse(row.payload));
+}
+
+export const DomainResultRepository = { save, getLatest, listAll };

@@ -127,7 +127,26 @@ async function getLatestBacklinkSnapshot(projectId: string, domain: string) {
   return row ?? null;
 }
 
+/** Every backlink count stored for this project and domain, oldest first. */
+async function listBacklinkSnapshots(projectId: string, domain: string) {
+  return db
+    .select({
+      backlinks: backlinkSnapshots.backlinks,
+      referringDomains: backlinkSnapshots.referringDomains,
+      capturedAt: backlinkSnapshots.capturedAt,
+    })
+    .from(backlinkSnapshots)
+    .where(
+      and(
+        eq(backlinkSnapshots.projectId, projectId),
+        eq(backlinkSnapshots.domain, domain),
+      ),
+    )
+    .orderBy(asc(backlinkSnapshots.capturedAt));
+}
+
 export const ToolRunRepository = {
+  listBacklinkSnapshots,
   recordRun,
   listRuns,
   saveBacklinkSnapshot,

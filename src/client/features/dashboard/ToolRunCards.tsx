@@ -311,11 +311,11 @@ export function CompetitorsCard({
       icon={<Users className="size-5" />}
       action={
         <Link
-          to="/p/$projectId/domain"
+          to="/p/$projectId/competitors"
           params={{ projectId }}
           className={openToolClass}
-          aria-label="Open Domain overview"
-          title="Open Domain overview"
+          aria-label="Open Competitors"
+          title="Open Competitors"
         >
           <ArrowUpRight />
         </Link>

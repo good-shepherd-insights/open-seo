@@ -10,6 +10,7 @@ import {
   readSavedDomainResult,
   saveDomainResult,
 } from "@/server/features/domain/services/savedDomainResults";
+import { DomainResultRepository } from "@/server/features/domain/repositories/DomainResultRepository";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
@@ -45,6 +46,37 @@ type DomainOverviewResult = z.infer<typeof domainOverviewResultSchema> & {
   displayTarget: string;
 };
 
+function overviewRequestKey(params: {
+  organizationId: string;
+  projectId: string;
+  domain: string;
+  locationCode: number;
+  languageCode: string;
+}) {
+  return buildCacheKey("domain:overview", params);
+}
+
+/**
+ * Every overview saved for this domain and market, oldest first: the same
+ * results the Domain overview page opens. Reads the database only.
+ */
+async function listSavedOverviews(params: {
+  organizationId: string;
+  projectId: string;
+  domain: string;
+  locationCode: number;
+  languageCode: string;
+}) {
+  const payloads = await DomainResultRepository.listAll(
+    params.projectId,
+    await overviewRequestKey(params),
+  );
+  return payloads.flatMap((payload) => {
+    const parsed = domainOverviewResultSchema.safeParse(payload);
+    return parsed.success && parsed.data.hasData ? [parsed.data] : [];
+  });
+}
+
 async function getOverview(
   input: {
     projectId: string;
@@ -63,7 +95,7 @@ async function getOverview(
   // domain_rank_overview has no filters and always covers the hostname plus
   // all of its subdomains, so every scope shares one cache entry per hostname.
   // Callers label the metrics as domain-wide for narrower scopes.
-  const cacheKey = await buildCacheKey("domain:overview", {
+  const cacheKey = await overviewRequestKey({
     organizationId: billingCustomer.organizationId,
     projectId: input.projectId,
     domain,
@@ -83,7 +115,11 @@ async function getOverview(
     await readSavedDomainResult(input.projectId, cacheKey, input.freshAfter),
   );
   if (saved.success && saved.data.hasData) {
-    return { ...saved.data, scope: target.scope, displayTarget: target.display };
+    return {
+      ...saved.data,
+      scope: target.scope,
+      displayTarget: target.display,
+    };
   }
 
   const cachedRaw = await getCached(cacheKey, {
@@ -250,6 +286,7 @@ async function getSuggestedKeywords(
 
 export const DomainService = {
   getOverview,
+  listSavedOverviews,
   getSuggestedKeywords,
   getKeywordsPage,
   getPagesPage,
