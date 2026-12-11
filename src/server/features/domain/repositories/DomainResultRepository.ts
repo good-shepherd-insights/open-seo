@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { domainResults } from "@/db/schema";
 
@@ -60,4 +60,20 @@ async function listAll(projectId: string, requestKey: string) {
   return rows.map((row): unknown => JSON.parse(row.payload));
 }
 
-export const DomainResultRepository = { save, getLatest, listAll };
+/** The newest stored result of any of these requests, of any age. */
+async function getNewestOf(projectId: string, requestKeys: string[]) {
+  const [row] = await db
+    .select({ payload: domainResults.payload })
+    .from(domainResults)
+    .where(
+      and(
+        eq(domainResults.projectId, projectId),
+        inArray(domainResults.requestKey, requestKeys),
+      ),
+    )
+    .orderBy(desc(domainResults.fetchedAt))
+    .limit(1);
+  return row ? (JSON.parse(row.payload) as unknown) : null;
+}
+
+export const DomainResultRepository = { save, getLatest, listAll, getNewestOf };

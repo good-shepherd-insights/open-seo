@@ -19,6 +19,13 @@ import {
   type ChartConfig,
 } from "@/client/components/ui/chart";
 import { Input } from "@/client/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/client/components/ui/select";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
   Table,
@@ -417,6 +424,22 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
         />
       </CardShell>
 
+      <CardShell title="Keyword gaps" sam="Keyword gaps">
+        {you && rivals.length ? (
+          <KeywordGaps
+            projectId={projectId}
+            you={you}
+            rivals={rivals}
+            locationCode={market.locationCode}
+          />
+        ) : (
+          <p className="text-muted-foreground">
+            Add a competitor above to see the searches it shows up for and you
+            don’t.
+          </p>
+        )}
+      </CardShell>
+
       <CardShell
         title="Rankings on your tracked keywords"
         sam="Rankings on your tracked keywords"
@@ -726,6 +749,169 @@ function Rankings({
           ))}
         </TableBody>
       </Table>
+    </div>
+  );
+}
+
+/**
+ * Searches a competitor ranks for where you rank lower or not at all, and the
+ * ones you share, from each site's newest stored keyword list. Nothing is bought.
+ */
+function KeywordGaps({
+  projectId,
+  you,
+  rivals,
+  locationCode,
+}: {
+  projectId: string;
+  you: Site;
+  rivals: Site[];
+  locationCode: number;
+}) {
+  const [picked, setPicked] = useState(
+    () => (rivals.find((site) => site.keywords) ?? rivals[0]).domain,
+  );
+  const [show, setShow] = useState<"gaps" | "shared">("gaps");
+  const rival = rivals.find((site) => site.domain === picked) ?? rivals[0];
+  const missing = [you, rival].filter((site) => !site.keywords);
+
+  const yours = new Map(
+    (you.keywords?.rows ?? []).map((row) => [
+      row.keyword.toLowerCase(),
+      row.position,
+    ]),
+  );
+  const rows = (rival.keywords?.rows ?? [])
+    .map((row) => ({ ...row, yours: yours.get(row.keyword.toLowerCase()) }))
+    .sort((a, b) => (b.searchVolume ?? 0) - (a.searchVolume ?? 0));
+  const shared = rows.filter((row) => row.yours != null);
+  const gaps = rows.filter(
+    (row) =>
+      row.yours == null || (row.position != null && row.yours > row.position),
+  );
+  const shown = show === "gaps" ? gaps : shared;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">
+        Searches a competitor shows up for where you rank lower or not at all,
+        from each site’s last saved keyword list (its top keywords by visits). A
+        dash means the keyword isn’t in your list.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm">
+          Compare with
+          <Select
+            items={rivals.map((site) => ({
+              value: site.domain,
+              label: site.domain,
+            }))}
+            value={rival.domain}
+            onValueChange={(domain) => {
+              if (domain != null) setPicked(domain);
+            }}
+          >
+            <SelectTrigger aria-label="Compare with">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {rivals.map((site) => (
+                <SelectItem key={site.domain} value={site.domain}>
+                  {site.domain}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+        {[rival, you].map((site) =>
+          site.keywords ? (
+            <span key={site.domain} className="text-sm text-muted-foreground">
+              {site.domain}: keywords from{" "}
+              {formatRunDay(site.keywords.fetchedAt)}
+            </span>
+          ) : null,
+        )}
+      </div>
+      {missing.length ? (
+        <ul className="flex flex-col gap-2">
+          {missing.map((site) => (
+            <li key={site.domain} className="flex items-center gap-2">
+              <span>{site.domain}: Not checked yet</span>
+              <Link
+                to="/p/$projectId/domain"
+                params={{ projectId }}
+                search={{
+                  domain: site.domain,
+                  loc: locationCode,
+                  tab: "keywords",
+                }}
+                className={openToolClass}
+                aria-label={`Check ${site.domain}’s keywords`}
+                title={`Check ${site.domain}’s keywords`}
+              >
+                <Play />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+            {(
+              [
+                ["gaps", `Gaps (${gaps.length})`],
+                ["shared", `Shared (${shared.length})`],
+              ] as const
+            ).map(([key, label]) => (
+              <Button
+                key={key}
+                type="button"
+                variant={key === show ? "secondary" : "ghost"}
+                aria-pressed={key === show}
+                onClick={() => setShow(key)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          {shown.length ? (
+            <Table className={cardTableClass}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Keyword</TableHead>
+                  <TableHead className="text-right">Searches a month</TableHead>
+                  <TableHead className="text-right">{rival.domain}</TableHead>
+                  <TableHead className="text-right">{you.domain}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map((row) => (
+                  <TableRow key={row.keyword}>
+                    <TableCell>{row.keyword}</TableCell>
+                    <TableCell className={numberCell}>
+                      {row.searchVolume == null
+                        ? "–"
+                        : formatNumber(row.searchVolume)}
+                    </TableCell>
+                    <TableCell className={numberCell}>
+                      {row.position ?? "–"}
+                    </TableCell>
+                    <TableCell className={numberCell}>
+                      {row.yours ?? "–"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-muted-foreground">
+              {show === "gaps"
+                ? `You rank at or above ${rival.domain} on every keyword in its list.`
+                : `None of ${rival.domain}’s keywords are in your list.`}
+            </p>
+          )}
+        </>
+      )}
     </div>
   );
 }

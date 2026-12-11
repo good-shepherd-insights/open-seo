@@ -23,7 +23,11 @@ import {
   type DomainKeywordsSortMode,
   type DomainKeywordsSortOrder,
 } from "@/server/features/domain/services/domainKeywordFilters";
-import type { DomainKeywordsFilters } from "@/types/schemas/domain";
+import {
+  DOMAIN_KEYWORDS_PAGE_SIZES,
+  type DomainKeywordsFilters,
+} from "@/types/schemas/domain";
+import { DomainResultRepository } from "@/server/features/domain/repositories/DomainResultRepository";
 
 const DOMAIN_KEYWORDS_PAGE_TTL_SECONDS = 12 * 60 * 60;
 
@@ -47,6 +51,40 @@ const domainKeywordsPageResultSchema = z.object({
   ),
   fetchedAt: z.string(),
 });
+
+/**
+ * The newest stored default keyword list (page 1, by traffic, no filters) of
+ * a site in this market, of any age, at any page size. Reads the database only.
+ */
+export async function getSavedKeywordList(params: {
+  organizationId: string;
+  projectId: string;
+  domain: string;
+  locationCode: number;
+  languageCode: string;
+}) {
+  const keys = await Promise.all(
+    (["domain", "subdomains"] as const).flatMap((scope) =>
+      DOMAIN_KEYWORDS_PAGE_SIZES.map((pageSize) =>
+        buildCacheKey("domain:keywords-page", {
+          ...params,
+          scope,
+          path: "",
+          page: 1,
+          pageSize,
+          sortMode: "traffic",
+          sortOrder: "desc",
+          filters: {},
+          search: undefined,
+        }),
+      ),
+    ),
+  );
+  const parsed = domainKeywordsPageResultSchema.safeParse(
+    await DomainResultRepository.getNewestOf(params.projectId, keys),
+  );
+  return parsed.success ? parsed.data : null;
+}
 
 type DomainKeywordsPageResult = z.infer<typeof domainKeywordsPageResultSchema>;
 

@@ -1,4 +1,5 @@
 import { DomainService } from "@/server/features/domain/services/DomainService";
+import { getSavedKeywordList } from "@/server/features/domain/services/domainKeywordsPage";
 import { ToolRunRepository } from "@/server/features/dashboard/repositories/ToolRunRepository";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
@@ -17,7 +18,8 @@ const RANKED_KEYWORDS = 25;
 
 /**
  * The project's site beside each competitor in Context: every saved Domain
- * overview (in the project's market) and Backlinks check, and positions on the
+ * overview (in the project's market), Backlinks check and newest stored keyword
+ * list, and positions on the
  * site's tracked keywords. Reads stored results only; nothing is bought.
  */
 async function getComparison(input: {
@@ -44,7 +46,7 @@ async function getComparison(input: {
     ToolRunRepository.listRuns(projectId, "domain_overview").then((runs) =>
       Promise.all(
         domains.map(async (domain) => {
-          const [saved, backlinks] = await Promise.all([
+          const [saved, backlinks, keywordList] = await Promise.all([
             DomainService.listSavedOverviews({
               organizationId,
               projectId,
@@ -52,6 +54,12 @@ async function getComparison(input: {
               ...market,
             }),
             ToolRunRepository.listBacklinkSnapshots(projectId, domain),
+            getSavedKeywordList({
+              organizationId,
+              projectId,
+              domain,
+              ...market,
+            }),
           ]);
           // Overviews run before results were saved live only as the dashboard's run.
           const run = runs.find(
@@ -80,6 +88,15 @@ async function getComparison(input: {
               fetchedAt: overview.fetchedAt,
             })),
             backlinks,
+            // The newest stored keyword list, however old; null when never checked.
+            keywords: keywordList && {
+              fetchedAt: keywordList.fetchedAt,
+              rows: keywordList.keywords.map((row) => ({
+                keyword: row.keyword,
+                position: row.position,
+                searchVolume: row.searchVolume,
+              })),
+            },
           };
         }),
       ),
