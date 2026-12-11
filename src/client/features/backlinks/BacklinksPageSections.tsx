@@ -33,6 +33,7 @@ import {
 } from "@/client/components/table/DataTableToolbar";
 import { TabsTrigger } from "@/client/components/ui/tabs";
 import { exportRows } from "@/client/lib/exportRows";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 
 const BACKLINKS_RESULTS_TABS: Array<{
   tab: BacklinksSearchState["tab"];
@@ -100,6 +101,10 @@ export function BacklinksResultsCard({
   onTabChange: (tab: BacklinksSearchState["tab"]) => void;
   onViewChange: (view: "all" | undefined) => void;
 }) {
+  const tabLabel =
+    BACKLINKS_RESULTS_TABS.find(({ tab }) => tab === activeTab)?.label ??
+    "Backlinks";
+  const analyze = useAnalyzeWithSam(`${tabLabel} table for ${exportTarget}`);
   const {
     ratings: domainRatings,
     isLoading: isLoadingRatings,
@@ -156,6 +161,7 @@ export function BacklinksResultsCard({
             if (next) onTabChange(next.tab);
           }}
           description={TAB_DESCRIPTIONS[activeTab]}
+          actions={analyze.button}
         >
           {BACKLINKS_RESULTS_TABS.filter(
             // Referring domains can't be filtered to a path prefix.
@@ -166,6 +172,11 @@ export function BacklinksResultsCard({
             </TabsTrigger>
           ))}
         </DataTableTabs>
+        {analyze.insight ? (
+          <div className="border-b border-border px-4 py-3">
+            {analyze.insight}
+          </div>
+        ) : null}
         <DataTableToolbar
           actions={
             <>

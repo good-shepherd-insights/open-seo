@@ -39,12 +39,12 @@ The most a check costs per keyword:
 
 | Search depth     | One device | Desktop + Mobile |
 | ---------------- | ---------- | ---------------- |
-| Top 10           | $0.0046    | $0.0092          |
-| Top 20           | $0.0080    | $0.0161          |
-| Top 40 (default) | $0.0150    | $0.0299          |
-| Top 100          | $0.0357    | $0.0714          |
+| Top 10           | $0.0084    | $0.0168          |
+| Top 20           | $0.0116    | $0.0231          |
+| Top 40 (default) | $0.0179    | $0.0357          |
+| Top 100          | $0.0368    | $0.0735          |
 
-For example, 100 keywords on mobile at the default depth cost up to $1.50 a check. Checked weekly, that's up to $6 a month; checked daily, up to about $45. A keyword that contains a search operator such as `site:` or `intitle:` costs 5 times as much.
+For example, 100 keywords on mobile at the default depth cost up to $1.79 a check. Checked weekly, that's up to about $7.14 a month; checked daily, up to about $54. A keyword that contains a search operator such as `site:` or `intitle:` costs 5 times as much.
 
 A check starts only if you have enough credits to cover its maximum. If you don't, it doesn't run, and a scheduled check is skipped until you add credits.
 

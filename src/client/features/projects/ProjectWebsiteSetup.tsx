@@ -22,6 +22,7 @@ import {
 import type {
   WebsiteResearch,
   SaveProjectWebsiteSetup,
+  UnbilledSetupFlow,
 } from "@/types/schemas/projectWebsite";
 
 const AI_VISIBILITY_COPY = {
@@ -38,10 +39,13 @@ export function ProjectWebsiteSetup({
   projectId,
   initialWebsite = "",
   copy = AI_VISIBILITY_COPY,
+  flow,
 }: {
   projectId: string;
   initialWebsite?: string;
   copy?: typeof AI_VISIBILITY_COPY;
+  /** Set by a setup flow that researches free of charge. */
+  flow?: UnbilledSetupFlow;
 }) {
   const queryClient = useQueryClient();
   const [website, setWebsite] = useState(initialWebsite);
@@ -52,7 +56,8 @@ export function ProjectWebsiteSetup({
     queryFn: () => getProjectContext({ data: { projectId } }),
   });
   const researchMutation = useMutation({
-    mutationFn: () => researchProjectWebsite({ data: { projectId, website } }),
+    mutationFn: () =>
+      researchProjectWebsite({ data: { projectId, website, flow } }),
     onSuccess: setResearch,
   });
   const saveMutation = useMutation({

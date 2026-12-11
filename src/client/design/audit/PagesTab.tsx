@@ -96,6 +96,7 @@ export function PagesTab({
   return (
     <Card className="gap-3.5 p-5 text-[15px]">
       <TableControls
+        sam="Site audit pages"
         choice={
           <Choice
             label="Columns"

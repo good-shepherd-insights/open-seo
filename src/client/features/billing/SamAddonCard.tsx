@@ -15,17 +15,20 @@ import {
   createSamAddonCheckout,
 } from "@/serverFunctions/billing";
 
-/** Opens SAM's checkout, or the billing portal when SAM is already on. */
+/**
+ * Opens SAM's checkout, or the billing portal when SAM is already on.
+ * `returnTo` (a path on this app) is where Stripe sends the buyer back.
+ */
 export function useSamAddonCheckout(active = false) {
   // Each ends by sending the browser to Stripe, so it stays pending.
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (returnTo?: string) => {
       window.location.assign(
         active
           ? await createBillingPortalSession({
               data: { returnTo: BILLING_ROUTE },
             })
-          : await createSamAddonCheckout(),
+          : await createSamAddonCheckout({ data: { returnTo } }),
       );
       await new Promise(() => {});
     },

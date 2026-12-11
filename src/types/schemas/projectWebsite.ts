@@ -49,9 +49,13 @@ export const websiteResearchSchema = z.object({
   suggestedTopics: z.array(suggestedAiTopicSchema).max(5),
   suggestedKeywords: z.array(researchKeywordSchema).max(MAX_SUGGESTED_KEYWORDS),
 });
+// The setup flows that research the website free of charge.
+export const unbilledSetupFlowSchema = z.enum(["onboarding", "get_started"]);
+export type UnbilledSetupFlow = z.infer<typeof unbilledSetupFlowSchema>;
 export const researchProjectWebsiteSchema = z.object({
   projectId: z.string().uuid(),
   website: z.string().trim().min(1).max(2000),
+  flow: unbilledSetupFlowSchema.optional(),
 });
 export const saveProjectWebsiteSetupSchema = websiteResearchSchema
   .omit({

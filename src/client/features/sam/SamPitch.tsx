@@ -11,6 +11,7 @@ import { SAM_ADDON_OFFER } from "@/client/features/billing/plan-offers";
 import { useSamAddonCheckout } from "@/client/features/billing/SamAddonCard";
 import { useCanManageBilling } from "@/client/features/team/organizationQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { samCardReturnPath } from "@/client/features/sam/samReturn";
 
 const PERKS: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -38,8 +39,15 @@ const PERKS: { icon: LucideIcon; title: string; text: string }[] = [
 /**
  * What SAM does and what it costs, for an organization without the add-on:
  * the SAM page shows it, and so does Analyze with SAM. `onClose` adds Not now.
+ * `card`, from Analyze with SAM, brings the buyer back to that card.
  */
-export function SamPitch({ onClose }: { onClose?: () => void }) {
+export function SamPitch({
+  card,
+  onClose,
+}: {
+  card?: string;
+  onClose?: () => void;
+}) {
   const canManage = useCanManageBilling();
   const checkout = useSamAddonCheckout();
   return (
@@ -106,7 +114,9 @@ export function SamPitch({ onClose }: { onClose?: () => void }) {
               size="lg"
               pending={checkout.isPending}
               disabled={checkout.isPending}
-              onClick={() => checkout.mutate()}
+              onClick={() =>
+                checkout.mutate(card ? samCardReturnPath(card) : undefined)
+              }
             >
               Add SAM for ${SAM_ADDON_OFFER.priceUsd}/month
             </Button>

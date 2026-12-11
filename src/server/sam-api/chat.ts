@@ -161,7 +161,14 @@ export async function handleSamChatRequest(
       : {
           id: sessionId,
           runId,
-          resumeData: { approved: send.data.approval.approved },
+          // A go-ahead covers the rest of the run; a no ends it (SAM enforces both).
+          resumeData: send.data.approval.approved
+            ? { approved: true }
+            : {
+                approved: false,
+                reason:
+                  "The user cancelled. Make no more tool calls; say in one short line that nothing was run.",
+              },
           messages: [{ id: send.data.messageId, role: "assistant", parts: [] }],
         },
   );

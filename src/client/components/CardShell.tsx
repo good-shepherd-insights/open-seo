@@ -39,15 +39,13 @@ export function CardShell({
           <h2 className="leading-tight">{title}</h2>
           {titleInfo}
         </CardTitle>
-        {action ? (
-          <CardAction className="self-center">{action}</CardAction>
+        {action || (sam && analyze.button) ? (
+          <CardAction className="flex items-center gap-3 self-center">
+            {sam ? analyze.button : null}
+            {action}
+          </CardAction>
         ) : null}
       </CardHeader>
-      {sam && analyze.button ? (
-        <div className="-mt-2 flex justify-end px-(--card-spacing)">
-          {analyze.button}
-        </div>
-      ) : null}
       {sam && analyze.insight ? (
         <div className="px-(--card-spacing)">{analyze.insight}</div>
       ) : null}

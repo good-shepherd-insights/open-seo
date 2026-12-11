@@ -10,6 +10,7 @@ import {
   TONE_CLASS,
   type Tone,
 } from "./auditReportFormat";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 
 export function Section({
   title,
@@ -20,18 +21,23 @@ export function Section({
   note?: ReactNode;
   children?: ReactNode;
 }) {
+  const analyze = useAnalyzeWithSam(`Site audit: ${title}`);
   return (
     <Card
       role="region"
       aria-label={title}
       className="mb-5 break-inside-avoid gap-3.5 p-5 text-[15px] last:mb-0"
     >
-      <div>
-        <h2 className="text-lg font-medium">{title}</h2>
-        {note ? (
-          <p className="mt-1 text-sm text-muted-foreground">{note}</p>
-        ) : null}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-medium">{title}</h2>
+          {note ? (
+            <p className="mt-1 text-sm text-muted-foreground">{note}</p>
+          ) : null}
+        </div>
+        <div className="shrink-0">{analyze.button}</div>
       </div>
+      {analyze.insight}
       {children}
     </Card>
   );

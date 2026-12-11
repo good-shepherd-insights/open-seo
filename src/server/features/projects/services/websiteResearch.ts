@@ -101,6 +101,8 @@ export async function researchWebsite(
     // such as keyword research suggestions, are those topics: only their
     // prompts are written, so the keywords are never generated twice.
     promptSavedTopics = false,
+    // Onboarding and Get Started research the site free of charge.
+    billed = true,
   } = {},
 ) {
   const domain =
@@ -403,6 +405,6 @@ export async function researchWebsite(
     );
     return research;
   } finally {
-    await billResearchSpend(customer, spend);
+    if (billed) await billResearchSpend(customer, spend);
   }
 }

@@ -293,7 +293,7 @@ describe("an audit the site refused", () => {
     expect(
       await statusText({ sitePlatform: "shopify", excludePaths: ["/blogs/"] }),
     ).toBe(
-      'Audit audit-1 (https://store.example/): refused. Shopify refused the crawler (429 Too Many Requests) before it read a page, so there are no results. Waiting or a crawler-access signature does not change this. Start it again with renderJavaScript: true, which loads pages in a browser: run_site_audit with projectId "project-1", url "https://store.example/", maxPages 50, renderJavaScript true, excludePaths ["/blogs/"]. Costs up to $0.07.',
+      'Audit audit-1 (https://store.example/): refused. Shopify refused the crawler (429 Too Many Requests) before it read a page, so there are no results. Waiting or a crawler-access signature does not change this. Start it again with renderJavaScript: true, which loads pages in a browser: run_site_audit with projectId "project-1", url "https://store.example/", maxPages 50, renderJavaScript true, excludePaths ["/blogs/"]. Costs up to $0.18.',
     );
   });
 

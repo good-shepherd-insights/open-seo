@@ -68,7 +68,7 @@ function BusinessContext({
     queryKey: ["onboardingResearch", projectId, project.domain],
     queryFn: () =>
       researchProjectWebsite({
-        data: { projectId, website: project.domain ?? "" },
+        data: { projectId, website: project.domain ?? "", flow: "onboarding" },
       }),
     enabled: Boolean(project.domain),
     retry: false,

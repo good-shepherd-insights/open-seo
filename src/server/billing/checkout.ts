@@ -19,6 +19,15 @@ import {
 
 type BillingCaller = Pick<EnsuredUserContext, "organizationId" | "role">;
 
+// One-time purchases (starting credits, top-ups) run Stripe Checkout in
+// payment mode, which keeps the card only when asked. Keeping it lets later
+// purchases use the card on file instead of asking for it again.
+// Subscription checkouts keep the card already and reject this field.
+const ONE_TIME_CHECKOUT_SESSION_PARAMS = {
+  ...AUTUMN_CHECKOUT_SESSION_PARAMS,
+  payment_intent_data: { setup_future_usage: "off_session" },
+} as const;
+
 // The Stripe Checkout options each plan sells with.
 const PLAN_CHECKOUT_SESSION_PARAMS: Record<
   CheckoutPlanId,
@@ -89,7 +98,7 @@ export async function createTopUpCheckoutUrl(
   return createCheckoutUrl(caller, {
     planId: topUpPlanId(onPlan),
     successUrl: new URL(BILLING_ROUTE, args.origin).href,
-    checkoutSessionParams: AUTUMN_CHECKOUT_SESSION_PARAMS,
+    checkoutSessionParams: ONE_TIME_CHECKOUT_SESSION_PARAMS,
     featureQuantities: [
       {
         featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
@@ -99,16 +108,39 @@ export async function createTopUpCheckoutUrl(
   });
 }
 
-/** The SAM add-on, for Free and Plan organizations alike. */
+/**
+ * The SAM add-on, for Free and Plan organizations alike. Bought from a card's
+ * Analyze with SAM, `returnTo` is that page with the card in `samCard`: both
+ * ways back land there, and a purchase adds `samStart` so the card's analysis
+ * starts. Without it, Stripe returns to the billing page.
+ */
 export function createSamAddonCheckoutUrl(
   caller: BillingCaller,
-  args: { origin: string },
+  args: { origin: string; returnTo?: string },
 ) {
+  if (!args.returnTo) {
+    return createCheckoutUrl(caller, {
+      planId: AUTUMN_SAM_ADDON_PLAN_ID,
+      // The billing page reads `bought` and says what SAM adds.
+      successUrl: new URL(`${BILLING_ROUTE}?bought=sam`, args.origin).href,
+      checkoutSessionParams: AUTUMN_CHECKOUT_SESSION_PARAMS,
+    });
+  }
+  // A relative path on this app only: anything else becomes "/".
+  const back = new URL(normalizeAuthRedirect(args.returnTo), args.origin);
+  if (back.origin !== new URL(args.origin).origin) {
+    throw new AppError("VALIDATION_ERROR", "Invalid return path");
+  }
+  const success = new URL(back);
+  success.searchParams.set("bought", "sam");
+  success.searchParams.set("samStart", "1");
   return createCheckoutUrl(caller, {
     planId: AUTUMN_SAM_ADDON_PLAN_ID,
-    // The billing page reads `bought` and says what SAM adds.
-    successUrl: new URL(`${BILLING_ROUTE}?bought=sam`, args.origin).href,
-    checkoutSessionParams: AUTUMN_CHECKOUT_SESSION_PARAMS,
+    successUrl: success.href,
+    checkoutSessionParams: {
+      ...AUTUMN_CHECKOUT_SESSION_PARAMS,
+      cancel_url: back.href,
+    },
   });
 }
 
@@ -142,7 +174,7 @@ export async function createStarterOfferCheckoutUrl(
     planId: AUTUMN_STARTER_OFFER_PLAN_ID,
     successUrl: back("paid"),
     checkoutSessionParams: {
-      ...AUTUMN_CHECKOUT_SESSION_PARAMS,
+      ...ONE_TIME_CHECKOUT_SESSION_PARAMS,
       cancel_url: back("canceled"),
     },
   });

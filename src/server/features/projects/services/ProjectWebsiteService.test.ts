@@ -13,10 +13,14 @@ import {
 import type { runBatch } from "@/db/runBatch";
 import type * as ContextRepositoryModule from "@/server/features/project-context/repositories/ProjectContextRepository";
 
-const { getProject, listCompetitors } = vi.hoisted(() => ({
-  getProject: vi.fn(),
-  listCompetitors: vi.fn(),
-}));
+const { getProject, listCompetitors, isHosted, checkDepleted } = vi.hoisted(
+  () => ({
+    getProject: vi.fn(),
+    listCompetitors: vi.fn(),
+    isHosted: vi.fn(),
+    checkDepleted: vi.fn(),
+  }),
+);
 vi.mock("cloudflare:workers", () => ({
   env: { DATABASE_PROVIDER: "d1" },
   waitUntil: vi.fn(),
@@ -62,13 +66,14 @@ vi.mock("@/server/features/projects/services/websiteResearch", () => ({
   researchWebsite: vi.fn(),
 }));
 vi.mock("@/server/billing/subscription", () => ({
-  checkUsageCreditsDepleted: vi.fn(),
+  checkUsageCreditsDepleted: checkDepleted,
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
-  isHostedServerAuthMode: async () => false,
+  isHostedServerAuthMode: isHosted,
 }));
 
 import { ProjectWebsiteService } from "./ProjectWebsiteService";
+import { researchWebsite } from "@/server/features/projects/services/websiteResearch";
 import { customer } from "@/server/features/ai-visibility/services/aiVisibilityTestFixtures";
 
 const client = createClient({ url: "file::memory:" });
@@ -115,6 +120,7 @@ beforeAll(async () => {
   // Use the actual context migration so conflict keys match production.
   await client.executeMultiple(
     [
+      `CREATE TABLE user_onboarding_answers (user_id text PRIMARY KEY, organization_id text, completed_at text);`,
       `CREATE TABLE projects (id text PRIMARY KEY, organization_id text, name text NOT NULL, brand_name text, domain text, archived_at text, ai_research_keywords text);`,
       ...readFileSync("drizzle/sqlite/0042_project_memory.sql", "utf8")
         .split("--> statement-breakpoint")
@@ -127,8 +133,9 @@ beforeEach(async () => {
   beforeWrite = null;
   getProject.mockResolvedValue(project);
   listCompetitors.mockResolvedValue([]);
+  isHosted.mockResolvedValue(false);
   await client.executeMultiple(
-    "DELETE FROM project_competitors; DELETE FROM project_context_sections; DELETE FROM projects;",
+    "DELETE FROM user_onboarding_answers; DELETE FROM project_competitors; DELETE FROM project_context_sections; DELETE FROM projects;",
   );
   await client.execute({
     sql: "INSERT INTO projects (id, organization_id, name) VALUES (?, ?, ?)",
@@ -146,6 +153,54 @@ async function saveContext() {
     args: [projectId],
   });
 }
+
+describe("ProjectWebsiteService.research", () => {
+  const website = "https://researched.com";
+  beforeEach(() => {
+    // Hosted with no credits left: billed research is refused at admission.
+    isHosted.mockResolvedValue(true);
+    checkDepleted.mockResolvedValue({ depleted: true });
+  });
+
+  it.each(["onboarding", "get_started"] as const)(
+    "researches free of charge in %s",
+    async (flow) => {
+      await ProjectWebsiteService.research(projectId, website, customer, flow);
+
+      expect(researchWebsite).toHaveBeenCalledWith(
+        website,
+        project,
+        { ...customer, projectId },
+        { billed: false },
+      );
+    },
+  );
+
+  it.each([
+    { name: "outside a setup flow", flow: undefined, setup: async () => {} },
+    {
+      name: "after onboarding is completed",
+      flow: "onboarding" as const,
+      setup: () =>
+        client.execute({
+          sql: "INSERT INTO user_onboarding_answers (user_id, organization_id, completed_at) VALUES (?, ?, '2026-12-01')",
+          args: [customer.userId, customer.organizationId],
+        }),
+    },
+    {
+      name: "in Get Started once the project has its overview",
+      flow: "get_started" as const,
+      setup: saveContext,
+    },
+  ])("bills the same research $name", async ({ flow, setup }) => {
+    await setup();
+
+    await expect(
+      ProjectWebsiteService.research(projectId, website, customer, flow),
+    ).rejects.toMatchObject({ code: "INSUFFICIENT_CREDITS" });
+    expect(researchWebsite).not.toHaveBeenCalled();
+  });
+});
 
 describe("ProjectWebsiteService.save", () => {
   it("fills missing fields without replacing an existing project name", async () => {

@@ -25,6 +25,14 @@ import {
   aiResearchKeywordsQueryOptions,
   useAiVisibilityTracker,
 } from "./shared";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { applyBillingMarkupUsd } from "@/shared/billing";
+
+// One llm_mentions search of 100 prompts per keyword: $0.1 per request plus
+// $0.001 per row (RESEARCH_LIMIT in aiPromptResearch.ts). Hosted customers are
+// billed the marked-up USD; self-hosted users pay DataForSEO the raw rate.
+const KEYWORD_RESEARCH_RAW_COST_USD = 0.2;
 
 export function PromptResearchPage({
   projectId,
@@ -106,6 +114,7 @@ export function PromptResearchPage({
 function KeywordList({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
   const query = useQuery(aiResearchKeywordsQueryOptions(projectId));
+  const analyze = useAnalyzeWithSam("Relevant keywords");
   return (
     <div className="overflow-hidden rounded-lg border bg-card border-border">
       <div className="flex items-center justify-between gap-3 border-b p-4 border-border">
@@ -115,15 +124,21 @@ function KeywordList({ projectId }: { projectId: string }) {
             Select a keyword to see the prompts people ask AI about it.
           </p>
         </div>
-        {query.data ? (
-          <EditResearchKeywordsButton
-            projectId={projectId}
-            saved={query.data.keywords.filter(
-              (keyword) => !query.data.trackedTopics.includes(keyword),
-            )}
-          />
-        ) : null}
+        <div className="flex shrink-0 items-center gap-3">
+          {analyze.button}
+          {query.data ? (
+            <EditResearchKeywordsButton
+              projectId={projectId}
+              saved={query.data.keywords.filter(
+                (keyword) => !query.data.trackedTopics.includes(keyword),
+              )}
+            />
+          ) : null}
+        </div>
       </div>
+      {analyze.insight ? (
+        <div className="border-b border-border p-4">{analyze.insight}</div>
+      ) : null}
       {query.isPending ? (
         <SkeletonTableRows rows={5} columns={1} className="p-4" />
       ) : query.isError ? (
@@ -216,7 +231,12 @@ function KeywordSearch({
           id="ai-keyword-research-cost"
           className="text-xs text-muted-foreground"
         >
-          About $0.25 in credits per keyword.
+          About $
+          {(isHostedClientAuthMode()
+            ? applyBillingMarkupUsd(KEYWORD_RESEARCH_RAW_COST_USD)
+            : KEYWORD_RESEARCH_RAW_COST_USD
+          ).toFixed(2)}{" "}
+          in credits per keyword.
         </p>
       }
     >

@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/client/components/ui/select";
 import { TONE_CLASS, type Tone } from "./auditReportFormat";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 
 export type ReportColumn<TRow, TSort extends string> = {
   label: string;
@@ -149,7 +150,10 @@ export function TableControls({
   onReset,
   filters,
   count,
+  sam,
 }: {
+  /** The card's name for Analyze with SAM, shown top right. */
+  sam?: string;
   choice: ReactNode;
   query: string;
   onQuery: (query: string) => void;
@@ -160,11 +164,14 @@ export function TableControls({
   filters: ReactNode;
   count: string;
 }) {
+  // A table without `sam` still calls the hook and shows neither part.
+  const analyze = useAnalyzeWithSam(sam ?? "");
   return (
     <>
       <div className="flex flex-wrap justify-between gap-2">
         {choice}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {sam ? analyze.button : null}
           <Input
             aria-label="Find a page"
             placeholder="Find a page…"
@@ -177,6 +184,7 @@ export function TableControls({
           </Button>
         </div>
       </div>
+      {sam ? analyze.insight : null}
       {open ? (
         <>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">

@@ -7,12 +7,12 @@ import {
 import { getSerpAnalysis } from "@/serverFunctions/keywords";
 
 const SERP_PAGE_SIZE = 10;
-/** Depth every SERP panel opens at — page 1, read and merged, ~5 credits. */
+/** Depth every SERP panel opens at — page 1, read and merged, ~9 credits. */
 const SERP_INITIAL_DEPTH = 10;
 /**
  * Depth we buy when a user pages past what's loaded. Google has no offset, so
  * this re-crawls the top of the SERP: the deeper snapshot replaces the shallow
- * one instead of extending it, and costs ~36 credits.
+ * one instead of extending it, and costs ~37 credits.
  */
 const SERP_DEEP_DEPTH = 100;
 

@@ -21,7 +21,7 @@ import {
 } from "@/server/mcp/server";
 import { verifySamPass } from "@/server/sam-api/pass";
 
-// SAM asks the user before any call not traced as free (FREE_TOOLS in SAM).
+// SAM asks the user once per run before calls not traced as free (FREE_TOOLS in SAM).
 const projectArgs = z.object({ projectId: z.string() });
 // Tools with no project that read no customer data: Google's location names.
 const PUBLIC_LOOKUPS = new Set(["search_serp_locations"]);

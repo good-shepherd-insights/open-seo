@@ -29,6 +29,7 @@ import {
 } from "./backlinksFilterTypes";
 import type { BacklinksFiltersState } from "./useBacklinksFilters";
 import { toScopeSearchParam } from "@/shared/researchScope";
+import { hidesSpam } from "@/client/features/backlinks/backlinksPageUtils";
 
 type UseBacklinksPageDataArgs = {
   projectId: string;
@@ -121,7 +122,7 @@ export function useBacklinksPageData({
   const rowsFilterError = backlinksFilterBudgetError(
     filters.backlinks.values,
     scope,
-    !searchState.includeSpam,
+    hidesSpam(searchState.includeSpam),
   );
   const rowsQuery = useQuery({
     queryKey: [
@@ -133,7 +134,7 @@ export function useBacklinksPageData({
       rowsSort.order,
       rowsFilters,
       rowsMode,
-      searchState.includeSpam ?? false,
+      hidesSpam(searchState.includeSpam),
     ],
     enabled: targetReady && tab === "backlinks" && !rowsFilterError,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
@@ -148,7 +149,7 @@ export function useBacklinksPageData({
           sortOrder: rowsSort.order,
           filters: rowsFilters,
           mode: rowsMode,
-          hideSpam: !searchState.includeSpam,
+          hideSpam: hidesSpam(searchState.includeSpam),
         },
       }),
   });

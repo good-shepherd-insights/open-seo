@@ -16,7 +16,7 @@ describe("dataforseoPricing", () => {
         includeClickstreamData: true,
       }),
       rawUsd: 0.144,
-      credits: 185,
+      credits: 504,
     },
     {
       name: "Labs research, default 150 rows",
@@ -26,7 +26,7 @@ describe("dataforseoPricing", () => {
         limit: 150,
       }),
       rawUsd: 0.03,
-      credits: 39,
+      credits: 105,
     },
     {
       name: "SERP search at the default depth (page 1), poisoned-page check included",
@@ -35,7 +35,7 @@ describe("dataforseoPricing", () => {
         ...location,
       }),
       rawUsd: 0.0024,
-      credits: 4,
+      credits: 9,
     },
     {
       name: "SERP search with final URLs (standard queue, half the rate)",
@@ -45,7 +45,7 @@ describe("dataforseoPricing", () => {
         finalUrls: true,
       }),
       rawUsd: 0.0012,
-      credits: 2,
+      credits: 5,
     },
     {
       name: "SERP search at depth 20",
@@ -55,7 +55,7 @@ describe("dataforseoPricing", () => {
         depth: 20,
       }),
       rawUsd: 0.0033,
-      credits: 5,
+      credits: 12,
     },
     {
       name: "SERP search at depth 100",
@@ -65,7 +65,7 @@ describe("dataforseoPricing", () => {
         depth: 100,
       }),
       rawUsd: 0.0105,
-      credits: 14,
+      credits: 37,
     },
     {
       name: "SERP search for a keyword with a search operator (billed 5x)",
@@ -74,7 +74,7 @@ describe("dataforseoPricing", () => {
         ...location,
       }),
       rawUsd: 0.012,
-      credits: 16,
+      credits: 42,
     },
     {
       name: "Lighthouse run",
@@ -83,7 +83,7 @@ describe("dataforseoPricing", () => {
         strategy: "mobile",
       }),
       rawUsd: 0.005,
-      credits: 7,
+      credits: 18,
     },
     {
       name: "backlinks history over one year",
@@ -93,7 +93,7 @@ describe("dataforseoPricing", () => {
         dateTo: "2026-09-08",
       }),
       rawUsd: 0.024 + 365 * 0.000036,
-      credits: 48,
+      credits: 130,
     },
   ])("$name", ({ estimateUsd, rawUsd, credits }) => {
     expect(estimateUsd).toBeCloseTo(rawUsd, 10);

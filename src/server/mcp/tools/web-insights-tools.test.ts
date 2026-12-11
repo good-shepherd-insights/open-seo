@@ -93,7 +93,7 @@ describe("company, people, styleguide, and web answer tools", () => {
 
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({
-        callCredits: [3],
+        callCredits: [7],
         creditFeature: "web_research",
       }),
     );
@@ -269,7 +269,7 @@ describe("company, people, styleguide, and web answer tools", () => {
 
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({
-        callCredits: [24],
+        callCredits: [63],
         creditFeature: "web_research",
       }),
     );
@@ -308,7 +308,7 @@ describe("company, people, styleguide, and web answer tools", () => {
 
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({
-        callCredits: [12],
+        callCredits: [32],
         creditFeature: "web_research",
       }),
     );
@@ -318,7 +318,7 @@ describe("company, people, styleguide, and web answer tools", () => {
     });
   });
 
-  it("research_web defaults to fast mode (12 credits) and returns sourced answers", async () => {
+  it("research_web defaults to fast mode (32 credits) and returns sourced answers", async () => {
     mocks.contextFetch.mockResolvedValue(
       contextResponse({
         partial: false,
@@ -340,7 +340,7 @@ describe("company, people, styleguide, and web answer tools", () => {
 
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({
-        callCredits: [12],
+        callCredits: [32],
         creditFeature: "web_research",
       }),
     );

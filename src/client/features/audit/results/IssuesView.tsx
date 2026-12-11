@@ -187,6 +187,9 @@ function IssueRow({
 
       {open && (
         <div className="pl-4 pr-4 pb-4 pt-0.5 space-y-3">
+          {analyze.button ? (
+            <div className="flex justify-end">{analyze.button}</div>
+          ) : null}
           {group.explanation && (
             <p className="text-sm text-muted-foreground max-w-prose">
               {group.explanation}
@@ -198,7 +201,6 @@ function IssueRow({
               <span className="text-foreground/80">{group.howToFix}</span>
             </p>
           )}
-          {analyze.button ? <div>{analyze.button}</div> : null}
           {analyze.insight}
           <AffectedUrlList auditRef={auditRef} group={group} />
         </div>

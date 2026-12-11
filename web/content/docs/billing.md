@@ -25,7 +25,7 @@ Yearly plans cost the same as 10 months. Choose Yearly when you subscribe. To mo
 
 ## What uses credits
 
-Credits pay for new data you look up. Each lookup costs what the data costs OpenSEO plus 28%.
+Credits pay for new data you look up. Each lookup costs 3.5 times what the data costs OpenSEO.
 
 **Uses credits:**
 

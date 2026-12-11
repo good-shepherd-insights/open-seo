@@ -156,7 +156,9 @@ export function SerpAnalysisCard({
             <div className="flex min-w-0 flex-col">
               <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
                 <Globe className="size-3.5 shrink-0" />
-                SERP Analysis
+                <span className="shrink-0 whitespace-nowrap">
+                  SERP Analysis
+                </span>
                 {keyword ? (
                   <span className="truncate font-normal text-muted-foreground">
                     : {keyword}

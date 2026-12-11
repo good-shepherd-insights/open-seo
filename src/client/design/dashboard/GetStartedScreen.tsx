@@ -34,7 +34,7 @@ const WEBSITE_STEP_COPY = {
   description:
     "We'll read your site and fill in your business details for you to review.",
   creditsNote:
-    "Reading your site and searching Google for your competitors is charged to your usage credits, usually a few cents.",
+    "Reading your site and searching Google for your competitors is free while you get started.",
 };
 
 /** Asks one thing at a time. Give it the project id as `key`. */
@@ -137,6 +137,7 @@ export function GetStartedScreen({
       projectId={projectId}
       initialWebsite={answers.website}
       copy={WEBSITE_STEP_COPY}
+      flow="get_started"
     />
   ) : question ? (
     <GetStartedStep

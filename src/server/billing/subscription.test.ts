@@ -517,7 +517,7 @@ describe("settleUsageCredits", () => {
     expect(finalizeMock).toHaveBeenCalledTimes(2);
     expect(console.error).toHaveBeenCalledWith(
       "[autumn] finalize failed",
-      expect.objectContaining({ lockId: hold.lockId, held: 100, actual: 64 }),
+      expect.objectContaining({ lockId: hold.lockId, held: 100, actual: 175 }),
     );
     expect(captureServerEvent).not.toHaveBeenCalled();
   });

@@ -425,7 +425,7 @@ describe("taskPostBatch", () => {
   const callEstimate = creditsForProviderUsd(
     dataforseoPricing.serp.taskPost(input),
   );
-  // 2 * ceil(1.28) = 4 credits for two calls, not ceil(2.56) = 3 for their
+  // 2 * ceil(3.5) = 8 credits for two calls, not ceil(7) = 7 for their
   // summed cost: each call is credited as it would be unbatched.
   const billed = {
     data: "task-1",

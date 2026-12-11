@@ -1,5 +1,5 @@
 import { useChat } from "@ai-sdk/react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { DefaultChatTransport, isToolUIPart, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef } from "react";
 import { findLast } from "remeda";
@@ -54,7 +54,9 @@ function answeredAllApprovals({ messages }: { messages: UIMessage[] }) {
 
 /** One SAM chat: the full chat page and the side panel both run on this. */
 export function useSamChat(projectId: string, sessionId: string) {
+  const queryClient = useQueryClient();
   // The conversation lives in SAM (Mastra memory); the app proxies every call.
+  // Each useSamChat starts from this cached copy, and it never refetches.
   const history = useSuspenseQuery({
     queryKey: ["samHistory", sessionId],
     queryFn: () => fetchHistory(sessionId),
@@ -143,5 +145,19 @@ export function useSamChat(projectId: string, sessionId: string) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs on busy -> idle only
   }, [isBusy, projectId]);
 
-  return { ...chat, isBusy, stopRun, rewindTo };
+  // Before another view opens this chat (a card's analysis continued in the
+  // side panel): the cached history is the one fetched when the chat began,
+  // often empty, so hand over what's on screen instead. A reply still running
+  // is left out; the other view rejoins its stream (resume) and gets it whole.
+  const shareHistory = () => {
+    const messages = chat.messages;
+    queryClient.setQueryData<UIMessage[]>(
+      ["samHistory", sessionId],
+      isBusy && messages.at(-1)?.role === "assistant"
+        ? messages.slice(0, -1)
+        : messages,
+    );
+  };
+
+  return { ...chat, isBusy, stopRun, rewindTo, shareHistory };
 }

@@ -6,6 +6,7 @@ import { BacklinksScopeAlert } from "@/client/features/backlinks/BacklinksOvervi
 import type { BacklinksOverviewData } from "@/client/features/backlinks/backlinksPageTypes";
 import { formatRelativeTimestamp } from "@/client/features/backlinks/backlinksPageUtils";
 import { RESEARCH_SCOPE_LABELS } from "@/shared/researchScope";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { TrendBars } from "./TrendBars";
 
 type SummaryStat = { label: string; value: string; description: string };
@@ -19,6 +20,8 @@ type BacklinksViewProps = {
   placeholder?: ReactNode;
   overview?: BacklinksOverviewData;
   stats: SummaryStat[];
+  /** Extra buttons in the overview header (the SAM disavow file builder). */
+  overviewActions?: ReactNode;
   /** The tabs, toolbar and table. */
   links?: ReactNode;
 };
@@ -31,6 +34,7 @@ export function BacklinksView({
   placeholder,
   overview,
   stats,
+  overviewActions,
   links,
 }: BacklinksViewProps) {
   return (
@@ -46,7 +50,7 @@ export function BacklinksView({
       {overview && !placeholder ? (
         <>
           <BacklinksScopeAlert scope={overview.scope} />
-          <Overview data={overview} stats={stats} />
+          <Overview data={overview} stats={stats} actions={overviewActions} />
           <Card role="region" aria-label="Links" className="gap-0 px-4 py-2">
             {links}
           </Card>
@@ -59,12 +63,17 @@ export function BacklinksView({
 function Overview({
   data,
   stats,
+  actions,
 }: {
   data: BacklinksOverviewData;
   stats: SummaryStat[];
+  actions?: ReactNode;
 }) {
   // The trend source only covers whole hostnames.
   const hasTrends = data.scope === "domain" || data.scope === "subdomains";
+  const analyze = useAnalyzeWithSam(
+    `Backlinks overview: ${data.displayTarget}`,
+  );
   return (
     <Card
       role="region"
@@ -74,10 +83,15 @@ function Overview({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="text-lg font-medium break-all">{data.displayTarget}</h2>
         <Badge variant="outline">{RESEARCH_SCOPE_LABELS[data.scope]}</Badge>
-        <p className="text-sm text-muted-foreground sm:ml-auto">
-          Updated {formatRelativeTimestamp(data.fetchedAt)}
-        </p>
+        <div className="ml-auto flex items-center gap-3">
+          <p className="text-sm text-muted-foreground">
+            Updated {formatRelativeTimestamp(data.fetchedAt)}
+          </p>
+          {actions}
+          {analyze.button}
+        </div>
       </div>
+      {analyze.insight}
       <div
         className={
           hasTrends

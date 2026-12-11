@@ -64,7 +64,6 @@ export function RankTrackingDetailHeader({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="text-lg font-semibold">{config.domain}</h2>
             {locationSwitcher}
-            {analyze.button}
           </div>
           <p className="text-xs text-muted-foreground">
             {config.devices === "desktop" ? (
@@ -101,7 +100,8 @@ export function RankTrackingDetailHeader({
             )}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {analyze.button}
           {hasBothDevices && (
             <SegmentedToggle
               items={[

@@ -12,7 +12,7 @@ import type {
   BacklinksSearchState,
   BacklinksTabRows,
 } from "./backlinksPageTypes";
-import { buildSummaryStats } from "./backlinksPageUtils";
+import { buildSummaryStats, hidesSpam } from "./backlinksPageUtils";
 import type { BacklinksDomainExpansion } from "./useBacklinksDomainExpansion";
 import type { BacklinksFiltersState } from "./useBacklinksFilters";
 import type { BacklinksPageData } from "./useBacklinksPageData";
@@ -186,7 +186,7 @@ export function BacklinksBody({
             filters={filters}
             sorting={sorting}
             view={searchState.view}
-            hideSpam={!searchState.includeSpam}
+            hideSpam={hidesSpam(searchState.includeSpam)}
             onHideSpamChange={onHideSpamChange}
             domainExpansion={domainExpansion}
             isTabLoading={

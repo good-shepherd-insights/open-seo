@@ -47,15 +47,14 @@ export const AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID = "topup_credits";
 // SAM's own AI credit system, priced per model by Autumn (trackTokens).
 export const AUTUMN_SAM_CREDITS_FEATURE_ID = "sam_ai_credits";
 export const AUTUMN_SEO_DATA_CREDITS_PER_USD = 1000;
-const SEO_DATA_COST_MARKUP = 1.28;
+const SEO_DATA_COST_MARKUP = 3.5;
 export const LOW_CREDITS_THRESHOLD_USD = 0.25;
 
 export const TOP_UP_MIN_USD = 5;
 export const TOP_UP_MAX_USD = 5000;
 // What a pack saves on the Plan; Free pays face value. Autumn charges the
 // price: these mirror the volume tiers on its credit-top-up-plan plan, so
-// change both together. Credits sell at cost x SEO_DATA_COST_MARKUP, so the
-// top tier keeps about 7% after cost and card fees.
+// change both together. Credits sell at cost x SEO_DATA_COST_MARKUP.
 const PLAN_TOP_UP_DISCOUNTS = [
   { minUsd: 1000, percent: 12 },
   { minUsd: 500, percent: 10 },

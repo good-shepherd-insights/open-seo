@@ -85,7 +85,7 @@ describe("scrape_page", () => {
 
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({
-        callCredits: [2],
+        callCredits: [4],
         creditFeature: "web_research",
       }),
     );
@@ -257,7 +257,7 @@ describe("get_brand_profile", () => {
     });
   });
 
-  it("holds 12 credits and settles a lookup that found nothing for free", async () => {
+  it("holds 32 credits and settles a lookup that found nothing for free", async () => {
     mocks.contextFetch.mockResolvedValue(
       contextResponse(
         { error_code: "NOT_FOUND", key_metadata: { credits_consumed: 0 } },
@@ -272,7 +272,7 @@ describe("get_brand_profile", () => {
       ),
     ).rejects.toThrow("No brand profile was found");
     expect(mocks.reserve).toHaveBeenCalledWith(
-      expect.objectContaining({ callCredits: [12] }),
+      expect.objectContaining({ callCredits: [32] }),
     );
     expect(mocks.settle).toHaveBeenCalledWith(
       expect.objectContaining({ costs: [] }),
@@ -409,7 +409,7 @@ describe("scrape_page options (site readers, screenshots, JSON extraction)", () 
 
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({
-        callCredits: [6],
+        callCredits: [16],
         creditFeature: "web_research",
       }),
     );

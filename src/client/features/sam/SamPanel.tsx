@@ -24,8 +24,9 @@ type SamPanelState = {
   /** Opens the chat without checking the add-on: just after buying it, the
    *  billing account can lag Stripe by a few seconds. */
   openChat: () => void;
-  /** What SAM does and costs, for an organization without the add-on. */
-  showPitch: () => void;
+  /** What SAM does and costs, for an organization without the add-on.
+   *  From a card's Analyze with SAM, buying it returns to that card. */
+  showPitch: (card?: string) => void;
 };
 
 const SamPanelContext = createContext<SamPanelState | null>(null);
@@ -45,13 +46,14 @@ export function SamPanelProvider({
 }) {
   const hasSam = useHasSam();
   const [chat, setChat] = useState<{ sessionId?: string } | null>(null);
-  const [pitch, setPitch] = useState(false);
+  // The card whose Analyze with SAM opened the pitch, if any.
+  const [pitch, setPitch] = useState<{ card?: string } | null>(null);
   const state: SamPanelState = {
     hasSam,
     openSam: (sessionId) =>
-      hasSam === false ? setPitch(true) : setChat({ sessionId }),
+      hasSam === false ? setPitch({}) : setChat({ sessionId }),
     openChat: () => setChat({}),
-    showPitch: () => setPitch(true),
+    showPitch: (card) => setPitch({ card }),
   };
   // The chat belongs to one project.
   useEffect(() => setChat(null), [projectId]);
@@ -67,13 +69,16 @@ export function SamPanelProvider({
           />
         ) : null,
       )}
-      <Dialog open={pitch} onOpenChange={setPitch}>
+      <Dialog
+        open={pitch !== null}
+        onOpenChange={(open) => !open && setPitch(null)}
+      >
         <DialogContent
           aria-labelledby="sam-pitch-title"
           showCloseButton={false}
           className="border-0 bg-transparent p-0 sm:max-w-3xl"
         >
-          <SamPitch onClose={() => setPitch(false)} />
+          <SamPitch card={pitch?.card} onClose={() => setPitch(null)} />
         </DialogContent>
       </Dialog>
     </SamPanelContext.Provider>

@@ -134,6 +134,12 @@ function approvalCost(toolName: string): string {
   return "This may use credits.";
 }
 
+// SAM's confirm_credits input (its schema lives in SAM).
+const runAskSchema = z.object({
+  plan: z.string().optional(),
+  estimate: z.string().optional(),
+});
+
 export function ApprovalAsk({
   part,
   onApproval,
@@ -143,10 +149,28 @@ export function ApprovalAsk({
 }) {
   if (!isToolUIPart(part) || part.state !== "approval-requested") return null;
   const toolName = part.type.replace(/^tool-/, "");
+  // SAM's one ask for the run (confirm_credits): its plan and rough cost.
+  const runAsk =
+    toolName === "confirm_credits" ? runAskSchema.safeParse(part.input) : null;
   return (
     <div className="space-y-2 border-t border-border pt-3">
-      <p>{toolLabel(part.type)}</p>
-      <p className="text-muted-foreground">{approvalCost(toolName)}</p>
+      {runAsk ? (
+        <>
+          {runAsk.success && runAsk.data.plan ? (
+            <p>{runAsk.data.plan}</p>
+          ) : null}
+          <p className="text-muted-foreground">
+            {runAsk.success && runAsk.data.estimate
+              ? `This analysis will use credits, roughly ${runAsk.data.estimate}.`
+              : "This analysis will use credits."}
+          </p>
+        </>
+      ) : (
+        <>
+          <p>{toolLabel(part.type)}</p>
+          <p className="text-muted-foreground">{approvalCost(toolName)}</p>
+        </>
+      )}
       <div className="flex gap-2">
         <Button
           size="sm"

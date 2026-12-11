@@ -59,6 +59,7 @@ import type {
   DomainSortMode,
   SortOrder,
 } from "@/client/features/domain/types";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 
 type Props = {
   projectId: string;
@@ -548,6 +549,7 @@ export function DomainOverviewPage({
     />
   ) : null;
 
+  const analyze = useAnalyzeWithSam("Domain overview");
   return (
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
@@ -651,7 +653,11 @@ export function DomainOverviewPage({
                 <Badge variant="outline">
                   {RESEARCH_SCOPE_LABELS[state.overview.scope]}
                 </Badge>
+                <div className="ml-auto">{analyze.button}</div>
               </div>
+              {analyze.insight ? (
+                <div className="px-4 pb-3">{analyze.insight}</div>
+              ) : null}
               <div className="px-4 pb-4">
                 <div className="w-full max-w-xl rounded-lg border border-border p-3">
                   <MetricsTable

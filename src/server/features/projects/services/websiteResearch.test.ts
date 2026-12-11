@@ -59,6 +59,7 @@ vi.mock(
 
 import { NoObjectGeneratedError } from "ai";
 import { researchWebsite } from "./websiteResearch";
+import { billResearchSpend } from "@/server/billing/researchSpend";
 import { AppError } from "@/server/lib/errors";
 import { customer } from "@/server/features/ai-visibility/services/aiVisibilityTestFixtures";
 
@@ -149,6 +150,21 @@ const invalidJson = new NoObjectGeneratedError({
 });
 
 describe("researchWebsite", () => {
+  it.each([
+    { billed: true, calls: 1 },
+    { billed: false, calls: 0 },
+  ])(
+    "bills competitor research only when billed is $billed",
+    async ({ billed, calls }) => {
+      listCompetitors.mockResolvedValue([]);
+
+      await researchWebsite("https://saved.com", project, customer, { billed });
+
+      expect(search).toHaveBeenCalled();
+      expect(billResearchSpend).toHaveBeenCalledTimes(calls);
+    },
+  );
+
   it("does no research when all project fields are already saved", async () => {
     expect(
       await researchWebsite("https://saved.com", project, customer),

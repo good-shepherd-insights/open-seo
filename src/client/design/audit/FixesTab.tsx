@@ -17,6 +17,7 @@ import {
 } from "./auditReportFormat";
 import { RowButton, SeverityCount } from "./parts";
 import { Choice } from "./ReportTable";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 
 const MAX_PLACES = 100;
 
@@ -38,6 +39,7 @@ export function FixesTab({
   onOpenPage: (url: string) => void;
 }) {
   const [severity, setSeverity] = useState<"all" | IssueSeverity>("all");
+  const analyze = useAnalyzeWithSam("Site audit fixes");
   if (fixes.length === 0) {
     return <p className="text-muted-foreground">Nothing to fix.</p>;
   }
@@ -45,20 +47,24 @@ export function FixesTab({
     fixes.filter((fix) => fix.severity === value).length;
   return (
     <>
-      <Choice
-        label="Severity"
-        value={severity}
-        onChange={setSeverity}
-        options={[
-          ["all", `All (${fixes.length})`],
-          ...(["critical", "warning", "info"] as const).map(
-            (value): [IssueSeverity, string] => [
-              value,
-              `${SEVERITY[value].label} (${countOf(value)})`,
-            ],
-          ),
-        ]}
-      />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Choice
+          label="Severity"
+          value={severity}
+          onChange={setSeverity}
+          options={[
+            ["all", `All (${fixes.length})`],
+            ...(["critical", "warning", "info"] as const).map(
+              (value): [IssueSeverity, string] => [
+                value,
+                `${SEVERITY[value].label} (${countOf(value)})`,
+              ],
+            ),
+          ]}
+        />
+        <div className="ml-auto shrink-0">{analyze.button}</div>
+      </div>
+      {analyze.insight}
       {fixes
         .filter((fix) => severity === "all" || fix.severity === severity)
         .map((fix) => (

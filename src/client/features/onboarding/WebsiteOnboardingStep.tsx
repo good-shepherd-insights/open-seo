@@ -168,7 +168,7 @@ function WebsiteForm({
         </Collapsible>
         <p className="text-sm text-muted-foreground">
           {
-            "Next, we read your site and search Google for your competitors. This is charged to your usage credits, usually a few cents."
+            "Next, we read your site and search Google for your competitors. This is free."
           }
         </p>
         <WizardFooter

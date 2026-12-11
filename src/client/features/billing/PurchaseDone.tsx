@@ -15,6 +15,7 @@ import {
 } from "@/client/features/billing/plan-offers";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { useSamPanel } from "@/client/features/sam/SamPanel";
+import { SAM_CARD_PARAM } from "@/client/features/sam/samReturn";
 import { BILLING_ROUTE, PLAN_TOP_UP_DISCOUNT_RANGE } from "@/shared/billing";
 
 type Perk = { title: string; text: string; action?: ReactNode };
@@ -31,19 +32,26 @@ export function PurchaseDone({ projectId }: { projectId: string | null }) {
   const bought = useLocation({
     select: ({ searchStr }) => new URLSearchParams(searchStr).get("bought"),
   });
+  // Bought from a card's Analyze with SAM: that card opens its analysis
+  // instead of this dialog (useAnalyzeWithSam).
+  const forCard = useLocation({
+    select: ({ searchStr }) =>
+      new URLSearchParams(searchStr).has(SAM_CARD_PARAM),
+  });
   const [shown, setShown] = useState<string | null>(null);
   useEffect(() => {
     if (bought !== "plan" && bought !== "sam") return;
-    setShown(bought);
+    if (!(bought === "sam" && forCard)) setShown(bought);
     // The balance and SAM's status changed with the purchase.
     void queryClient.invalidateQueries({
       queryKey: billingAccountQueryOptions().queryKey,
     });
     // Off the address, so a reload or a shared link doesn't show it again.
-    const url = new URL(window.location.href);
+    // The router's location: window's lags a replace by a microtask.
+    const url = new URL(router.history.location.href, window.location.origin);
     url.searchParams.delete("bought");
     router.history.replace(url.pathname + url.search + url.hash);
-  }, [bought, queryClient, router]);
+  }, [bought, forCard, queryClient, router]);
   const close = () => setShown(null);
 
   const link = (to: string, label: string) => (

@@ -1,16 +1,28 @@
 import { useMutation } from "@tanstack/react-query";
-import { Link, useLocation, useParams } from "@tanstack/react-router";
+import {
+  Link,
+  useLocation,
+  useParams,
+  useRouter,
+} from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
 import { useSamPanel } from "@/client/features/sam/SamPanel";
 import { useSamChat } from "@/client/features/sam/useSamChat";
+import {
+  SAM_CARD_PARAM,
+  SAM_START_PARAM,
+} from "@/client/features/sam/samReturn";
 import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
 import { ErrorState } from "@/client/components/ErrorState";
 import { Markdown } from "@/client/components/Markdown";
 import { Button } from "@/client/components/ui/button";
 import { Spinner } from "@/client/components/ui/spinner";
 import { BILLING_ROUTE } from "@/shared/billing";
+
+// Stripe's return is a full page load: one card takes it, once.
+let returnTaken = false;
 
 /**
  * "Analyze with SAM" on a card or section: the button, and SAM's analysis,
@@ -22,9 +34,36 @@ export function useAnalyzeWithSam(card: string) {
   const [asked, setAsked] = useState<string | null>(null);
   const panel = useSamPanel();
   const open = asked !== null;
-  // Without the add-on, Analyze with SAM shows what SAM does instead.
+  // Without the add-on, Analyze with SAM shows what SAM does instead; buying
+  // it there comes back to this card.
   const ask = (subject: string | null) =>
-    subject && panel?.hasSam === false ? panel.showPitch() : setAsked(subject);
+    subject && panel?.hasSam === false
+      ? panel.showPitch(card)
+      : setAsked(subject);
+
+  // Back from buying SAM (or not) for this card: show it, and after a
+  // purchase start its analysis. Skips the add-on check: just after buying,
+  // the billing account can lag Stripe by a few seconds.
+  const router = useRouter();
+  const returnSearch = useLocation({ select: (l) => l.searchStr });
+  useEffect(() => {
+    if (!projectId || returnTaken) return;
+    const params = new URLSearchParams(returnSearch);
+    if (params.get(SAM_CARD_PARAM) !== card) return;
+    returnTaken = true;
+    const url = new URL(router.history.location.href, window.location.origin);
+    for (const key of [SAM_CARD_PARAM, SAM_START_PARAM, "bought"]) {
+      url.searchParams.delete(key);
+    }
+    router.history.replace(url.pathname + url.search + url.hash);
+    if (params.has(SAM_START_PARAM)) setAsked(card);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-sam-card="${CSS.escape(card)}"]`)
+        ?.scrollIntoView({ block: "center" }),
+    );
+  }, [returnSearch, card, projectId, router]);
+
   if (!projectId) return { button: null, insight: null, ask: () => {} };
   return {
     button: (
@@ -32,6 +71,7 @@ export function useAnalyzeWithSam(card: string) {
         variant="link"
         size="sm"
         className="px-0"
+        data-sam-card={card}
         aria-expanded={open}
         aria-label={`Analyze ${card} with SAM`}
         onClick={() => ask(open ? null : card)}
@@ -77,6 +117,8 @@ function SamInsight({
     },
     onSuccess: () => invalidateSamSessions(projectId),
   });
+  // Set by the running analysis: hands its messages to the side chat.
+  const shareHistory = useRef<(() => void) | null>(null);
   // A ref: dev mode runs effects twice.
   const started = useRef(false);
   useEffect(() => {
@@ -102,7 +144,10 @@ function SamInsight({
           <Button
             variant="link"
             size="sm"
-            onClick={() => panel.openSam(create.data.id)}
+            onClick={() => {
+              shareHistory.current?.();
+              panel.openSam(create.data.id);
+            }}
           >
             Continue in chat
           </Button>
@@ -130,6 +175,7 @@ function SamInsight({
             sessionId={create.data.id}
             ask={`Analyze the "${card}" section on the ${page} page.${settings}`}
             card={card}
+            shareHistory={shareHistory}
           />
         </Suspense>
       ) : (
@@ -160,12 +206,15 @@ function InsightRun({
   sessionId,
   ask,
   card,
+  shareHistory,
 }: {
   projectId: string;
   sessionId: string;
   ask: string;
   card: string;
+  shareHistory: { current: (() => void) | null };
 }) {
+  const chat = useSamChat(projectId, sessionId);
   const {
     messages,
     sendMessage,
@@ -174,7 +223,11 @@ function InsightRun({
     isBusy,
     stopRun,
     addToolApprovalResponse,
-  } = useSamChat(projectId, sessionId);
+  } = chat;
+  // Continue in chat opens this chat in the side panel; it starts from this.
+  useEffect(() => {
+    shareHistory.current = chat.shareHistory;
+  });
 
   const sent = useRef(false);
   useEffect(() => {

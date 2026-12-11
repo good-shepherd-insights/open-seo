@@ -4,6 +4,7 @@ import {
   type SerpLiveItem,
 } from "@/server/lib/dataforseo";
 import { buildCacheKey } from "@/server/lib/r2-cache";
+import { DATAFORSEO_QUOTES as quote } from "@/server/mcp/tools/dataforseo-cost-quotes";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { serpSchema, type serpItemSchema } from "@/shared/mcp-contracts";
@@ -129,7 +130,7 @@ const inputSchema = {
     .multipleOf(10)
     .optional()
     .describe(
-      "How many Google results to read per keyword — a multiple of 10 from 10 to 100, default 10 (page 1). Google has no offset, so a deeper read re-fetches the top too: each additional 10 adds ~1.2 credits per keyword. Only raise it when you need ranks past page 1.",
+      `How many Google results to read per keyword — a multiple of 10 from 10 to 100, default 10 (page 1). Google has no offset, so a deeper read re-fetches the top too: each additional 10 adds ~${quote.serpPer10} credits per keyword. Only raise it when you need ranks past page 1.`,
     ),
   finalUrls: z
     .boolean()
@@ -145,8 +146,7 @@ export const getSerpResultsTool = {
   name: "get_serp_results",
   config: {
     title: "Get Google SERP results",
-    description:
-      "Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Rows come in page order, and `position` is a site's organic position. A People Also Ask box gives one people_also_ask row per question, the question in `title`; its answer fills `description`, `url` and `domain` only when Google shows it on the page, which is rare. Google sometimes serves automated searches a page that leaves out sites that really rank; each search is checked for that and repaired, so expect 10-30 seconds. `url` can be a google.com/goto redirect that a plain fetch won't follow; `domain` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Costs ~4 credits per keyword at the default depth 10, and each additional 10 of depth adds ~1.2. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.",
+    description: `Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Rows come in page order, and \`position\` is a site's organic position. A People Also Ask box gives one people_also_ask row per question, the question in \`title\`; its answer fills \`description\`, \`url\` and \`domain\` only when Google shows it on the page, which is rare. Google sometimes serves automated searches a page that leaves out sites that really rank; each search is checked for that and repaired, so expect 10-30 seconds. \`url\` can be a google.com/goto redirect that a plain fetch won't follow; \`domain\` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Costs ~${quote.serpDefault} credits per keyword at the default depth 10, and each additional 10 of depth adds ~${quote.serpPer10}. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.`,
     inputSchema,
     outputSchema: serpSchema,
     annotations: {

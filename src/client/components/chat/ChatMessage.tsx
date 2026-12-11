@@ -307,6 +307,12 @@ export function ChatMessage({
           }
           // Anthropic's tool search: plumbing, not work the user asked for.
           if (part.type === "tool-toolSearch") return null;
+          // SAM's one credit go-ahead for the run: only shown while it asks.
+          if (
+            part.type === "tool-confirm_credits" &&
+            !(isToolUIPart(part) && part.state === "approval-requested")
+          )
+            return null;
           if (part.type === "tool-show_analysis") {
             return (
               <AnalysisCard

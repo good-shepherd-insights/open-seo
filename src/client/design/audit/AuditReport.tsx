@@ -103,6 +103,7 @@ export function AuditReport({
       <PageHeader
         backLink={<BackButton onClick={onBack}>All audits</BackButton>}
         title={extractHostname(audit.startUrl)}
+        sam="Site audit report"
         description={[
           formatStartedAt(audit.startedAt),
           ...(audit.config.pathPrefix

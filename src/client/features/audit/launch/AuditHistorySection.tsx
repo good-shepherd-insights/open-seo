@@ -69,7 +69,7 @@ function AuditHistoryTable({
 
   return (
     <TableCard>
-      <DataTableToolbar>
+      <DataTableToolbar sam="Audit history">
         <h2 className="text-sm font-semibold">Previous Audits</h2>
       </DataTableToolbar>
       <Table>

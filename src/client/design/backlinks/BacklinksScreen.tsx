@@ -7,6 +7,7 @@ import { RecentSearches } from "@/client/components/RecentSearches";
 import { BacklinksResultsCard } from "@/client/features/backlinks/BacklinksPageSections";
 import { BacklinksLoadingState } from "@/client/features/backlinks/BacklinksPageStates";
 import { BacklinksSearchCard } from "@/client/features/backlinks/BacklinksSearchCard";
+import { DisavowButton } from "@/client/features/backlinks/DisavowDialog";
 import type { BacklinksPageProps } from "@/client/features/backlinks/backlinksPageTypes";
 import { SuggestedSites } from "@/client/features/projects/SuggestedSites";
 import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
@@ -16,6 +17,7 @@ import {
 } from "@/shared/researchScope";
 import { BacklinksView } from "./BacklinksView";
 import { useBacklinksScreen } from "./useBacklinksScreen";
+import { hidesSpam } from "@/client/features/backlinks/backlinksPageUtils";
 
 type Screen = ReturnType<typeof useBacklinksScreen>;
 
@@ -70,6 +72,17 @@ export function BacklinksScreen(props: BacklinksPageProps) {
       placeholder={renderPlaceholder(projectId, searched, screen)}
       overview={screen.overview}
       stats={screen.stats}
+      overviewActions={
+        screen.overview ? (
+          <DisavowButton
+            projectId={projectId}
+            target={searchState.target}
+            scope={searchState.scope}
+            displayTarget={screen.overview.displayTarget || searchState.target}
+            referringDomains={screen.overview.summary.referringDomains}
+          />
+        ) : undefined
+      }
       links={renderLinks(props, screen)}
     />
   );
@@ -157,7 +170,7 @@ function renderLinks(
       filters={screen.filters}
       sorting={screen.sorting}
       view={searchState.view}
-      hideSpam={!searchState.includeSpam}
+      hideSpam={hidesSpam(searchState.includeSpam)}
       onHideSpamChange={screen.onHideSpamChange}
       domainExpansion={screen.domainExpansion}
       isTabLoading={data.activeTabQuery.isPending && !filterError}

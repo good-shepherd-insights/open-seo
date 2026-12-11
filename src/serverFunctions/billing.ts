@@ -83,8 +83,10 @@ export const createTopUpCheckout = createServerFn({ method: "POST" })
 
 export const createSamAddonCheckout = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
-  .handler(({ context }) =>
+  .validator(z.object({ returnTo: z.string().max(2000).optional() }))
+  .handler(({ data, context }) =>
     createSamAddonCheckoutUrl(context, {
+      ...data,
       origin: getPublicOrigin(getRequest()),
     }),
   );

@@ -11,8 +11,8 @@ describe("AI collection estimates", () => {
   it("quotes hosted markup and credit rounding per provider call", () => {
     expect(aiCostForAnswers(chatgpt(12), true, "queued")).toEqual({
       providerCostUsd: 0.0144,
-      costCredits: 24,
-      costUsd: 0.024,
+      costCredits: 60,
+      costUsd: 0.06,
     });
     expect(aiCostForAnswers([], true, "queued")).toEqual({
       providerCostUsd: 0,
