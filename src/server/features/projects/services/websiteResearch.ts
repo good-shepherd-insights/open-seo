@@ -23,10 +23,6 @@ import {
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { readSite } from "@/server/lib/scrape";
 import {
-  CONTEXT_USD_PER_CREDIT,
-  type RenderUsage,
-} from "@/shared/audit-rendering";
-import {
   MAX_SUGGESTED_KEYWORDS,
   WEBSITE_UNREADABLE_MESSAGE,
   websiteResearchSchema,
@@ -150,11 +146,6 @@ export async function researchWebsite(
   // Each field is independent: saved context supplies the evidence, and the
   // model only receives output fields and tools for the missing information.
   const spend: ResearchSpend[] = [];
-  // Pages the plain fetch can't read go through Context, billed with the research.
-  const contextUsage: RenderUsage = {
-    cloudflareAttempts: 0,
-    contextCredits: 0,
-  };
   const sources = new Set<string>();
   let searchSucceeded = false;
   let searchOutage = false;
@@ -171,10 +162,9 @@ export async function researchWebsite(
     const site = readsSite
       ? await readSite(
           project.domain ? `https://${domain}` : website,
-          // One crawl credit per page; ten reaches the about, services,
-          // pricing and contact pages of most small business sites.
+          // Ten reaches the about, services, pricing and contact pages of
+          // most small business sites.
           10,
-          contextUsage,
         )
       : null;
     if (missingOverview && site && site.pages.length === 0)
@@ -334,8 +324,7 @@ export async function researchWebsite(
                           scope: "domain",
                         },
                       ).apiTarget;
-                      const pages = (await readSite(candidate, 2, contextUsage))
-                        .pages;
+                      const pages = (await readSite(candidate, 2)).pages;
                       for (const page of pages) sources.add(page.url);
                       return { domain: competitorDomain, pages };
                     }),
@@ -354,13 +343,25 @@ export async function researchWebsite(
         },
       });
     });
-    const output = outputSchema.parse(result.output);
+    // Strict providers always send these drafts (null when there is nothing
+    // to draft); others may leave them out.
+    const output = outputSchema.parse({
+      positioning: null,
+      writingPreferences: null,
+      ...result.output,
+    });
     const suggestedKeywords = z
       .array(z.string())
       .parse(output.suggestedKeywords ?? []);
     const research = websiteResearchSchema.parse({
       ...preserved,
       ...output,
+      positioning:
+        "positioning" in output ? (output.positioning ?? undefined) : undefined,
+      writingPreferences:
+        "writingPreferences" in output
+          ? (output.writingPreferences ?? undefined)
+          : undefined,
       suggestedTopics: z
         .array(generatedAiTopicSchema)
         .parse(output.suggestedTopics ?? [])
@@ -402,13 +403,6 @@ export async function researchWebsite(
     );
     return research;
   } finally {
-    if (contextUsage.contextCredits > 0)
-      spend.push({
-        provider: "context",
-        creditFeature: "agent",
-        costUsd: contextUsage.contextCredits * CONTEXT_USD_PER_CREDIT,
-        operation: "project_website_research",
-      });
     await billResearchSpend(customer, spend);
   }
 }

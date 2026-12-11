@@ -17,6 +17,9 @@ export const BASE_PLAN_OFFER = {
   monthlyCreditsUsd: 200,
 } satisfies PlanOffer;
 
+// The SAM add-on: its monthly price and the SAM credits it adds each month.
+export const SAM_ADDON_OFFER = { priceUsd: 99.99, monthlyCreditsUsd: 20 };
+
 export function monthlyCreditsFeature(offer: PlanOffer) {
   const usd = offer.monthlyCreditsUsd.toLocaleString("en-US", {
     minimumFractionDigits: 2,

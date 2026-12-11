@@ -1,3 +1,4 @@
+import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -127,7 +128,8 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
             The Free plan includes one project. The Plan includes unlimited
-            projects and teammates, plus $200 of credits every month.
+            projects and teammates, plus ${BASE_PLAN_OFFER.monthlyCreditsUsd} of
+            credits every month.
           </p>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>

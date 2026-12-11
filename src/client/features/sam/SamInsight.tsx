@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
+import { useSamPanel } from "@/client/features/sam/SamPanel";
 import { useSamChat } from "@/client/features/sam/useSamChat";
 import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
 import { ErrorState } from "@/client/components/ErrorState";
@@ -19,7 +20,11 @@ export function useAnalyzeWithSam(card: string) {
   const { projectId } = useParams({ strict: false });
   // What SAM was asked about: the section, or something picked in it.
   const [asked, setAsked] = useState<string | null>(null);
+  const panel = useSamPanel();
   const open = asked !== null;
+  // Without the add-on, Analyze with SAM shows what SAM does instead.
+  const ask = (subject: string | null) =>
+    subject && panel?.hasSam === false ? panel.showPitch() : setAsked(subject);
   if (!projectId) return { button: null, insight: null, ask: () => {} };
   return {
     button: (
@@ -29,7 +34,7 @@ export function useAnalyzeWithSam(card: string) {
         className="px-0"
         aria-expanded={open}
         aria-label={`Analyze ${card} with SAM`}
-        onClick={() => setAsked(open ? null : card)}
+        onClick={() => ask(open ? null : card)}
       >
         Analyze with SAM
       </Button>
@@ -42,7 +47,7 @@ export function useAnalyzeWithSam(card: string) {
         onClose={() => setAsked(null)}
       />
     ) : null,
-    ask: (subject: string) => setAsked(subject),
+    ask: (subject: string) => ask(subject),
   };
 }
 
@@ -57,6 +62,7 @@ function SamInsight({
 }) {
   // The page it sits on, from the address: /p/<id>/search-performance → search-performance.
   const location = useLocation();
+  const panel = useSamPanel();
   const page = location.pathname.split("/").slice(3).join("/") || "dashboard";
   // What's on screen depends on the page's settings (keyword, audit, tab).
   const settings = location.searchStr
@@ -92,6 +98,15 @@ function SamInsight({
         <span className="min-w-0 flex-1 truncate text-muted-foreground">
           {card}
         </span>
+        {panel && create.data ? (
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => panel.openSam(create.data.id)}
+          >
+            Continue in chat
+          </Button>
+        ) : null}
         <Button
           variant="ghost"
           size="icon-sm"

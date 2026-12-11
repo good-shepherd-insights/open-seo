@@ -12,7 +12,6 @@ import * as sqliteGsc from "./gsc.schema";
 import * as sqliteTelemetry from "./telemetry.schema";
 import * as sqliteAiVisibility from "./ai-visibility.schema";
 import * as sqliteLocalSeo from "./local-seo.schema";
-import * as sqliteStripeProjects from "./stripe-projects.schema";
 import * as sqliteEmbeds from "./embeds.schema";
 import * as sqliteEveryAppTransfer from "./every-app-transfer.schema";
 import * as pgApp from "./pg/app.schema";
@@ -28,7 +27,6 @@ import * as pgGsc from "./pg/gsc.schema";
 import * as pgTelemetry from "./pg/telemetry.schema";
 import * as pgAiVisibility from "./pg/ai-visibility.schema";
 import * as pgLocalSeo from "./pg/local-seo.schema";
-import * as pgStripeProjects from "./pg/stripe-projects.schema";
 import * as pgEmbeds from "./pg/embeds.schema";
 import * as pgEveryAppTransfer from "./pg/every-app-transfer.schema";
 
@@ -55,7 +53,6 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteTelemetry &
   typeof sqliteAiVisibility &
   typeof sqliteLocalSeo &
-  typeof sqliteStripeProjects &
   typeof sqliteEmbeds &
   typeof sqliteEveryAppTransfer;
 
@@ -75,7 +72,6 @@ const runtimeSchema =
         ...pgTelemetry,
         ...pgAiVisibility,
         ...pgLocalSeo,
-        ...pgStripeProjects,
         ...pgEmbeds,
         ...pgEveryAppTransfer,
       }
@@ -93,7 +89,6 @@ const runtimeSchema =
         ...sqliteTelemetry,
         ...sqliteAiVisibility,
         ...sqliteLocalSeo,
-        ...sqliteStripeProjects,
         ...sqliteEmbeds,
         ...sqliteEveryAppTransfer,
       };
@@ -160,8 +155,6 @@ export const {
   localRankPoints,
   localRankBusinesses,
   localRankResults,
-  stripeProjectsGrants,
-  stripeProjectsResources,
   projectEmbeds,
   everyAppTransfers,
   everyAppTransferUsers,

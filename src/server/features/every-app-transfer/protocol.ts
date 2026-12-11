@@ -41,8 +41,6 @@ export const EXCLUDED_TABLES = new Set([
   "billing_customer_status",
   "user_signup_campaigns",
   "account_deletion_requests",
-  "stripe_projects_grant",
-  "stripe_projects_resource",
   // Made with this install's own Google client. Members connect Google again
   // on the Gateway.
   "gsc_connections",

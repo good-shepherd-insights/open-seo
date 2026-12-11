@@ -62,6 +62,8 @@ const PLAN_TOP_UP_DISCOUNTS = [
   { minUsd: 100, percent: 8 },
   { minUsd: 0, percent: 5 },
 ] as const;
+/** "5% to 12%": what the Plan's packs save, smallest to largest. */
+export const PLAN_TOP_UP_DISCOUNT_RANGE = `${PLAN_TOP_UP_DISCOUNTS.at(-1)?.percent}% to ${PLAN_TOP_UP_DISCOUNTS[0].percent}%`;
 
 export function topUpPrice(creditsUsd: number, onPlan: boolean) {
   const percentOff = onPlan

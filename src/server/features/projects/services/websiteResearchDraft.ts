@@ -25,11 +25,21 @@ export function draftOutputSchema({
     ...(missingOverview
       ? { overview: websiteResearchSchema.shape.overview.max(3500) }
       : {}),
+    // Strict structured output (OpenAI) requires every key, so "nothing to
+    // draft" is null here, not a missing key.
     ...(missingPositioning
-      ? { positioning: websiteResearchSchema.shape.positioning }
+      ? {
+          positioning: websiteResearchSchema.shape.positioning
+            .unwrap()
+            .nullable(),
+        }
       : {}),
     ...(missingWriting
-      ? { writingPreferences: websiteResearchSchema.shape.writingPreferences }
+      ? {
+          writingPreferences: websiteResearchSchema.shape.writingPreferences
+            .unwrap()
+            .nullable(),
+        }
       : {}),
     ...(missingCompetitors
       ? {
@@ -82,7 +92,7 @@ export function researchInstructions({
       ? "Write overview as the business itself, in the first person plural (We, our): what we sell, to whom, and where, using the specifics our pages give, such as services, prices, service areas and hours. Never refer to the website, the site, or the business in the third person."
       : "",
     missingPositioning
-      ? "Write positioning as the business itself, in the first person plural (We, our): what makes us different, such as experience, guarantees, specialties, process or prices, as our pages claim it. Never write 'the website says' or 'the business'. Omit the field if the pages make no such claim."
+      ? "Write positioning as the business itself, in the first person plural (We, our): what makes us different, such as experience, guarantees, specialties, process or prices, as our pages claim it. Never write 'the website says' or 'the business'. Set the field to null if the pages make no such claim."
       : "",
     missingWriting
       ? "Write writingPreferences as the business's own guide to its voice, in the first person plural (We write..., We use...): tone, formality, who we address and how, sentence length, phrases we use. Base it only on our website pages. Never refer to the website or the site in the third person."

@@ -166,6 +166,11 @@ function WebsiteForm({
             </form.Field>
           </CollapsibleContent>
         </Collapsible>
+        <p className="text-sm text-muted-foreground">
+          {
+            "Next, we read your site and search Google for your competitors. This is charged to your usage credits, usually a few cents."
+          }
+        </p>
         <WizardFooter
           className="mt-4"
           onSkip={onSkip}

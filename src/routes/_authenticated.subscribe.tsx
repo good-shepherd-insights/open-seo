@@ -200,7 +200,10 @@ function SubscribePage() {
           },
         );
       }
-      void navigate({ href: redirect ?? "/", replace: true });
+      // The page it lands on reads `bought` and says what the Plan adds.
+      const to = new URL(redirect ?? "/", window.location.origin);
+      if (checkoutCompleted) to.searchParams.set("bought", "plan");
+      void navigate({ href: to.pathname + to.search, replace: true });
     }
   }, [
     checkoutCompleted,

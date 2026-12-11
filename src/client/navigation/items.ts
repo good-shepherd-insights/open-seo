@@ -165,11 +165,16 @@ export function getProjectNavGroups(projectId: string) {
     {
       label: "AI Tools",
       items: [
-        byPath("/p/$projectId/sam"),
         byPath("/p/$projectId/reports"),
         byPath("/p/$projectId/context"),
         aiNavItem,
       ],
+    },
+    // SAM is the product's headline feature, so it gets its own highlighted tab, last in the menu.
+    {
+      label: "SAM",
+      featured: true,
+      items: [byPath("/p/$projectId/sam")],
     },
   ];
 }

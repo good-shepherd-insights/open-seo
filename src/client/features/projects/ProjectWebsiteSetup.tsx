@@ -24,9 +24,27 @@ import type {
   SaveProjectWebsiteSetup,
 } from "@/types/schemas/projectWebsite";
 
-export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
+const AI_VISIBILITY_COPY = {
+  title: "Set up AI visibility",
+  description:
+    "We’ll research your brand and find the most relevant topics to monitor.",
+  creditsNote:
+    "Reading your site, searching Google for your competitors and a first run of your prompts are charged to your usage credits.",
+};
+
+/** Reads a website and fills the project's context for review. The copy
+ *  defaults to AI visibility setup; Get started passes its own. */
+export function ProjectWebsiteSetup({
+  projectId,
+  initialWebsite = "",
+  copy = AI_VISIBILITY_COPY,
+}: {
+  projectId: string;
+  initialWebsite?: string;
+  copy?: typeof AI_VISIBILITY_COPY;
+}) {
   const queryClient = useQueryClient();
-  const [website, setWebsite] = useState("");
+  const [website, setWebsite] = useState(initialWebsite);
   const [research, setResearch] = useState<WebsiteResearch | null>(null);
   // Saved context decides which research steps run.
   const context = useQuery({
@@ -103,11 +121,10 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
               <Sparkles className="size-5" />
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Set up AI visibility
+              {copy.title}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              We’ll research your brand and find the most relevant topics to
-              monitor.
+              {copy.description}
             </p>
           </div>
           <Field>
@@ -146,7 +163,7 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
             <p className="text-xs leading-relaxed text-muted-foreground">
               {isEveryAppClientAuthMode()
                 ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
-                : "Research and a first run of your prompts use a small amount of usage credits."}
+                : copy.creditsNote}
             </p>
           </div>
         </form>

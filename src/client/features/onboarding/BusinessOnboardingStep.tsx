@@ -20,16 +20,8 @@ import {
   researchProjectWebsite,
   saveProjectWebsiteSetup,
 } from "@/serverFunctions/projectWebsite";
+import { GoalPicker } from "@/client/features/projects/GoalPicker";
 import type { SaveProjectWebsiteSetup } from "@/types/schemas/projectWebsite";
-
-const OTHER_GOAL = "Something else";
-const GOALS = [
-  "Get more leads or sales",
-  "Rank for specific keywords",
-  "Show up in AI answers",
-  "Grow in my local area",
-  OTHER_GOAL,
-];
 
 /**
  * Second onboarding step: read the website saved in the first, draft the
@@ -67,9 +59,7 @@ function BusinessContext({
 }) {
   const queryClient = useQueryClient();
   const projectId = project.id;
-  const [choice, setChoice] = useState<string | null>(null);
-  const [otherGoal, setOtherGoal] = useState("");
-  const goal = choice === OTHER_GOAL ? otherGoal : (choice ?? "");
+  const [goal, setGoal] = useState("");
   const [described, setDescribed] = useState("");
   // Reading starts on arrival: the website was just saved in the first step.
   // Research is paid, so it runs once: no retries, and Back then Continue
@@ -128,38 +118,12 @@ function BusinessContext({
   const goalField = (
     <Field>
       <FieldLabel id="onboarding-goal-label">
-        What’s your main goal right now?
+        What are your goals right now?
       </FieldLabel>
-      <FieldDescription>Only you know this, so we ask.</FieldDescription>
-      <div
-        role="radiogroup"
-        aria-labelledby="onboarding-goal-label"
-        className="flex flex-wrap gap-2"
-      >
-        {GOALS.map((option) => (
-          <Button
-            key={option}
-            type="button"
-            role="radio"
-            aria-checked={choice === option}
-            variant={choice === option ? "default" : "outline"}
-            size="sm"
-            onClick={() => setChoice(option)}
-          >
-            {option}
-          </Button>
-        ))}
-      </div>
-      {choice === OTHER_GOAL && (
-        <Textarea
-          aria-label="Your main goal"
-          value={otherGoal}
-          onChange={(event) => setOtherGoal(event.target.value)}
-          rows={2}
-          maxLength={4000}
-          autoFocus
-        />
-      )}
+      <FieldDescription>
+        Pick all that apply. Only you know this, so we ask.
+      </FieldDescription>
+      <GoalPicker labelId="onboarding-goal-label" onChange={setGoal} />
     </Field>
   );
 

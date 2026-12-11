@@ -9,6 +9,7 @@ import {
 import { captureClientEvent } from "@/client/lib/posthog";
 import type { DashboardActivation } from "@/server/features/dashboard/services/DashboardService";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
+import { ProjectWebsiteSetup } from "@/client/features/projects/ProjectWebsiteSetup";
 import { GetStartedStep, GetStartedView } from "./GetStartedView";
 import { StepActions } from "./StepActions";
 import { TEXT_QUESTIONS, validateAnswer } from "./projectQuestions";
@@ -19,6 +20,22 @@ import {
   writeSkipped,
 } from "./useGetStarted";
 import { useProjectAnswers } from "./useProjectAnswers";
+
+// The answers a site reading drafts. The current goal is only the user's to say.
+const SITE_DRAFTED = [
+  "business_overview",
+  "competitors",
+  "positioning",
+  "writing_preferences",
+] as const;
+
+const WEBSITE_STEP_COPY = {
+  title: "What's your website?",
+  description:
+    "We'll read your site and fill in your business details for you to review.",
+  creditsNote:
+    "Reading your site and searching Google for your competitors is charged to your usage credits, usually a few cents.",
+};
 
 /** Asks one thing at a time. Give it the project id as `key`. */
 export function GetStartedScreen({
@@ -106,7 +123,22 @@ export function GetStartedScreen({
     },
   };
 
-  const stepNode = question ? (
+  // Read the site and draft the context, as onboarding does, for the website
+  // step and for the first context question while nothing is drafted yet.
+  // A question the user picks from the list is always asked directly.
+  const readSite =
+    question !== undefined &&
+    picked === null &&
+    (question.id === "website" ||
+      (SITE_DRAFTED.some((id) => id === question.id) &&
+        SITE_DRAFTED.every((id) => !answers[id].trim())));
+  const stepNode = readSite ? (
+    <ProjectWebsiteSetup
+      projectId={projectId}
+      initialWebsite={answers.website}
+      copy={WEBSITE_STEP_COPY}
+    />
+  ) : question ? (
     <GetStartedStep
       id={question.id}
       title={question.title}
@@ -117,6 +149,7 @@ export function GetStartedScreen({
         placeholder: question.placeholder,
         maxLength: question.maxLength,
         submitLabel: "Save",
+        goals: question.id === "current_goal",
         validate: (value) => validateAnswer(question.id, value),
         onSubmit: (value) =>
           save.mutate(

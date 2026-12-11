@@ -233,8 +233,6 @@ export function ChatMessage({
         <div className="flex flex-col items-end gap-1.5 pl-8 sm:pl-16">
           <Textarea
             className="max-h-36 max-w-xl"
-            // Browsers without CSS field-sizing size the box from `rows`.
-            rows={Math.min(6, Math.max(2, draft.split("\n").length))}
             value={draft}
             autoFocus
             onChange={(event) => setDraft(event.target.value)}

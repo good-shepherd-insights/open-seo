@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/client/components/ui/button";
+import { GoalPicker } from "@/client/features/projects/GoalPicker";
 import { Textarea } from "@/client/components/ui/textarea";
 
 type GetStartedRow = { id: string; title: string; note: string };
@@ -31,6 +32,8 @@ export function GetStartedStep({
     submitLabel: string;
     validate: (value: string) => string | undefined;
     onSubmit: (value: string) => void;
+    /** Goal choices instead of a text box. */
+    goals?: boolean;
   };
   /** Instead of a field. */
   actions?: ReactNode;
@@ -57,10 +60,22 @@ export function GetStartedStep({
     >
       <div className="flex min-h-11 flex-wrap items-center gap-x-7 gap-y-3">
         <div className="min-w-0 flex-[1_1_280px]">
-          <p className="font-medium">{title}</p>
+          <p id={`get-started-${id}`} className="font-medium">
+            {title}
+          </p>
           <p className="text-sm text-muted-foreground">{hint}</p>
         </div>
-        {field ? (
+        {field?.goals ? (
+          <div className="min-w-0 flex-[2_1_380px]">
+            <GoalPicker
+              key={id}
+              labelId={`get-started-${id}`}
+              initial={field.initial}
+              name="answer"
+              onChange={() => setInvalid(undefined)}
+            />
+          </div>
+        ) : field ? (
           <Textarea
             key={id}
             name="answer"

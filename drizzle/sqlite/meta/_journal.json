@@ -547,6 +547,13 @@
       "when": 1797002519814,
       "tag": "0077_gsc_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1797007736363,
+      "tag": "0078_remove_stripe_projects",
+      "breakpoints": true
     }
   ]
 }

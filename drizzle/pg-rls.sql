@@ -42,7 +42,7 @@ begin
     execute format('grant select, insert, update, delete on public.%I to seo_server', t);
     perform guard.put(t, 'server', 'seo_server', 'true');
     execute format('revoke all on public.%I from seo_app', t);
-    continue when t = any(accounts) or t like 'stripe_projects_%';
+    continue when t = any(accounts);
 
     -- Onboarding answers are one row per person, in whichever organization.
     select coalesce(string_agg(case column_name

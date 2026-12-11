@@ -235,7 +235,7 @@ export function AiResearchSetupGate({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {isEveryAppClientAuthMode()
                   ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
-                  : "Research and a first run of your prompts use a small amount of usage credits."}
+                  : "Reading your site, searching Google for your competitors and a first run of your prompts are charged to your usage credits."}
               </p>
             </div>
           </CardContent>

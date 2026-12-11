@@ -38,7 +38,6 @@ import { Route as ApiPrivacyRegionRouteImport } from './routes/api/privacy-regio
 import { Route as ApiSignUpStatusRouteImport } from './routes/api/sign-up-status'
 import { Route as RReportIdRouteImport } from './routes/r/$reportId'
 import { Route as SkillsNameRouteImport } from './routes/skills/$name'
-import { Route as StripeProjectsLoginRouteImport } from './routes/stripe-projects.login'
 import { Route as AppBillingFixPaymentRouteImport } from './routes/_app/billing_.fix-payment'
 import { Route as AppHelpDataforseoApiKeyRouteImport } from './routes/_app/help/dataforseo-api-key'
 import { Route as AppHelpOpenrouterApiKeyRouteImport } from './routes/_app/help/openrouter-api-key'
@@ -235,11 +234,6 @@ const RReportIdRoute = RReportIdRouteImport.update({
 const SkillsNameRoute = SkillsNameRouteImport.update({
   id: '/skills/$name',
   path: '/skills/$name',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StripeProjectsLoginRoute = StripeProjectsLoginRouteImport.update({
-  id: '/stripe-projects/login',
-  path: '/stripe-projects/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppBillingFixPaymentRoute = AppBillingFixPaymentRouteImport.update({
@@ -552,7 +546,6 @@ export interface FileRoutesByFullPath {
   '/api/sign-up-status': typeof ApiSignUpStatusRoute
   '/r/$reportId': typeof RReportIdRoute
   '/skills/$name': typeof SkillsNameRoute
-  '/stripe-projects/login': typeof StripeProjectsLoginRoute
   '/p/$projectId': typeof AppPProjectIdRouteRouteWithChildren
   '/billing/fix-payment': typeof AppBillingFixPaymentRoute
   '/help/dataforseo-api-key': typeof AppHelpDataforseoApiKeyRoute
@@ -632,7 +625,6 @@ export interface FileRoutesByTo {
   '/api/sign-up-status': typeof ApiSignUpStatusRoute
   '/r/$reportId': typeof RReportIdRoute
   '/skills/$name': typeof SkillsNameRoute
-  '/stripe-projects/login': typeof StripeProjectsLoginRoute
   '/billing/fix-payment': typeof AppBillingFixPaymentRoute
   '/help/dataforseo-api-key': typeof AppHelpDataforseoApiKeyRoute
   '/help/openrouter-api-key': typeof AppHelpOpenrouterApiKeyRoute
@@ -711,7 +703,6 @@ export interface FileRoutesById {
   '/api/sign-up-status': typeof ApiSignUpStatusRoute
   '/r/$reportId': typeof RReportIdRoute
   '/skills/$name': typeof SkillsNameRoute
-  '/stripe-projects/login': typeof StripeProjectsLoginRoute
   '/_app/': typeof AppIndexRoute
   '/_app/p/$projectId': typeof AppPProjectIdRouteRouteWithChildren
   '/_app/billing_/fix-payment': typeof AppBillingFixPaymentRoute
@@ -795,7 +786,6 @@ export interface FileRouteTypes {
     | '/api/sign-up-status'
     | '/r/$reportId'
     | '/skills/$name'
-    | '/stripe-projects/login'
     | '/p/$projectId'
     | '/billing/fix-payment'
     | '/help/dataforseo-api-key'
@@ -875,7 +865,6 @@ export interface FileRouteTypes {
     | '/api/sign-up-status'
     | '/r/$reportId'
     | '/skills/$name'
-    | '/stripe-projects/login'
     | '/billing/fix-payment'
     | '/help/dataforseo-api-key'
     | '/help/openrouter-api-key'
@@ -953,7 +942,6 @@ export interface FileRouteTypes {
     | '/api/sign-up-status'
     | '/r/$reportId'
     | '/skills/$name'
-    | '/stripe-projects/login'
     | '/_app/'
     | '/_app/p/$projectId'
     | '/_app/billing_/fix-payment'
@@ -1029,7 +1017,6 @@ export interface RootRouteChildren {
   ApiSignUpStatusRoute: typeof ApiSignUpStatusRoute
   RReportIdRoute: typeof RReportIdRoute
   SkillsNameRoute: typeof SkillsNameRoute
-  StripeProjectsLoginRoute: typeof StripeProjectsLoginRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAutumnSplatRoute: typeof ApiAutumnSplatRoute
   ApiSamMcpRoute: typeof ApiSamMcpRoute
@@ -1251,13 +1238,6 @@ declare module '@tanstack/react-router' {
       path: '/skills/$name'
       fullPath: '/skills/$name'
       preLoaderRoute: typeof SkillsNameRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/stripe-projects/login': {
-      id: '/stripe-projects/login'
-      path: '/stripe-projects/login'
-      fullPath: '/stripe-projects/login'
-      preLoaderRoute: typeof StripeProjectsLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/billing_/fix-payment': {
@@ -1838,7 +1818,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSignUpStatusRoute: ApiSignUpStatusRoute,
   RReportIdRoute: RReportIdRoute,
   SkillsNameRoute: SkillsNameRoute,
-  StripeProjectsLoginRoute: StripeProjectsLoginRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAutumnSplatRoute: ApiAutumnSplatRoute,
   ApiSamMcpRoute: ApiSamMcpRoute,

@@ -106,7 +106,8 @@ export function createSamAddonCheckoutUrl(
 ) {
   return createCheckoutUrl(caller, {
     planId: AUTUMN_SAM_ADDON_PLAN_ID,
-    successUrl: new URL(BILLING_ROUTE, args.origin).href,
+    // The billing page reads `bought` and says what SAM adds.
+    successUrl: new URL(`${BILLING_ROUTE}?bought=sam`, args.origin).href,
     checkoutSessionParams: AUTUMN_CHECKOUT_SESSION_PARAMS,
   });
 }

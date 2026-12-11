@@ -62,7 +62,7 @@ export function KeywordResearchSearchBar({ controller, children }: Props) {
                   </InputGroupAddon>
                   <InputGroupTextarea
                     className={cn(
-                      "min-h-0 leading-6 field-sizing-fixed",
+                      "min-h-0 leading-6",
                       compact ? "py-[7px]" : "py-[11px] md:text-base",
                     )}
                     rows={rows}

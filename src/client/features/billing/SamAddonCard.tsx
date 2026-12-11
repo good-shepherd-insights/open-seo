@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
+import { SAM_ADDON_OFFER } from "@/client/features/billing/plan-offers";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { BILLING_ROUTE } from "@/shared/billing";
 import {
@@ -14,16 +15,10 @@ import {
   createSamAddonCheckout,
 } from "@/serverFunctions/billing";
 
-/** The SAM add-on: sold to Free and Plan organizations alike. */
-export function SamAddonCard({
-  active,
-  canManage,
-}: {
-  active: boolean;
-  canManage: boolean;
-}) {
+/** Opens SAM's checkout, or the billing portal when SAM is already on. */
+export function useSamAddonCheckout(active = false) {
   // Each ends by sending the browser to Stripe, so it stays pending.
-  const open = useMutation({
+  return useMutation({
     mutationFn: async () => {
       window.location.assign(
         active
@@ -35,6 +30,17 @@ export function SamAddonCard({
       await new Promise(() => {});
     },
   });
+}
+
+/** The SAM add-on: sold to Free and Plan organizations alike. */
+export function SamAddonCard({
+  active,
+  canManage,
+}: {
+  active: boolean;
+  canManage: boolean;
+}) {
+  const open = useSamAddonCheckout(active);
 
   return (
     <Card size="lg">
@@ -46,10 +52,11 @@ export function SamAddonCard({
       <CardContent className="space-y-4">
         <div>
           <p className="text-xl font-medium tracking-tight">
-            {active ? "Active" : "$99.99/month"}
+            {active ? "Active" : `$${SAM_ADDON_OFFER.priceUsd}/month`}
           </p>
           <p className="text-muted-foreground">
-            Includes $20 of SAM credits each month
+            Includes ${SAM_ADDON_OFFER.monthlyCreditsUsd} of SAM credits each
+            month
           </p>
         </div>
         {canManage ? (
