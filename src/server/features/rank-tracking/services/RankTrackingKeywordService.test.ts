@@ -185,7 +185,7 @@ describe("RankTrackingService.createConfigWithCopiedKeywords", () => {
 
   it("caps copied keywords at the plan limit and reports what did not fit", async () => {
     mocks.getKeywordsForConfig.mockResolvedValue(
-      Array.from({ length: 1050 }, (_, i) => ({
+      Array.from({ length: 5050 }, (_, i) => ({
         id: `kw_${i}`,
         keyword: `term ${i}`,
         matchCase: false,
@@ -196,8 +196,8 @@ describe("RankTrackingService.createConfigWithCopiedKeywords", () => {
     const result =
       await RankTrackingService.createConfigWithCopiedKeywords(baseCreateInput);
 
-    expect(result.copiedKeywords).toBe(1000);
-    expect(result.overLimit).toEqual({ limit: 1000, notAdded: 50 });
+    expect(result.copiedKeywords).toBe(5000);
+    expect(result.overLimit).toEqual({ limit: 5000, notAdded: 50 });
   });
 
   it("rejects a missing or foreign copy source with NOT_FOUND before writing any config or keywords", async () => {
