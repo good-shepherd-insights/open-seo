@@ -56,14 +56,9 @@ export const PREBUILT_PARSERS = [
   "links",
 ] as const;
 
-export type PrebuiltParser = (typeof PREBUILT_PARSERS)[number];
-export type ParserSort =
-  | "newest"
-  | "oldest"
-  | "relevant"
-  | "highest"
-  | "lowest";
-export type ScreenshotArea = "viewport" | "fullPage";
+type PrebuiltParser = (typeof PREBUILT_PARSERS)[number];
+type ParserSort = "newest" | "oldest" | "relevant" | "highest" | "lowest";
+type ScreenshotArea = "viewport" | "fullPage";
 
 const PAGE_EXTRACTOR_PARSERS = new Set<PrebuiltParser>([
   "emails",
@@ -174,7 +169,7 @@ function parseScreenshot(dataUrl: string | null | undefined) {
   return { mimeType, data, bytes: Math.floor((data.length * 3) / 4) };
 }
 
-export type ScrapePageInput = {
+type ScrapePageInput = {
   url: string;
   query?: string;
   maxChars: number;

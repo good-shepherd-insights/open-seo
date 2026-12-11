@@ -25,9 +25,6 @@ export type GscBrandedClassification =
 export const GSC_SEARCH_SCOPES = ["overall", "generativeAi"] as const;
 export type GscSearchScope = (typeof GSC_SEARCH_SCOPES)[number];
 
-/** Prefix Google uses for verified social/video platform properties. */
-export const GSC_PLATFORM_PREFIX = "sc-creator-profile:";
-
 /** Platform metadata returned on `sites.list` / `sites.get` for platform properties. */
 export type GscPlatformProperty = {
   platform: string;
@@ -40,10 +37,6 @@ const PLATFORM_LABELS: Record<string, string> = {
   tiktok: "TikTok",
   x: "X",
 };
-
-export function isGscPlatformProperty(siteUrl: string): boolean {
-  return siteUrl.startsWith(GSC_PLATFORM_PREFIX);
-}
 
 /** Human-readable name for a platform property (e.g. "YouTube · @handle"). */
 export function formatGscPlatformLabel(

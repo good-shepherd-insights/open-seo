@@ -56,7 +56,7 @@ const searchResponseSchema = z.object({
   ),
 });
 
-export type SearchWebInput = {
+type SearchWebInput = {
   query: string;
   numResults: number;
   includeDomains?: string[];
@@ -130,7 +130,7 @@ const mapResponseSchema = z.object({
   ),
 });
 
-export type MapWebsiteInput = {
+type MapWebsiteInput = {
   domain: string;
   search?: string;
   urlRegex?: string;
@@ -196,7 +196,7 @@ const crawlResponseSchema = z.object({
   ),
 });
 
-export type CrawlWebsiteInput = {
+type CrawlWebsiteInput = {
   url: string;
   maxPages: number;
   maxDepth?: number;

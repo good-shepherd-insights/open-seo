@@ -23,7 +23,7 @@ export const PEOPLE_SENIORITIES = [
   "executive",
 ] as const;
 
-export type PeopleSeniority = (typeof PEOPLE_SENIORITIES)[number];
+type PeopleSeniority = (typeof PEOPLE_SENIORITIES)[number];
 
 const peopleSearchResponseSchema = z.object({
   results: z.array(
@@ -62,7 +62,7 @@ const peopleSearchResponseSchema = z.object({
   next_cursor: z.string().nullish(),
 });
 
-export type SearchPeopleInput = {
+type SearchPeopleInput = {
   query?: string;
   mode: "fast" | "ultra";
   countries?: string[];
@@ -284,7 +284,7 @@ const personEnrichResponseSchema = z.object({
   ]),
 });
 
-export type EnrichPersonInput = {
+type EnrichPersonInput = {
   socialUrls?: string[];
   email?: string;
   firstName?: string;

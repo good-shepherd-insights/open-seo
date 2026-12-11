@@ -39,7 +39,7 @@ const styleguideResponseSchema = z.object({
     .nullish(),
 });
 
-export type WebsiteStyleguideInput = {
+type WebsiteStyleguideInput = {
   domain?: string;
   directUrl?: string;
   colorScheme?: "light" | "dark";
@@ -106,7 +106,7 @@ const webAnswersResponseSchema = z.object({
   sources: z.array(z.string()).nullish(),
 });
 
-export type ResearchWebInput = {
+type ResearchWebInput = {
   task: string;
   mode: "fast" | "ultra";
   jsonFormat?: Record<string, unknown>;

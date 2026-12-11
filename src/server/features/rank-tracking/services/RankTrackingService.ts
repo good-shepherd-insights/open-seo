@@ -1,23 +1,10 @@
 import { env } from "cloudflare:workers";
 import { sortBy } from "remeda";
-import {
-  customerHasFeatureAccess,
-  type BillingCustomerContext,
-} from "@/server/billing/subscription";
-import {
-  createDataforseoClient,
-  fetchKeywordMetricsForList,
-} from "@/server/lib/dataforseo";
+import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { assertSerpLocationNameAccepted } from "@/server/lib/dataforseo/serp-location-validate";
 import { AppError } from "@/server/lib/errors";
-import {
-  rankTrackerDuplicate,
-  paymentRequired,
-  rankConfigNotFound,
-  rankNoKeywords,
-} from "@/shared/errors";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { rankTrackerDuplicate, rankNoKeywords } from "@/shared/errors";
 import type {
   RankCheckScheduleTime,
   RankTrackingConfig,

@@ -14,23 +14,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
-import { Checkbox } from "@/client/components/ui/checkbox";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from "@/client/components/ui/field";
+import { Field, FieldLabel } from "@/client/components/ui/field";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { domainField, normalizeDomain } from "@/types/schemas/domain";
-import {
-  estimateRankCheckCredits,
-  pagesToDepth,
-  RANK_CHECK_DURATION_COPY,
-} from "@/shared/rank-tracking";
 import { getLanguageCode } from "@/client/features/keywords/locations";
 import {
-  SERP_LANGUAGE_OPTIONS,
   getIsoCountryCode,
   isSupportedLocationCode,
 } from "@/shared/keyword-locations";
@@ -52,7 +40,14 @@ import {
   type LocalScheduleTime,
 } from "./scheduleTime";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
-import { marketLabel } from "./LocationSwitcher";
+import {
+  CopyKeywordsField,
+  CostEstimate,
+  DEPTH_ITEMS,
+  DEVICE_ITEMS,
+  LANGUAGE_ITEMS,
+  LockedMarket,
+} from "./RankTrackingConfigFields";
 
 type Props = {
   projectId: string;
@@ -72,24 +67,6 @@ type Props = {
 type ConfigFormValues = Omit<SaveConfigInput, "scheduleTime"> & {
   scheduleTime: LocalScheduleTime;
 };
-
-const LANGUAGE_ITEMS = SERP_LANGUAGE_OPTIONS.map((language) => ({
-  value: language.code,
-  label: language.label,
-}));
-
-const DEVICE_ITEMS: { value: SaveConfigInput["devices"]; label: string }[] = [
-  { value: "both", label: "Desktop + Mobile" },
-  { value: "desktop", label: "Desktop only" },
-  { value: "mobile", label: "Mobile only" },
-];
-
-const DEPTH_ITEMS = Array.from({ length: 10 }, (_, i) => i + 1).map(
-  (pages) => ({
-    value: pagesToDepth(pages),
-    label: `${pages} ${pages === 1 ? "page" : "pages"} (top ${pages * 10} results)`,
-  }),
-);
 
 function validateConfig(values: ConfigFormValues) {
   const fields: Partial<Record<keyof ConfigFormValues, string>> = {};
@@ -411,24 +388,13 @@ function RankTrackingConfigModalContent({
               </form.AppField>
 
               {isAddLocation && sourceConfig && sourceKeywordCount > 0 ? (
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id={`${countryId}-copy`}
-                    checked={copyKeywords}
-                    onCheckedChange={setCopyKeywords}
-                  />
-                  <FieldContent>
-                    <FieldLabel htmlFor={`${countryId}-copy`}>
-                      Copy {sourceKeywordCount}{" "}
-                      {sourceKeywordCount === 1 ? "keyword" : "keywords"} from{" "}
-                      {marketLabel(sourceConfig)}
-                    </FieldLabel>
-                    <FieldDescription>
-                      Keep the same keywords and pins, with local search volumes
-                      for this location.
-                    </FieldDescription>
-                  </FieldContent>
-                </Field>
+                <CopyKeywordsField
+                  id={`${countryId}-copy`}
+                  checked={copyKeywords}
+                  onCheckedChange={setCopyKeywords}
+                  keywordCount={sourceKeywordCount}
+                  sourceConfig={sourceConfig}
+                />
               ) : null}
 
               <CostEstimate
@@ -462,90 +428,5 @@ function RankTrackingConfigModalContent({
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function CostEstimate({
-  devices,
-  serpDepth,
-  schedule,
-  keywordCount,
-}: Pick<ConfigFormValues, "devices" | "serpDepth" | "schedule"> & {
-  keywordCount?: number;
-}) {
-  const { costUsd: costPerKeyword } = estimateRankCheckCredits(
-    ["plain keyword"],
-    devices,
-    serpDepth,
-  );
-  const checksPerMonth =
-    schedule === "daily" ? 30 : schedule === "weekly" ? 4 : 1;
-  const copiedCost = keywordCount
-    ? estimateRankCheckCredits(
-        Array<string>(keywordCount).fill("plain keyword"),
-        devices,
-        serpDepth,
-      ).costUsd
-    : null;
-  const keywordsLabel = keywordCount
-    ? `${keywordCount} ${keywordCount === 1 ? "keyword" : "keywords"}`
-    : "50 keywords";
-  return (
-    <div className="space-y-0.5 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
-      <div>
-        <span className="font-mono font-semibold text-foreground">
-          up to $
-          {copiedCost !== null
-            ? copiedCost.toFixed(2)
-            : costPerKeyword.toFixed(4)}
-        </span>{" "}
-        {copiedCost !== null
-          ? `for ${keywordsLabel} per check`
-          : "per keyword per check"}
-      </div>
-      <div>{RANK_CHECK_DURATION_COPY}</div>
-      {schedule !== "manual" && (
-        <div>
-          {keywordsLabel} would cost up to{" "}
-          <span className="font-mono font-semibold text-foreground">
-            ${((copiedCost ?? costPerKeyword * 50) * checksPerMonth).toFixed(2)}
-          </span>
-          /month
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LockedMarket({
-  config,
-  onAddLocation,
-}: {
-  config: RankTrackingConfig;
-  onAddLocation?: () => void;
-}) {
-  const language =
-    SERP_LANGUAGE_OPTIONS.find((option) => option.code === config.languageCode)
-      ?.label ?? config.languageCode;
-  return (
-    <Field>
-      <FieldLabel>Location &amp; language</FieldLabel>
-      <div className="rounded-lg bg-muted px-3 py-2.5 text-sm">
-        {marketLabel(config)}
-        {config.locationName ? null : " (whole country)"} &middot; {language}
-      </div>
-      {onAddLocation ? (
-        <FieldDescription>
-          <button
-            type="button"
-            className="underline underline-offset-2"
-            onClick={onAddLocation}
-          >
-            Add a new location
-          </button>{" "}
-          to track somewhere else.
-        </FieldDescription>
-      ) : null}
-    </Field>
   );
 }

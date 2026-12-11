@@ -29,7 +29,7 @@ const newsResponseSchema = z.object({
   next_cursor: z.string().nullish(),
 });
 
-export type SearchNewsInput = {
+type SearchNewsInput = {
   query?: string;
   companyName?: string;
   domain?: string;
@@ -183,7 +183,7 @@ const brandResponseSchema = z.object({
   }),
 });
 
-export type BrandProfileInput = {
+type BrandProfileInput = {
   domain?: string;
   name?: string;
   country?: string;

@@ -28,7 +28,7 @@ export const SEARCH_PERFORMANCE_TYPES = [
 ] as const;
 export type SearchPerformanceType = (typeof SEARCH_PERFORMANCE_TYPES)[number];
 
-export const SEARCH_PERFORMANCE_SCOPES = GSC_SEARCH_SCOPES;
+const SEARCH_PERFORMANCE_SCOPES = GSC_SEARCH_SCOPES;
 export type SearchPerformanceScope = GscSearchScope;
 
 /** Google supports `scope: "generativeAi"` on web, web multimodal, and Discover. */

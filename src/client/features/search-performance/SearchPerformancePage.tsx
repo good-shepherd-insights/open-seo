@@ -1,3 +1,4 @@
+/* eslint-disable max-lines, max-lines-per-function -- page-only orchestration stays colocated, as in DomainOverviewPage */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -203,6 +204,7 @@ export function SearchPerformancePage({
     hasQueries,
     projectId,
     type,
+    scope,
     range,
     device,
     country,

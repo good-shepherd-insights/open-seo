@@ -60,7 +60,7 @@ const companySearchResponseSchema = z.object({
   next_cursor: z.string().nullish(),
 });
 
-export type SearchCompaniesInput = {
+type SearchCompaniesInput = {
   query: string;
   mode: "fast" | "ultra";
   countries?: string[];
