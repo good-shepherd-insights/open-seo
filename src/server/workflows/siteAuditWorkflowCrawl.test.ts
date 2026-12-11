@@ -58,8 +58,11 @@ let urls: string[];
 let renderUsage: { cloudflareAttempts: number; contextCredits: number };
 
 beforeEach(async () => {
-  // Load the lazy HTML parser before advancing the fake network clock.
+  // Load the lazily imported parser and browser modules before advancing the
+  // fake network clock: an import still loading when the clock jumps lets the
+  // timers run out early and leaves the crawl waiting on a frozen clock.
   await import("@/server/lib/audit/page-analyzer");
+  await import("@/server/lib/audit/browser-run");
   vi.useFakeTimers();
   vi.setSystemTime(0);
   saved = [];
