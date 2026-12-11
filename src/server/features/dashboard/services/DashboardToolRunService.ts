@@ -131,7 +131,6 @@ function recordBacklinksOverview(
       projectId,
       tool: "backlinks",
       target: overview.displayTarget,
-      latestOnly: true,
       fields: { scope: overview.scope },
     });
     // A cached overview is the same result again: keep one snapshot of it.
@@ -192,7 +191,6 @@ function recordTopReferringDomains(
       projectId: input.projectId,
       tool: "backlinks",
       target: target.displayTarget,
-      latestOnly: true,
       fields: { scope: target.scope },
       rows: rows
         .filter((row) => row.domain)
@@ -219,7 +217,17 @@ async function getLatestRuns(projectId: string, projectDomain: string | null) {
       ToolRunRepository.listRuns(projectId, "backlinks"),
       ProjectContextRepository.listCompetitors(projectId),
     ]);
-  const backlinks = backlinkRuns[0] ?? null;
+  // The Domain overview and Backlinks cards are about the project's own site:
+  // a competitor looked up later must not take its place.
+  const competitorHosts = new Set(
+    competitors.map((competitor) => hostKey(competitor.domain)),
+  );
+  const ownRun = <T extends { target: string }>(runs: T[]) =>
+    (projectDomain
+      ? runs.find((run) => hostKey(run.target) === hostKey(projectDomain))
+      : runs.find((run) => !competitorHosts.has(hostKey(run.target)))) ??
+    null;
+  const backlinks = ownRun(backlinkRuns);
   const snapshot = backlinks
     ? await ToolRunRepository.getLatestBacklinkSnapshot(
         projectId,
@@ -230,7 +238,7 @@ async function getLatestRuns(projectId: string, projectDomain: string | null) {
     domainRuns.find((run) => hostKey(run.target) === hostKey(domain)) ?? null;
   return {
     keywordResearch: keywordRuns[0] ?? null,
-    domainOverview: domainRuns[0] ?? null,
+    domainOverview: ownRun(domainRuns),
     competitors: [
       ...(projectDomain
         ? [{ domain: projectDomain, isProject: true }]

@@ -598,7 +598,7 @@ export const backlinkSnapshots = sqliteTable(
 
 // The latest run of a research tool from the app, per project, so the Overview
 // dashboard can show it later without buying it again. One row per tool and
-// target; keyword research and backlinks keep only their latest target.
+// target; keyword research keeps only its latest seed.
 export const toolRuns = sqliteTable(
   "tool_runs",
   {
