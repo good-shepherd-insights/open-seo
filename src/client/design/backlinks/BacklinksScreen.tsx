@@ -71,6 +71,16 @@ export function BacklinksScreen(props: BacklinksPageProps) {
       placeholder={renderPlaceholder(projectId, searched, screen)}
       overview={screen.overview}
       stats={screen.stats}
+      refresh={
+        screen.overview
+          ? {
+              pending: screen.data.refresh.isPending,
+              onRefresh: () =>
+                screen.overview &&
+                screen.data.refresh.mutate(screen.overview.fetchedAt),
+            }
+          : undefined
+      }
       links={renderLinks(props, screen)}
     />
   );

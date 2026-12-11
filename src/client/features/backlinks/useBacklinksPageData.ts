@@ -1,5 +1,10 @@
-import { useMemo } from "react";
-import { useQuery, type QueryKey } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import type {
   BacklinksPageProps,
   BacklinksSearchState,
@@ -40,6 +45,8 @@ type UseBacklinksPageDataArgs = {
 // Five-minute client staleness on top of the server's 6h R2 cache, so window
 // refocus doesn't re-run the server functions for bytes that can't change.
 const BACKLINKS_QUERY_STALE_TIME_MS = 5 * 60 * 1000;
+// Opening a lookup shows its saved result, however old; only Refresh buys it again.
+const ANY_SAVED_RESULT = new Date(0).toISOString();
 
 function getBacklinksErrorMessage(
   error: unknown,
@@ -88,7 +95,20 @@ export function useBacklinksPageData({
   const rowsMode = view === "all" ? "as_is" : "one_per_domain";
   const targetReady = Boolean(target);
   const baseQueryKeyParts = [projectId, scope, target] as const;
-  const pageInputBase = { projectId, target, scope, page, pageSize };
+  // Refresh's fetch time: this lookup's saved results older than it are
+  // fetched again too. It belongs to the lookup it was for.
+  const lookupKey = JSON.stringify(baseQueryKeyParts);
+  const [refreshed, setRefreshed] = useState<{ key: string; at: string }>();
+  const freshAfter =
+    refreshed?.key === lookupKey ? refreshed.at : ANY_SAVED_RESULT;
+  const pageInputBase = {
+    projectId,
+    target,
+    scope,
+    page,
+    pageSize,
+    freshAfter,
+  };
   // Keep the current table on screen while paging, sorting or filtering the
   // same target. A new target shows the loading state instead. Each tab has
   // its own query, so switching tabs never shows another tab's rows.
@@ -103,10 +123,30 @@ export function useBacklinksPageData({
       : undefined;
 
   const overviewQuery = useQuery({
-    queryKey: ["backlinksOverview", ...baseQueryKeyParts],
+    queryKey: ["backlinksOverview", ...baseQueryKeyParts, freshAfter],
     enabled: targetReady,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
-    queryFn: () => getBacklinksOverview({ data: { projectId, target, scope } }),
+    queryFn: () =>
+      getBacklinksOverview({ data: { projectId, target, scope, freshAfter } }),
+  });
+  const queryClient = useQueryClient();
+  const refresh = useMutation({
+    mutationFn: (shownFetchedAt: string) =>
+      getBacklinksOverview({
+        data: {
+          projectId,
+          target,
+          scope,
+          freshAfter: new Date(Date.parse(shownFetchedAt) + 1).toISOString(),
+        },
+      }),
+    onSuccess: (result) => {
+      queryClient.setQueryData(
+        ["backlinksOverview", ...baseQueryKeyParts, result.fetchedAt],
+        result,
+      );
+      setRefreshed({ key: lookupKey, at: result.fetchedAt });
+    },
   });
 
   const rowsSort = toSort(
@@ -135,6 +175,7 @@ export function useBacklinksPageData({
       rowsFilters,
       rowsMode,
       hidesSpam(searchState.includeSpam),
+      freshAfter,
     ],
     enabled: targetReady && tab === "backlinks" && !rowsFilterError,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
@@ -173,6 +214,7 @@ export function useBacklinksPageData({
       domainsSort.field,
       domainsSort.order,
       domainsFilters,
+      freshAfter,
     ],
     enabled: targetReady && tab === "domains",
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
@@ -207,6 +249,7 @@ export function useBacklinksPageData({
       pagesSort.field,
       pagesSort.order,
       pagesFilters,
+      freshAfter,
     ],
     enabled: targetReady && tab === "pages",
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
@@ -244,6 +287,7 @@ export function useBacklinksPageData({
     overviewErrorMessage,
     overviewQuery,
     referringDomainsQuery,
+    refresh,
     rowsQuery,
     searchCardInitialValues,
     topPagesQuery,

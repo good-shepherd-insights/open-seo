@@ -53,6 +53,9 @@ export const backlinksLookupSchema = z.object({
 
 export const backlinksOverviewInputSchema = backlinksLookupSchema.extend({
   projectId: z.string().min(1),
+  // Given (the app): a saved result fetched at or after this time is served,
+  // however old; Refresh sends a later time. Omitted: the cache expires normally.
+  freshAfter: z.string().datetime().optional(),
 });
 
 /* ------------------------------------------------------------------ */
@@ -161,6 +164,9 @@ export const BACKLINKS_DEFAULT_SORT = {
 
 const backlinksPageRequestBase = backlinksLookupSchema.extend({
   projectId: z.string().min(1),
+  // Given (the app): a saved result fetched at or after this time is served,
+  // however old; Refresh sends a later time. Omitted: the cache expires normally.
+  freshAfter: z.string().datetime().optional(),
   page: z.number().int().positive().default(1),
   pageSize: z
     .number()

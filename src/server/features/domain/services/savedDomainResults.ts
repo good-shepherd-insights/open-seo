@@ -1,4 +1,5 @@
 import { DomainResultRepository } from "@/server/features/domain/repositories/DomainResultRepository";
+import type { z } from "zod";
 import { buildCacheKey } from "@/server/lib/r2-cache";
 
 type SavedResult = {
@@ -42,36 +43,53 @@ export async function saveDomainResult(
   }
 }
 
+type BacklinksKind =
+  | "backlinks_overview"
+  | "backlinks"
+  | "referring_domains"
+  | "top_pages";
+
 /**
- * Keeps a Backlinks result with its date. A result served again from the cache
- * carries its first fetch time, so it is stored once.
+ * A Backlinks result for the app: the saved copy fetched at or after
+ * freshAfter, however old, else a fetch (which skips cache entries older than
+ * freshAfter). Each fetched result is kept with its date, once.
  */
-export async function keepBacklinksResult(
-  kind: "backlinks_overview" | "backlinks" | "referring_domains" | "top_pages",
+export async function savedBacklinksResult<T extends { fetchedAt: string }>(
+  kind: BacklinksKind,
   context: { projectId: string; organizationId: string },
-  request: { target: string } & Record<string, unknown>,
-  result: { fetchedAt: string },
-) {
+  request: { target: string; freshAfter?: string } & Record<string, unknown>,
+  schema: z.ZodType<T>,
+  fetch: (freshAfter: string | undefined) => Promise<T>,
+): Promise<T> {
+  const { projectId: _projectId, freshAfter, ...params } = request;
+  const requestKey = await buildCacheKey(`saved:${kind}`, {
+    organizationId: context.organizationId,
+    ...params,
+  });
+  const saved = schema.safeParse(
+    await readSavedDomainResult(context.projectId, requestKey, freshAfter),
+  );
+  if (saved.success) return saved.data;
+
+  const result = await fetch(freshAfter);
   try {
-    const { projectId: _projectId, ...params } = request;
-    const requestKey = await buildCacheKey(`saved:${kind}`, {
-      organizationId: context.organizationId,
-      ...params,
-    });
+    // A cache hit carries its first fetch time: already kept.
     const stored = await DomainResultRepository.getLatest(
       context.projectId,
       requestKey,
       result.fetchedAt,
     );
-    if (stored) return;
-    await DomainResultRepository.save({
-      projectId: context.projectId,
-      kind,
-      domain: request.target,
-      requestKey,
-      result,
-    });
+    if (!stored) {
+      await DomainResultRepository.save({
+        projectId: context.projectId,
+        kind,
+        domain: request.target,
+        requestKey,
+        result,
+      });
+    }
   } catch (error) {
     console.error("backlinks.saved-result.write failed:", error);
   }
+  return result;
 }
