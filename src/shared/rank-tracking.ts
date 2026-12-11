@@ -55,9 +55,6 @@ export function isRankCheckDelayed(run: {
  */
 export const MAX_KEYWORDS_PER_CONFIG = 5000;
 
-/** Every plan allows the most. */
-export const BASE_KEYWORDS_PER_CONFIG = MAX_KEYWORDS_PER_CONFIG;
-
 export function keywordsPerConfigForPlan(_paidPlanId: string | null): number {
   return MAX_KEYWORDS_PER_CONFIG;
 }

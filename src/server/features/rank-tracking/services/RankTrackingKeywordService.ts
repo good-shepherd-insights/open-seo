@@ -5,7 +5,6 @@ import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { rankConfigNotFound, rankKeywordCostApproval } from "@/shared/errors";
 import {
-  BASE_KEYWORDS_PER_CONFIG,
   devicesCount,
   estimateRankCheckCredits,
   estimateScheduledRankCheckCredits,
@@ -21,7 +20,7 @@ import {
  * Deployments without billing have no plans and get the highest limit.
  */
 async function keywordLimit(organizationId: string, keywordCount: number) {
-  if (keywordCount <= BASE_KEYWORDS_PER_CONFIG) return BASE_KEYWORDS_PER_CONFIG;
+  if (keywordCount <= MAX_KEYWORDS_PER_CONFIG) return MAX_KEYWORDS_PER_CONFIG;
   if (!(await isHostedServerAuthMode())) return MAX_KEYWORDS_PER_CONFIG;
   return keywordsPerConfigForPlan(await getPaidPlanId(organizationId));
 }

@@ -42,6 +42,12 @@
     "src/client/features/audit/results/ResultsView.tsx",
     "src/client/features/backlinks/BacklinksPage.tsx",
     "src/client/features/dashboard/DashboardOnboarding.tsx",
+    "src/client/layout/AppShellParts.tsx",
+    // Hidden from users; kept so upstream merges stay clean. Entries rather
+    // than ignored, so the server functions they call still count as used.
+    "src/client/features/every-app/MoveToEveryAppSettings.tsx",
+    "src/client/features/every-app/runEveryAppMove.ts",
+    "src/serverFunctions/config.ts",
   ],
   // tests/badseo/ is the standalone broken-SEO fixture worker (own deps/config),
   // like web/ it isn't part of the app's module graph.
@@ -60,8 +66,6 @@
     "drizzle/remote-d1.config.ts",
     // Hidden from users; kept so upstream merges stay clean
     "src/client/features/settings/ApiKeySettings.tsx",
-    "src/client/features/every-app/MoveToEveryAppSettings.tsx",
-    "src/client/features/every-app/runEveryAppMove.ts",
   ],
   // GitHub CLI, used by deploy:prod; installed system-wide, not via npm
   "ignoreBinaries": ["gh"],
