@@ -96,6 +96,8 @@ export function keywordResearchQueryFn(request: KeywordResearchRequest) {
       mode: request.mode,
       clickstream: request.clickstream,
       groupKeywords: request.groupKeywords,
+      // Any saved result: a search bought before opens without buying it again.
+      freshAfter: new Date(0).toISOString(),
     },
   });
 }

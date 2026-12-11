@@ -678,6 +678,29 @@ export const domainResults = sqliteTable(
   ],
 );
 
+// Every Keyword research result the project fetched, so reopening a search
+// serves what was bought instead of buying it again. request_key is the
+// research cache key, which names the keywords, market and area.
+export const keywordResults = sqliteTable(
+  "keyword_results",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    requestKey: text("request_key").notNull(),
+    payload: text("payload").notNull(),
+    fetchedAt: text("fetched_at").notNull(),
+  },
+  (table) => [
+    index("keyword_results_request_idx").on(
+      table.projectId,
+      table.requestKey,
+      table.fetchedAt,
+    ),
+  ],
+);
+
 // Personal card positions for the Overview view of one project.
 export const dashboardCardPositions = sqliteTable(
   "dashboard_card_positions",
