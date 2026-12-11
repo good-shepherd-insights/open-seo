@@ -90,7 +90,7 @@ export async function estimateCost(
     currency: "USD",
     warnings: [
       hosted
-        ? `Customer cost uses ${PRODUCT_NAME} data credits, including the service markup.`
+        ? `Customer cost uses ${PRODUCT_NAME} data credits.`
         : `Self-hosted: cost estimates your own DataForSEO account charges. ${PRODUCT_NAME} credits are not used.`,
       `One fresh answer per prompt and engine. The ${scheduleInterval} estimate assumes ${checksPerMonth} ${checksPerMonth === 1 ? "check" : "checks"} per month.`,
       ...(liveEngines.length

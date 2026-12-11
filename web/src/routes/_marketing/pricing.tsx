@@ -377,9 +377,8 @@ function Pricing() {
           <p>
             Every plan includes a monthly amount of usage. Usage pays for new
             SEO data you look up: keyword research, backlinks, rank checks, site
-            audits, and AI visibility checks. Each action costs what the data
-            costs us plus a flat {Math.round((MARKUP - 1) * 100)}%, rounded up to the nearest
-            tenth of a cent, so a keyword search is about{" "}
+            audits, and AI visibility checks. Each action shows its price up front, so a keyword search is
+            about{" "}
             {unitPrice(CREDITS_PER_UNIT.keywordLabs)} and a rank check is up to{" "}
             {RANK_CHECK_CENTS_PER_KEYWORD} cents per keyword.
           </p>

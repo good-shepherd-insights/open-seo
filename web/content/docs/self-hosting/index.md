@@ -25,7 +25,7 @@ OpenSEO uses [DataForSEO](https://dataforseo.com/?aff=255379) to fetch SEO data.
    - Cloudflare: `.env.selfhost`
    - Local development: `.env.local`
 
-New DataForSEO accounts include $1 of free credit to test with, and the minimum top-up is $50. See [pricing](/pricing) for cost estimates. Self-hosted data costs run lower, since the hosted service charges 3.5 times what DataForSEO requests cost.
+New DataForSEO accounts include $1 of free credit to test with, and the minimum top-up is $50. See [pricing](/pricing) for cost estimates.
 
 ## Optional features
 
