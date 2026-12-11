@@ -249,37 +249,45 @@ function SamInsight({
   return (
     <section
       aria-label={`SAM analysis of ${card}`}
-      className="w-full space-y-3 rounded-lg border border-primary/40 bg-background p-4 text-sm"
+      className="my-1 flex w-full flex-col gap-4 rounded-xl border border-border bg-background px-5 pt-3 pb-5 text-sm shadow-[inset_0_1px_3px_rgba(0,0,0,0.35)]"
     >
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold tracking-wide text-primary">
+      <div className="flex items-center gap-2 border-b border-muted pb-3">
+        <span className="text-[13px] font-semibold tracking-[0.04em] text-primary">
           SAM
         </span>
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
           {card}
         </span>
-        {panel && create.data ? (
+        <span className="inline-flex items-center gap-4">
+          {panel && create.data ? (
+            <button
+              type="button"
+              className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-sm font-medium whitespace-nowrap text-primary"
+              onClick={() => {
+                shareHistory.current?.();
+                panel.openSam(create.data.id);
+              }}
+            >
+              Continue in chat
+            </button>
+          ) : null}
           <Button
-            variant="link"
-            size="sm"
-            onClick={() => {
-              shareHistory.current?.();
-              panel.openSam(create.data.id);
-            }}
+            variant="ghost"
+            size="icon"
+            className="-my-2.5 -mr-3 size-11 text-muted-foreground"
+            aria-label="Close SAM analysis"
+            title="Close"
+            onClick={onClose}
           >
-            Continue in chat
+            <X />
           </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Close SAM analysis"
-          title="Close"
-          onClick={onClose}
-        >
-          <X />
-        </Button>
+        </span>
       </div>
+      {question ? (
+        <p className="-mt-3 mb-0 pt-1 text-sm text-muted-foreground">
+          You asked: {question}
+        </p>
+      ) : null}
       {create.isError ? (
         <ErrorState
           variant="inline"
@@ -374,7 +382,7 @@ function InsightRun({
   const endedEmpty = ran && !isBusy && status !== "error" && shown.length === 0;
 
   return (
-    <div aria-live="polite" className="space-y-3">
+    <div aria-live="polite" className="flex flex-col gap-4">
       {shown.map((part, index) =>
         part.type === "tool-show_analysis" ? (
           <AnalysisCard

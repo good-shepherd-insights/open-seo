@@ -33,7 +33,18 @@ const PAGES = {
 const analysisSchema = z.object({
   card: z.string(),
   headline: z.string(),
-  points: z.array(z.string()),
+  // A figure, what it is, and a short note (older answers sent plain lines).
+  points: z.array(
+    z.union([
+      z.string(),
+      z.object({
+        figure: z.string(),
+        lead: z.string(),
+        note: z.string().optional(),
+      }),
+    ]),
+  ),
+  source: z.string().optional(),
   actions: z
     .array(
       z.object({
@@ -66,54 +77,73 @@ export function AnalysisCard({
   const parsed = analysisSchema.safeParse("input" in part ? part.input : null);
   // Still streaming its input: the steps above already show progress.
   if (!parsed.success) return null;
-  const { card, headline, points, actions, followUps } = parsed.data;
+  const { card, headline, points, source, actions, followUps } = parsed.data;
   // A link to the page already open goes nowhere, so SAM does that step instead.
   const here = pathname.split("/")[3] || "dashboard";
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-4">
       {inline ? null : <p className="text-muted-foreground">{card}</p>}
-      <p className="text-base font-medium leading-snug">{headline}</p>
-      <ul className="list-disc space-y-1 pl-5">
-        {points.map((point) => (
-          <li key={point}>{point}</li>
-        ))}
+      <p className="m-0 max-w-[60ch] text-[17px] font-medium leading-[1.45] text-foreground">
+        {headline}
+      </p>
+      <ul className="m-0 list-none p-0">
+        {points.map((point) => {
+          const finding =
+            typeof point === "string" ? { figure: "", lead: point } : point;
+          return (
+            <li
+              key={`${finding.figure} ${finding.lead}`}
+              className="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-3.5 py-1.5"
+            >
+              <span className="text-sm font-semibold whitespace-nowrap text-primary tabular-nums">
+                {finding.figure}
+              </span>
+              <span className="max-w-[60ch] text-sm leading-[1.55] text-foreground/80">
+                <span className="font-medium text-foreground">
+                  {finding.lead}
+                </span>
+                {"note" in finding && finding.note ? ` ${finding.note}` : null}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      {actions.map((action) => (
-        <div
-          key={action.label}
-          className="flex items-center justify-between gap-3 border-t border-border pt-3"
-        >
-          <span className="min-w-0">{action.label}</span>
-          {action.page && action.page !== here ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              nativeButton={false}
-              render={
-                <Link
-                  to={PAGES[action.page]}
-                  params={(prev: { projectId?: string }) => ({
-                    projectId: prev.projectId ?? "",
-                  })}
-                />
-              }
-            >
-              {action.button}
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              disabled={live || !onAsk}
-              onClick={() => onAsk?.(action.label)}
-            >
-              {action.button}
-            </Button>
-          )}
+      {actions.length ? (
+        <div className="flex flex-wrap gap-2">
+          {actions.map((action, index) => {
+            const variant = index === 0 ? "default" : "outline";
+            const className = "min-h-11 rounded-[10px] px-3.5 text-sm";
+            return action.page && action.page !== here ? (
+              <Button
+                key={action.label}
+                variant={variant}
+                className={className}
+                nativeButton={false}
+                render={
+                  <Link
+                    to={PAGES[action.page]}
+                    params={(prev: { projectId?: string }) => ({
+                      projectId: prev.projectId ?? "",
+                    })}
+                  />
+                }
+              >
+                {action.label}
+              </Button>
+            ) : (
+              <Button
+                key={action.label}
+                variant={variant}
+                className={className}
+                disabled={live || !onAsk}
+                onClick={() => onAsk?.(action.label)}
+              >
+                {action.label}
+              </Button>
+            );
+          })}
         </div>
-      ))}
+      ) : null}
       {followUps.length && !live && onAsk && !inline ? (
         <div className="flex flex-wrap gap-2">
           {followUps.map((question) => (
@@ -127,6 +157,11 @@ export function AnalysisCard({
             </Button>
           ))}
         </div>
+      ) : null}
+      {source ? (
+        <p className="m-0 border-t border-muted pt-3 text-[13px] leading-normal text-muted-foreground">
+          Based on {source}.
+        </p>
       ) : null}
     </div>
   );
