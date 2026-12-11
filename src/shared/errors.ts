@@ -12,6 +12,7 @@
  */
 
 import type { ErrorCode } from "@/shared/error-codes";
+import { ERROR_SUPPORT_EMAIL } from "./branding";
 interface ErrorDef {
   code: ErrorCode;
   message: string;
@@ -28,7 +29,7 @@ export const paymentRequired: ErrorDef = {
 export const authConfigMissing: ErrorDef = {
   code: "AUTH_CONFIG_MISSING",
   message:
-    "Sign-in isn't set up right now. Email ${ERROR_SUPPORT_EMAIL} and we'll get it working.",
+    `Sign-in isn't set up right now. Email ${ERROR_SUPPORT_EMAIL} and we'll get it working.`,
 };
 
 // ── Validation ───────────────────────────────────────────────────────────────
@@ -151,7 +152,7 @@ export const renderEmptyResponse: ErrorDef = {
 export const renderFailed: ErrorDef = {
   code: "INTERNAL_ERROR",
   message:
-    "We couldn't load that page. Please try again — email ${ERROR_SUPPORT_EMAIL} if it keeps happening.",
+    `We couldn't load that page. Please try again — email ${ERROR_SUPPORT_EMAIL} if it keeps happening.`,
 };
 
 // ── Rank tracking ────────────────────────────────────────────────────────────
@@ -172,7 +173,7 @@ export const projectArchiveOnly: ErrorDef = {
 export const projectStopAudit: ErrorDef = {
   code: "CONFLICT",
   message:
-    "We couldn't stop that audit. Refresh and try again — email ${ERROR_SUPPORT_EMAIL} if it keeps happening.",
+    `We couldn't stop that audit. Refresh and try again — email ${ERROR_SUPPORT_EMAIL} if it keeps happening.`,
 };
 
 export const projectDefault: ErrorDef = {

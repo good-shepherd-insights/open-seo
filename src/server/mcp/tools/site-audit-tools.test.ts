@@ -42,7 +42,7 @@ vi.mock("@/server/email/onboarding-drip", () => ({
   markOnboardingMilestone: vi.fn(),
 }));
 vi.mock("@/server/billing/subscription", () => ({
-  customerHasPaidPlan: hasPaidPlanMock,
+  customerHasFeatureAccess: hasPaidPlanMock,
   getOrCreateOrganizationCustomer: vi.fn(),
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
@@ -135,20 +135,13 @@ describe("run_site_audit page budget", () => {
     vi.unstubAllGlobals();
   });
 
-  it("runs a free plan's oversized audit at the plan limit and says so", async () => {
+  it("refuses an account without feature access before starting an audit", async () => {
     hasPaidPlanMock.mockResolvedValue(false);
 
-    const result = await runAudit(500);
-
-    expect(workflowCreateMock.mock.calls[0][0].params.config.maxPages).toBe(50);
-    expect(textContent(result)).toContain(
-      "Free plan audits are limited to 50 pages",
-    );
-    expect(textContent(result)).toContain("https://open-seo.test/billing");
-    expect(captureEventMock.mock.calls[0][0].properties).toMatchObject({
-      max_pages: 50,
-      requested_max_pages: 500,
+    await expect(runAudit(500)).rejects.toMatchObject({
+      code: "PAYMENT_REQUIRED",
     });
+    expect(workflowCreateMock).not.toHaveBeenCalled();
   });
 
   it("keeps a paid plan's page budget", async () => {
@@ -279,7 +272,9 @@ describe("an audit the site refused", () => {
     const text = await statusText({});
 
     expect(text).toContain("The site rate limited the crawler");
-    expect(text).toContain("https://openseo.so/docs/crawler");
+    expect(text).toContain(
+      'allowlist the "MarylandInsights-Audit" user agent',
+    );
     expect(text).not.toContain("run_site_audit");
   });
 
