@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
+import { GetStartedNavItem } from "@/client/design/get-started/GetStartedNavItem";
 import { type NavGroup, useNavGroups } from "./useNavGroups";
 
 const tabClass =
@@ -29,6 +30,13 @@ export const TopNav = memo(function TopNav({
       aria-busy={placeholder || undefined}
       className="-mb-px flex justify-center gap-7"
     >
+      {projectId && !placeholder ? (
+        <GetStartedNavItem
+          projectId={projectId}
+          className={tabClass}
+          activeClassName="border-primary text-foreground"
+        />
+      ) : null}
       {groups.map((group) => (
         <TopNavGroup
           key={group.label}

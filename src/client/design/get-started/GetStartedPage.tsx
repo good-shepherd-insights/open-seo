@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { QueryError } from "@/client/components/QueryState";
@@ -10,7 +10,9 @@ import {
   saveDashboardSetupProgress,
 } from "@/serverFunctions/dashboard";
 import type { DashboardSetupStepId } from "@/types/schemas/dashboard";
-import { fillsLine, SETUP_CARDS, SETUP_STEPS } from "./setupSteps";
+import { Check } from "lucide-react";
+import { SETUP_CARDS, SETUP_STEPS, turnsOnLine } from "./setupSteps";
+import { SetupBar } from "./SetupBar";
 import { stepContent } from "./StepPanels";
 import { dashboardSetupKey, useSetupProgress } from "./useSetupProgress";
 
@@ -78,10 +80,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
 
   // Where the person left off; on a first visit, the first step not done.
   const currentId =
-    picked ??
-    setup.currentStep ??
-    SETUP_STEPS.find((step) => !isDone(step.id))?.id ??
-    SETUP_STEPS[0].id;
+    picked ?? setup.currentStep ?? progress.nextOpen?.id ?? SETUP_STEPS[0].id;
   const index = SETUP_STEPS.findIndex((step) => step.id === currentId);
   const current = SETUP_STEPS[index];
   const next = SETUP_STEPS[index + 1];
@@ -98,14 +97,20 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
     setPicked(step);
     save.mutate({ step, skipped });
   };
-  // Leaving a step unfinished marks it skipped.
-  const leaving = isDone(current.id) ? undefined : current.id;
   const toDashboard = () =>
     void navigate({ to: "/p/$projectId", params: { projectId } });
+  const currentDone = isDone(current.id);
+  // Skipping the last step settles setup: back to the dashboard.
+  const skip = () =>
+    next
+      ? goTo(next.id, current.id)
+      : save.mutate(
+          { step: current.id, skipped: current.id },
+          { onSuccess: toDashboard },
+        );
 
-  const subtitle = (id: DashboardSetupStepId) => {
-    const step = SETUP_STEPS.find((entry) => entry.id === id)!;
-    const values = answers.answers!;
+  const values = answers.answers!;
+  const subtitle = (id: DashboardSetupStepId, short: string) => {
     if (id === "website" && values.website) return values.website;
     if (id === "business" && isDone("business")) {
       const competitors = values.competitors
@@ -116,139 +121,165 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
         .filter(Boolean)
         .join(" · ");
     }
-    if (id === "agent") return "Optional";
-    return fillsLine(step) ?? step.description;
+    return short;
   };
   // Steps 1 to 3 are what onboarding asks.
-  const fromOnboarding = (id: DashboardSetupStepId) =>
+  const group = (id: DashboardSetupStepId, fallback: string) =>
     setup.onboardingCompleted &&
-    (id === "website" || id === "business" || id === "gsc");
+    isDone(id) &&
+    (id === "website" || id === "business" || id === "gsc")
+      ? "Done during onboarding"
+      : fallback;
+  const turnsOn = turnsOnLine(current);
 
   return (
     <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 pt-8 pb-18 text-[15px]">
-      <div>
-        <h1 className="text-[26px] leading-tight font-medium tracking-[-0.02em]">
-          Set up your dashboard
-        </h1>
-        <p className="mt-1 text-muted-foreground">
-          Each step fills one or more cards on your dashboard. What you told us
-          in onboarding is already here. Stop any time and you’ll come back to
-          the same step.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[26px] leading-tight font-medium tracking-[-0.02em]">
+            Set up your dashboard
+          </h1>
+          <p className="mt-1 text-muted-foreground">
+            {activation.domain ? `${activation.domain} · ` : ""}
+            {SETUP_STEPS.length} short steps. Each one turns on cards on your
+            dashboard.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          className="h-11 px-4"
+          nativeButton={false}
+          render={<Link to="/p/$projectId" params={{ projectId }} />}
+        >
+          See dashboard
+        </Button>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex justify-between gap-4 text-sm">
-          <span>
-            {progress.cardsReady} of {SETUP_CARDS.length} dashboard cards ready
-          </span>
-          <span className="text-muted-foreground">
-            Step {index + 1} of {SETUP_STEPS.length}
+      <section
+        aria-label="Setup progress"
+        className="flex flex-col gap-3 rounded-xl bg-card p-5"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-xl font-medium">
+            {progress.cardsReady} of {SETUP_CARDS.length} dashboard cards are
+            ready
+          </h2>
+          <span className="text-sm text-muted-foreground">
+            {plural(progress.doneCount, "step")} done · {progress.leftCount} to
+            go
           </span>
         </div>
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={SETUP_CARDS.length}
-          aria-valuenow={progress.cardsReady}
-          aria-label="Dashboard cards ready"
-          className="flex gap-1"
-        >
-          {SETUP_CARDS.map((card) => (
-            <span
-              key={card.id}
-              title={card.label}
-              className={cn(
-                "h-1.5 flex-1 rounded-[3px]",
-                setup.ready[card.id] ? "bg-primary" : "bg-border",
-              )}
-            />
-          ))}
-        </div>
-      </div>
+        <SetupBar ready={setup.ready} />
+        <p className="text-sm text-muted-foreground">
+          Each step turns on one or more cards on your Overview. You can stop
+          any time and pick up at the same step.
+        </p>
+      </section>
 
       <div className="flex flex-col items-start gap-6 lg:flex-row">
         <nav
           aria-label="Setup steps"
-          className="flex w-full flex-col gap-0.5 rounded-xl bg-card p-2.5 lg:sticky lg:top-4 lg:w-[380px] lg:flex-none"
+          className="flex w-full flex-col gap-0.5 rounded-xl bg-card px-2.5 pt-1.5 pb-2.5 lg:sticky lg:top-4 lg:w-[380px] lg:flex-none"
         >
           {SETUP_STEPS.map((step, position) => {
             const done = isDone(step.id);
             const active = step.id === current.id;
             const skipped = !done && setup.skipped.includes(step.id);
+            const heading = group(step.id, step.group);
+            const previousStep = SETUP_STEPS[position - 1];
+            const newGroup =
+              !previousStep ||
+              group(previousStep.id, previousStep.group) !== heading;
             return (
-              <button
-                key={step.id}
-                type="button"
-                aria-current={active ? "step" : undefined}
-                className={cn(
-                  "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2.5 text-left",
-                  active ? "bg-muted" : "hover:bg-muted/50",
-                )}
-                onClick={() => goTo(step.id)}
-              >
-                <span
-                  aria-hidden="true"
+              <div key={step.id} className="contents">
+                {newGroup ? (
+                  <h3 className="mx-3 mt-3 mb-1 text-[13px] font-medium text-muted-foreground">
+                    {heading}
+                  </h3>
+                ) : null}
+                <button
+                  type="button"
+                  aria-current={active ? "step" : undefined}
                   className={cn(
-                    "inline-flex size-7 flex-none items-center justify-center rounded-full text-[13px] font-medium",
-                    active
-                      ? "border-2 border-primary text-primary"
-                      : done
-                        ? "bg-border"
-                        : "border border-border text-muted-foreground",
+                    "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 text-left",
+                    active ? "bg-muted" : "hover:bg-muted/50",
                   )}
+                  onClick={() => goTo(step.id)}
                 >
-                  {position + 1}
-                </span>
-                <span className="min-w-0 flex-auto">
                   <span
+                    aria-hidden="true"
                     className={cn(
-                      "block",
-                      active && "font-medium",
-                      !done && !active && !skipped && "text-foreground/80",
+                      "inline-flex size-7 flex-none items-center justify-center rounded-full text-[13px]",
+                      active
+                        ? "bg-primary font-semibold text-primary-foreground"
+                        : done
+                          ? "bg-success/15 text-success"
+                          : "border border-border text-muted-foreground",
                     )}
                   >
-                    {step.title}
+                    {done && !active ? (
+                      <Check className="size-3.5" strokeWidth={3} />
+                    ) : (
+                      position + 1
+                    )}
                   </span>
-                  <span className="block truncate text-[13px] text-muted-foreground">
-                    {subtitle(step.id)}
-                  </span>
-                </span>
-                <span className="flex flex-none flex-col items-end gap-0.5 text-[13px]">
-                  {done ? (
-                    <span className="text-success">
-                      {fromOnboarding(step.id)
-                        ? "From onboarding"
-                        : step.id === "agent"
-                          ? "Connected"
-                          : "Done"}
+                  <span className="min-w-0 flex-auto">
+                    <span
+                      className={cn(
+                        "block",
+                        active && "font-medium",
+                        !done && !active && "text-foreground/80",
+                      )}
+                    >
+                      {step.title}
                     </span>
-                  ) : skipped ? (
-                    <>
+                    <span className="block truncate text-[13px] text-muted-foreground">
+                      {subtitle(step.id, step.short)}
+                    </span>
+                  </span>
+                  <span className="flex-none text-[13px]">
+                    {active ? (
+                      <span className="font-medium text-primary">
+                        You are here
+                      </span>
+                    ) : done ? (
+                      <span className="text-success">Done</span>
+                    ) : skipped ? (
                       <span className="text-muted-foreground">Skipped</span>
-                      {step.id === "gsc" || step.id === "ga4" ? (
-                        <span className="underline">Connect</span>
-                      ) : null}
-                    </>
-                  ) : null}
-                </span>
-              </button>
+                    ) : null}
+                  </span>
+                </button>
+              </div>
             );
           })}
         </nav>
 
         <section
-          aria-label={current.title}
+          aria-labelledby="step-title"
           className="flex w-full min-w-0 flex-1 flex-col gap-5"
         >
-          <div className="flex flex-col gap-4 rounded-xl bg-card p-5">
+          <div className="flex flex-col gap-5 rounded-xl bg-card p-6">
             <div>
-              <h2 className="text-xl font-medium">{current.title}</h2>
+              <h2 id="step-title" className="text-[22px] font-medium">
+                {current.title}
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {current.description}
+                Step {index + 1} of {SETUP_STEPS.length}
+                {turnsOn ? ` · ${turnsOn}` : ""}
+                {currentDone ? " · Done" : ""}
               </p>
             </div>
-            {content.main}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-6 gap-y-4">
+              <div>
+                <h3 className="mb-1 font-medium">What you get</h3>
+                <p className="text-foreground/80">{current.get}</p>
+              </div>
+              <div>
+                <h3 className="mb-1 font-medium">Why it matters</h3>
+                <p className="text-foreground/80">{current.why}</p>
+              </div>
+            </div>
+            <div className="border-t pt-4">{content.main}</div>
           </div>
           {content.added}
           {save.isError ? (
@@ -256,7 +287,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
               Could not save your place. Try again.
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5">
             {previous ? (
               <Button
                 type="button"
@@ -264,42 +295,43 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
                 className="h-11 px-3.5"
                 onClick={() => goTo(previous.id)}
               >
-                Back
+                ← Back
               </Button>
             ) : null}
-            <span className="flex-auto" />
-            <Button
-              type="button"
-              variant="link"
-              className="h-11 px-3.5 text-foreground/80 underline"
-              onClick={() =>
-                save.mutate({ step: current.id }, { onSuccess: toDashboard })
-              }
-            >
-              Finish later
-            </Button>
-            {next ? (
+            {currentDone ? null : (
               <Button
                 type="button"
-                className="h-11 px-4.5"
-                onClick={() => goTo(next.id, leaving)}
+                variant="link"
+                className="h-11 px-3.5 text-foreground/80 underline underline-offset-4"
+                onClick={skip}
               >
-                Next: {next.title}
+                Skip this step
               </Button>
-            ) : (
+            )}
+            <span className="flex-auto" />
+            {next ? (
+              currentDone ? (
+                <Button
+                  type="button"
+                  className="h-11 px-4.5"
+                  onClick={() => goTo(next.id)}
+                >
+                  Next: {next.title}
+                </Button>
+              ) : (
+                <span className="text-sm text-muted-foreground">
+                  Up next: {next.title}
+                </span>
+              )
+            ) : currentDone ? (
               <Button
                 type="button"
                 className="h-11 px-4.5"
-                onClick={() =>
-                  save.mutate(
-                    { step: current.id, skipped: leaving },
-                    { onSuccess: toDashboard },
-                  )
-                }
+                onClick={toDashboard}
               >
                 See dashboard
               </Button>
-            )}
+            ) : null}
           </div>
         </section>
       </div>

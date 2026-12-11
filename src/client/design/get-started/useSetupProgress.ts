@@ -11,7 +11,7 @@ export const dashboardSetupKey = (projectId: string) =>
 /**
  * Where Get started stands: which steps are done, from the project's own
  * answers, its tools' stored results and the person's agent connections.
- * Shared by the Get started page and the dashboard's one-line strip.
+ * Shared by the Get started page, its navbar item and the dashboard panel.
  */
 export function useSetupProgress(projectId: string) {
   const setupQuery = useQuery({
@@ -40,6 +40,10 @@ export function useSetupProgress(projectId: string) {
   };
 
   const doneCount = SETUP_STEPS.filter((step) => isDone(step.id)).length;
+  // Steps neither done nor skipped. Skips are stored on the server, per person and project.
+  const open = SETUP_STEPS.filter(
+    (step) => !isDone(step.id) && !setup?.skipped.includes(step.id),
+  );
   const cardsReady = setup
     ? SETUP_CARDS.filter((card) => setup.ready[card.id]).length
     : 0;
@@ -51,6 +55,9 @@ export function useSetupProgress(projectId: string) {
     isDone,
     doneCount,
     leftCount: SETUP_STEPS.length - doneCount,
+    /** The next step neither done nor skipped; none once every step is settled. */
+    nextOpen: open[0],
+    openCount: open.length,
     cardsReady,
     loaded: Boolean(setup && current),
   };
