@@ -67,10 +67,7 @@ export function AuthenticatedAppLayout({
       </SidebarInset>
 
       {ready ? (
-        <GscReEngagementModal
-          projectId={sidebarProjectId}
-          suppressed={false}
-        />
+        <GscReEngagementModal projectId={sidebarProjectId} suppressed={false} />
       ) : null}
     </SidebarProvider>
   );
