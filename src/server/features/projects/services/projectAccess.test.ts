@@ -56,7 +56,7 @@ beforeEach(() => {
     INSERT INTO invitation VALUES ('inv-pat', 'org-a', 'admin');
   `);
   state.database.exec(
-    readFileSync("drizzle/sqlite/0075_member_projects.sql", "utf8"),
+    readFileSync("drizzle/sqlite/0076_member_projects.sql", "utf8"),
   );
 });
 
