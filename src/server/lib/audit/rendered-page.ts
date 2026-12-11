@@ -62,7 +62,9 @@ const contextSchema = z.object({
 // JSON.parse as well as the decoded HTML before it reaches the parser.
 // A body cut off at the bound is incomplete JSON, so parsing rejects it.
 const MAX_RESPONSE_BYTES = 4 * MAX_HTML_BYTES;
-async function readProviderJson(response: BrowserResponse): Promise<unknown> {
+async function readProviderJson(
+  response: Response | BrowserResponse,
+): Promise<unknown> {
   return JSON.parse(await readTextUpTo(response, MAX_RESPONSE_BYTES));
 }
 
