@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
-  assertSamAddon,
   collectSpamReferringDomains,
   estimateSpamReferringDomainsCredits,
 } from "@/server/features/backlinks/services/disavowService";
@@ -18,7 +17,6 @@ export const estimateDisavowFile = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }) => {
-    await assertSamAddon(context);
     return estimateSpamReferringDomainsCredits(data.referringDomains);
   });
 
@@ -27,7 +25,6 @@ export const buildDisavowDomains = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(backlinksOverviewInputSchema)
   .handler(async ({ data, context }) => {
-    await assertSamAddon(context);
     return collectSpamReferringDomains(
       { target: data.target, scope: data.scope },
       context,

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  assertSamAddon,
   collectSpamReferringDomains,
   estimateSpamReferringDomainsCredits,
 } from "@/server/features/backlinks/services/disavowService";
@@ -47,7 +46,7 @@ export const buildDisavowFileTool = {
   name: "build_disavow_file",
   config: {
     title: "Build disavow file",
-    description: `SAM add-on only. Build a Google disavow file (.txt) from every referring domain of a target flagged as spam (spam score ${DEFAULT_BACKLINKS_SPAM_THRESHOLD} or higher). Returns the file text, the domain list, and the URL of Google's Disavow Links tool. Most sites never need to disavow: review every domain with the user before they upload the file. Fetches the flagged domains in pages of ${PRICING.pageSize.toLocaleString("en-US")} at ~${PRICING.creditsPerPage} credits per page (at least one page), up to ${PRICING.maxPages} pages; pages fetched in the last 6 hours come from cache at no charge. Self-hosted deployments need the Backlinks API enabled on their DataForSEO account.`,
+    description: `Build a Google disavow file (.txt) from every referring domain of a target flagged as spam (spam score ${DEFAULT_BACKLINKS_SPAM_THRESHOLD} or higher). Returns the file text, the domain list, and the URL of Google's Disavow Links tool. Most sites never need to disavow: review every domain with the user before they upload the file. Fetches the flagged domains in pages of ${PRICING.pageSize.toLocaleString("en-US")} at ~${PRICING.creditsPerPage} credits per page (at least one page), up to ${PRICING.maxPages} pages; pages fetched in the last 6 hours come from cache at no charge. Self-hosted deployments need the Backlinks API enabled on their DataForSEO account.`,
     inputSchema,
     outputSchema: z.looseObject({
       target: z.string(),
@@ -67,8 +66,6 @@ export const buildDisavowFileTool = {
     },
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
-    await assertSamAddon(context.billing);
-
     const scope = args.scope ? resolveBacklinksScope(args.scope) : undefined;
     const target = normalizeBacklinksTarget(args.target, { scope });
     const result = await collectSpamReferringDomains(

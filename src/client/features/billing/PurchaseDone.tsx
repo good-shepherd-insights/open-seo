@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, XIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -16,6 +17,12 @@ import {
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { useSamPanel } from "@/client/features/sam/SamPanel";
 import { SAM_CARD_PARAM } from "@/client/features/sam/samReturn";
+import {
+  SAM_RECORDS,
+  SAM_RECORDS_HEADLINE,
+  SamFeatureGrid,
+  useSamPersonalization,
+} from "@/client/features/sam/SamSellingPoints";
 import { BILLING_ROUTE, PLAN_TOP_UP_DISCOUNT_RANGE } from "@/shared/billing";
 
 type Perk = { title: string; text: string; action?: ReactNode };
@@ -32,16 +39,18 @@ export function PurchaseDone({ projectId }: { projectId: string | null }) {
   const bought = useLocation({
     select: ({ searchStr }) => new URLSearchParams(searchStr).get("bought"),
   });
-  // Bought from a card's Analyze with SAM: that card opens its analysis
-  // instead of this dialog (useAnalyzeWithSam).
+  // Bought from a card's Analyze with SAM: that card starts its analysis
+  // behind this dialog (useAnalyzeWithSam), and the dialog leads back to it.
   const forCard = useLocation({
     select: ({ searchStr }) =>
       new URLSearchParams(searchStr).has(SAM_CARD_PARAM),
   });
   const [shown, setShown] = useState<string | null>(null);
+  const [toCard, setToCard] = useState(false);
   useEffect(() => {
     if (bought !== "plan" && bought !== "sam") return;
-    if (!(bought === "sam" && forCard)) setShown(bought);
+    setShown(bought);
+    setToCard(bought === "sam" && forCard);
     // The balance and SAM's status changed with the purchase.
     void queryClient.invalidateQueries({
       queryKey: billingAccountQueryOptions().queryKey,
@@ -109,92 +118,234 @@ export function PurchaseDone({ projectId }: { projectId: string | null }) {
         : []),
     ] satisfies Perk[],
   };
-  const sam = {
-    title: "SAM is on",
-    line: `$${SAM_ADDON_OFFER.monthlyCreditsUsd} of SAM credits are ready, and you get $${SAM_ADDON_OFFER.monthlyCreditsUsd} more every month.`,
-    small: `You pay $${SAM_ADDON_OFFER.priceUsd} a month. Manage SAM in Billing.`,
-    main: "Try SAM",
-    perks: [
-      {
-        title: "Analyze any card",
-        text: "Look for Analyze with SAM on your dashboard, rankings, backlinks, Search Console and site audits.",
-      },
-      {
-        title: "Ask follow-up questions",
-        text: "Open SAM beside any page and keep the conversation going.",
-        action:
-          panel && projectId
-            ? samButton("Open SAM chat", panel.openChat)
-            : undefined,
-      },
-      {
-        title: "SAM asks before it spends",
-        text: "Before research that uses usage credits, SAM tells you the cost and waits for your OK.",
-      },
-      {
-        title: "Better answers with more context",
-        text: "SAM uses your business details and goals. Keep them up to date in Context.",
-        action: projectId
-          ? link(`/p/${projectId}/context`, "Open Context")
-          : undefined,
-      },
-    ] satisfies Perk[],
-  };
-  const done = shown === "sam" ? sam : plan;
+  const done = plan;
 
   return (
     <Dialog open={shown !== null} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="gap-5 p-6 sm:max-w-2xl sm:p-8">
-        <div className="flex items-start gap-3.5 pr-6">
-          <CircleCheck
-            aria-hidden
-            className="size-9 shrink-0 text-emerald-400"
-          />
-          <div>
-            <DialogTitle className="text-2xl font-medium tracking-tight">
-              {done.title}
-            </DialogTitle>
-            <DialogDescription className="mt-1 text-[15px]">
-              {done.line}
-            </DialogDescription>
+      {shown === "sam" ? (
+        <SamOn projectId={projectId} toCard={toCard} onClose={close} />
+      ) : (
+        <DialogContent className="gap-5 p-6 sm:max-w-2xl sm:p-8">
+          <div className="flex items-start gap-3.5 pr-6">
+            <CircleCheck
+              aria-hidden
+              className="size-9 shrink-0 text-emerald-400"
+            />
+            <div>
+              <DialogTitle className="text-2xl font-medium tracking-tight">
+                {done.title}
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-[15px]">
+                {done.line}
+              </DialogDescription>
+            </div>
           </div>
-        </div>
-        <div>
-          <p className="mb-2.5 text-xs font-medium tracking-wide text-muted-foreground">
-            WHAT YOU CAN DO NOW
-          </p>
-          <ul className="divide-y divide-border rounded-xl border border-border">
-            {done.perks.map((perk: Perk) => (
-              <li
-                key={perk.title}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5"
-              >
-                <span className="min-w-0 flex-[1_1_15rem]">
-                  <strong className="block font-medium">{perk.title}</strong>
-                  <span className="mt-0.5 block text-muted-foreground">
-                    {perk.text}
+          <div>
+            <p className="mb-2.5 text-xs font-medium tracking-wide text-muted-foreground">
+              WHAT YOU CAN DO NOW
+            </p>
+            <ul className="divide-y divide-border rounded-xl border border-border">
+              {done.perks.map((perk: Perk) => (
+                <li
+                  key={perk.title}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5"
+                >
+                  <span className="min-w-0 flex-[1_1_15rem]">
+                    <strong className="block font-medium">{perk.title}</strong>
+                    <span className="mt-0.5 block text-muted-foreground">
+                      {perk.text}
+                    </span>
                   </span>
-                </span>
-                {perk.action}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex-[1_1_16rem] text-xs text-muted-foreground">
-            {done.small}
-          </p>
-          <Button
-            size="lg"
-            onClick={() => {
-              close();
-              if (shown === "sam" && panel && projectId) panel.openChat();
-            }}
-          >
-            {done.main}
-          </Button>
-        </div>
-      </DialogContent>
+                  {perk.action}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex-[1_1_16rem] text-xs text-muted-foreground">
+              {done.small}
+            </p>
+            <Button size="lg" onClick={close}>
+              {done.main}
+            </Button>
+          </div>
+        </DialogContent>
+      )}
     </Dialog>
   );
+}
+
+/**
+ * After buying SAM: the records behind its answers, what it does, and what
+ * the add-on holds. `toCard` when bought from a card's Analyze with SAM,
+ * whose analysis is already running behind this dialog.
+ */
+function SamOn({
+  projectId,
+  toCard,
+  onClose,
+}: {
+  projectId: string | null;
+  toCard: boolean;
+  onClose: () => void;
+}) {
+  const panel = useSamPanel();
+  const { business } = useSamPersonalization(projectId);
+  const canChat = Boolean(panel && projectId);
+  const openChat = () => {
+    onClose();
+    panel?.openChat();
+  };
+  const button = "h-11 rounded-[10px] px-[18px] text-[15px]";
+  const outline = `${button} font-normal`;
+  const facts: { term: string; detail: ReactNode }[] = [
+    {
+      term: "SAM credits",
+      detail: `$${SAM_ADDON_OFFER.monthlyCreditsUsd.toFixed(2)} ready now`,
+    },
+    {
+      term: "Every month",
+      detail: `$${SAM_ADDON_OFFER.monthlyCreditsUsd} more, for $${SAM_ADDON_OFFER.priceUsd}`,
+    },
+    { term: "Usage credits", detail: "SAM asks first" },
+    {
+      term: "Manage",
+      detail: (
+        <Link
+          to={BILLING_ROUTE}
+          onClick={onClose}
+          className="text-foreground/80 underline hover:text-foreground"
+        >
+          Billing
+        </Link>
+      ),
+    },
+  ];
+
+  return (
+    <DialogContent
+      showCloseButton={false}
+      className="block gap-0 rounded-2xl bg-card p-0 text-[15px] leading-[1.4] text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.5)] sm:max-w-[1036px]"
+    >
+      <DialogClose
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute top-3 right-3 text-muted-foreground"
+          />
+        }
+      >
+        <XIcon className="size-[18px]" />
+        <span className="sr-only">Close</span>
+      </DialogClose>
+      <div className="grid md:grid-cols-[1fr_340px]">
+        <div className="px-6 pt-9 pb-[30px] sm:pr-9 sm:pl-10">
+          <DialogTitle className="pr-12 text-[26px] leading-[1.25] font-medium tracking-[-0.02em]">
+            SAM is on
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-base text-foreground/80">
+            {toCard
+              ? "It's already working on the card you were on."
+              : `Ask it anything about ${business ?? "your site"}, or click Analyze with SAM on any card.`}
+          </DialogDescription>
+          <div className="mt-[22px] border-t border-border pt-5">
+            <p className="text-xl font-semibold tracking-[-0.01em]">
+              <span className="text-primary">{SAM_RECORDS_HEADLINE}</span>{" "}
+              behind every answer
+            </p>
+            <div className="mt-3.5">
+              <div
+                aria-hidden
+                className="flex h-3.5 gap-0.5 overflow-hidden rounded-[7px]"
+              >
+                {SAM_RECORDS.map(({ label, count, share }, index) => (
+                  <span
+                    key={label}
+                    title={`${label} ${count}`}
+                    className="block h-full"
+                    style={{ width: `${share}%`, background: shade(index) }}
+                  />
+                ))}
+              </div>
+              <p className="mt-3 text-sm leading-[2]">
+                {SAM_RECORDS.map(({ label, count }, index) => (
+                  <span
+                    key={label}
+                    className="mr-4 inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <span
+                      aria-hidden
+                      className="size-2.5 rounded-[2px]"
+                      style={{ background: shade(index) }}
+                    />
+                    <span className="text-foreground/80">{label}</span> {count}
+                  </span>
+                ))}
+              </p>
+            </div>
+          </div>
+          <div className="mt-[18px]">
+            <SamFeatureGrid compact />
+          </div>
+        </div>
+        <div className="flex flex-col border-border px-6 pt-9 pb-[30px] max-md:border-t md:border-l md:pr-10 md:pl-8">
+          <dl className="border-b border-border md:mt-[30px]">
+            {facts.map(({ term, detail }) => (
+              <div
+                key={term}
+                className="grid grid-cols-[120px_1fr] gap-3 border-t border-border py-2.5"
+              >
+                <dt className="text-sm text-muted-foreground">{term}</dt>
+                <dd>{detail}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-auto flex flex-col gap-2.5 pt-[22px]">
+            {toCard ? (
+              <Button className={button} onClick={onClose}>
+                Back to my card
+              </Button>
+            ) : null}
+            {canChat ? (
+              <Button
+                variant={toCard ? "outline" : "default"}
+                className={toCard ? outline : button}
+                onClick={openChat}
+              >
+                Open SAM chat
+              </Button>
+            ) : null}
+            {projectId ? (
+              <Button
+                variant="outline"
+                className={outline}
+                nativeButton={false}
+                render={
+                  <Link
+                    to="/p/$projectId/context"
+                    params={{ projectId }}
+                    onClick={onClose}
+                  />
+                }
+              >
+                Open Context
+              </Button>
+            ) : null}
+            {!toCard && !canChat ? (
+              <Button className={button} onClick={onClose}>
+                Got it
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </DialogContent>
+  );
+}
+
+// The records bar's shades: the brand colour, darker for each smaller set.
+function shade(index: number) {
+  const darken = [0, 15, 30, 45, 60, 70][index] ?? 70;
+  return `color-mix(in srgb, var(--primary), black ${darken}%)`;
 }

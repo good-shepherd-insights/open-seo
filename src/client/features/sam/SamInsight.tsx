@@ -52,7 +52,8 @@ export function useAnalyzeWithSam(card: string) {
     if (params.get(SAM_CARD_PARAM) !== card) return;
     returnTaken = true;
     const url = new URL(router.history.location.href, window.location.origin);
-    for (const key of [SAM_CARD_PARAM, SAM_START_PARAM, "bought"]) {
+    // `bought` stays for PurchaseDone, which says SAM is on and clears it.
+    for (const key of [SAM_CARD_PARAM, SAM_START_PARAM]) {
       url.searchParams.delete(key);
     }
     router.history.replace(url.pathname + url.search + url.hash);

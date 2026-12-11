@@ -1,9 +1,6 @@
-import { getOrganizationBillingAccount } from "@/server/billing/billing-account";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
 import { dataforseoPricing } from "@/server/lib/dataforseo/pricing";
-import { AppError } from "@/server/lib/errors";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { creditsForProviderUsd } from "@/shared/billing";
 import { collectSpamDomains } from "@/shared/disavow";
 import {
@@ -16,18 +13,6 @@ import {
 const DISAVOW_PAGE_SIZE = 1000;
 // 20,000 flagged domains; past that the result says it was capped.
 const DISAVOW_MAX_PAGES = 20;
-
-/** The disavow builder is part of the SAM add-on. Self-hosted has no billing. */
-export async function assertSamAddon(customer: BillingCustomerContext) {
-  if (!(await isHostedServerAuthMode())) return;
-  const account = await getOrganizationBillingAccount(customer);
-  if (!account.hasSamAddon) {
-    throw new AppError(
-      "PAYMENT_REQUIRED",
-      "Building a disavow file needs the SAM add-on.",
-    );
-  }
-}
 
 /**
  * Credits for one 1,000-row page, from the same pricing and markup the charge
@@ -69,7 +54,12 @@ export async function collectSpamReferringDomains(
   input: BacklinksLookupInput,
   billingCustomer: BillingCustomerContext,
 ) {
-  const rows: Array<{ domain: string | null; spamScore: number | null }> = [];
+  const rows: Array<{
+    domain: string | null;
+    backlinks: number | null;
+    spamScore: number | null;
+    firstSeen: string | null;
+  }> = [];
   let page = 0;
   let hasMore = true;
   let totalCount: number | null = null;
@@ -88,12 +78,22 @@ export async function collectSpamReferringDomains(
       billingCustomer,
       { hideSpam: false },
     );
-    rows.push(...result.rows);
+    for (const row of result.rows) {
+      rows.push({
+        domain: row.domain,
+        backlinks: row.backlinks,
+        spamScore: row.spamScore,
+        firstSeen: row.firstSeen,
+      });
+    }
     hasMore = result.hasMore && result.rows.length > 0;
     totalCount = result.totalCount;
   }
+  // One row per flagged domain, highest spam score first, as fetched.
+  const spamRows = collectSpamDomains(rows);
   return {
-    domains: collectSpamDomains(rows),
+    domains: spamRows.map((row) => row.domain).sort(),
+    rows: spamRows,
     totalCount,
     pagesFetched: page,
     /** True when the page cap stopped the fetch with domains left. */

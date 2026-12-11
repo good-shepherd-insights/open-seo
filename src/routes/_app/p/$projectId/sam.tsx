@@ -25,7 +25,7 @@ function SamRoute() {
   if (!hasSam) {
     return (
       <div className="mx-auto w-full max-w-5xl px-5 py-8">
-        <SamPitch />
+        <SamPitch projectId={projectId} />
       </div>
     );
   }

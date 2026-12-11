@@ -8,27 +8,32 @@ export const DISAVOW_CHECK_NOTE =
   "Check that these links are really bad before disavowing them. Google says most sites don't need to disavow anything, and disavowing good links can hurt rankings. A spam score is a heuristic, not a verdict.";
 
 /**
- * The referring domains whose spam score is at or above the backlinks spam
- * threshold, lowercased, deduplicated and sorted. Unknown scores are left out.
+ * The rows whose spam score is at or above the backlinks spam threshold, one
+ * per domain (the first seen), with the domain lowercased. Unknown scores are
+ * left out. Order is kept.
  */
-export function collectSpamDomains(
-  rows: ReadonlyArray<{
+export function collectSpamDomains<
+  Row extends {
     domain: string | null | undefined;
     spamScore: number | null | undefined;
-  }>,
-): string[] {
-  const domains = new Set<string>();
+  },
+>(rows: readonly Row[]): Array<Row & { domain: string; spamScore: number }> {
+  const byDomain = new Map<
+    string,
+    Row & { domain: string; spamScore: number }
+  >();
   for (const row of rows) {
     const domain = row.domain?.trim().toLowerCase().replace(/\.$/, "");
     if (
       domain &&
+      !byDomain.has(domain) &&
       row.spamScore != null &&
       row.spamScore >= DEFAULT_BACKLINKS_SPAM_THRESHOLD
     ) {
-      domains.add(domain);
+      byDomain.set(domain, { ...row, domain, spamScore: row.spamScore });
     }
   }
-  return [...domains].sort();
+  return [...byDomain.values()];
 }
 
 /**

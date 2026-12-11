@@ -76,9 +76,13 @@ export function SamPanelProvider({
         <DialogContent
           aria-labelledby="sam-pitch-title"
           showCloseButton={false}
-          className="border-0 bg-transparent p-0 sm:max-w-3xl"
+          className="border-0 bg-transparent p-0 shadow-none sm:max-w-[1036px]"
         >
-          <SamPitch card={pitch?.card} onClose={() => setPitch(null)} />
+          <SamPitch
+            projectId={projectId}
+            card={pitch?.card}
+            onClose={() => setPitch(null)}
+          />
         </DialogContent>
       </Dialog>
     </SamPanelContext.Provider>

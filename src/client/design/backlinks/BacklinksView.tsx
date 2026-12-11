@@ -20,10 +20,10 @@ type BacklinksViewProps = {
   placeholder?: ReactNode;
   overview?: BacklinksOverviewData;
   stats: SummaryStat[];
-  /** Extra buttons in the overview header (the SAM disavow file builder). */
-  overviewActions?: ReactNode;
   /** The tabs, toolbar and table. */
   links?: ReactNode;
+  /** The disavow file card, under the links. */
+  disavow?: ReactNode;
 };
 
 /** Layout only: everything arrives as props, nothing is fetched here. */
@@ -34,8 +34,8 @@ export function BacklinksView({
   placeholder,
   overview,
   stats,
-  overviewActions,
   links,
+  disavow,
 }: BacklinksViewProps) {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 pt-8 pb-18">
@@ -50,10 +50,11 @@ export function BacklinksView({
       {overview && !placeholder ? (
         <>
           <BacklinksScopeAlert scope={overview.scope} />
-          <Overview data={overview} stats={stats} actions={overviewActions} />
+          <Overview data={overview} stats={stats} />
           <Card role="region" aria-label="Links" className="gap-0 px-4 py-2">
             {links}
           </Card>
+          {disavow}
         </>
       ) : null}
     </div>
@@ -63,11 +64,9 @@ export function BacklinksView({
 function Overview({
   data,
   stats,
-  actions,
 }: {
   data: BacklinksOverviewData;
   stats: SummaryStat[];
-  actions?: ReactNode;
 }) {
   // The trend source only covers whole hostnames.
   const hasTrends = data.scope === "domain" || data.scope === "subdomains";
@@ -87,7 +86,6 @@ function Overview({
           <p className="text-sm text-muted-foreground">
             Updated {formatRelativeTimestamp(data.fetchedAt)}
           </p>
-          {actions}
           {analyze.button}
         </div>
       </div>

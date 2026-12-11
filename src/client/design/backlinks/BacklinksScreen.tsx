@@ -7,7 +7,7 @@ import { RecentSearches } from "@/client/components/RecentSearches";
 import { BacklinksResultsCard } from "@/client/features/backlinks/BacklinksPageSections";
 import { BacklinksLoadingState } from "@/client/features/backlinks/BacklinksPageStates";
 import { BacklinksSearchCard } from "@/client/features/backlinks/BacklinksSearchCard";
-import { DisavowButton } from "@/client/features/backlinks/DisavowDialog";
+import { DisavowCard } from "@/client/features/backlinks/DisavowCard";
 import type { BacklinksPageProps } from "@/client/features/backlinks/backlinksPageTypes";
 import { SuggestedSites } from "@/client/features/projects/SuggestedSites";
 import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
@@ -72,9 +72,12 @@ export function BacklinksScreen(props: BacklinksPageProps) {
       placeholder={renderPlaceholder(projectId, searched, screen)}
       overview={screen.overview}
       stats={screen.stats}
-      overviewActions={
-        screen.overview ? (
-          <DisavowButton
+      links={renderLinks(props, screen)}
+      disavow={
+        // Referring domains have no breakdown for a subfolder.
+        screen.overview && searchState.scope !== "subfolder" ? (
+          <DisavowCard
+            key={`${searchState.target}:${searchState.scope}`}
             projectId={projectId}
             target={searchState.target}
             scope={searchState.scope}
@@ -83,7 +86,6 @@ export function BacklinksScreen(props: BacklinksPageProps) {
           />
         ) : undefined
       }
-      links={renderLinks(props, screen)}
     />
   );
 }
