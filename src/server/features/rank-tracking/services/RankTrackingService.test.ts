@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   tryCreateRun: vi.fn(),
   startWorkflow: vi.fn(),
   isHosted: vi.fn(),
-  customerHasPaidPlan: vi.fn(),
+  customerHasFeatureAccess: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({
@@ -25,7 +25,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.isHosted,
 }));
 vi.mock("@/server/billing/subscription", () => ({
-  customerHasPaidPlan: mocks.customerHasPaidPlan,
+  customerHasFeatureAccess: mocks.customerHasFeatureAccess,
 }));
 vi.mock("@/server/lib/dataforseo", () => ({ createDataforseoClient: vi.fn() }));
 vi.mock(
@@ -360,7 +360,7 @@ describe("RankTrackingService.triggerAutoCheck", () => {
 
   it("refuses a free plan before promising a scheduled check", async () => {
     mocks.isHosted.mockResolvedValue(true);
-    mocks.customerHasPaidPlan.mockResolvedValue(false);
+    mocks.customerHasFeatureAccess.mockResolvedValue(false);
     mocks.getConfigById.mockResolvedValue({
       ...archivedConfig,
       nextCheckAt: minutesFromNow(59),
