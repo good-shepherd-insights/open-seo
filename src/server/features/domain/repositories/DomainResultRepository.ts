@@ -1,0 +1,48 @@
+import { and, desc, eq, gte } from "drizzle-orm";
+import { db } from "@/db";
+import { domainResults } from "@/db/schema";
+
+type DomainResultKind = (typeof domainResults.$inferSelect)["kind"];
+
+/** Keeps a fetched result; earlier fetches of the same request stay as history. */
+async function save(input: {
+  projectId: string;
+  kind: DomainResultKind;
+  domain: string;
+  requestKey: string;
+  result: { fetchedAt: string };
+}) {
+  await db.insert(domainResults).values({
+    id: crypto.randomUUID(),
+    projectId: input.projectId,
+    kind: input.kind,
+    domain: input.domain,
+    requestKey: input.requestKey,
+    payload: JSON.stringify(input.result),
+    fetchedAt: input.result.fetchedAt,
+  });
+}
+
+/** The newest stored result of this request fetched at or after freshAfter. */
+async function getLatest(
+  projectId: string,
+  requestKey: string,
+  freshAfter: string,
+): Promise<unknown> {
+  const [row] = await db
+    .select({ payload: domainResults.payload })
+    .from(domainResults)
+    .where(
+      and(
+        eq(domainResults.projectId, projectId),
+        eq(domainResults.requestKey, requestKey),
+        // Stored times are toISOString(); compare in the same form.
+        gte(domainResults.fetchedAt, new Date(freshAfter).toISOString()),
+      ),
+    )
+    .orderBy(desc(domainResults.fetchedAt))
+    .limit(1);
+  return row ? JSON.parse(row.payload) : null;
+}
+
+export const DomainResultRepository = { save, getLatest };

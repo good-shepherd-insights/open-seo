@@ -6,6 +6,10 @@ import {
   setCached,
 } from "@/server/lib/r2-cache";
 import { z } from "zod";
+import {
+  readSavedDomainResult,
+  saveDomainResult,
+} from "@/server/features/domain/services/savedDomainResults";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
@@ -69,6 +73,19 @@ async function getOverview(
 
   // The app passes freshAfter: its saved result is served until the user
   // refreshes it, so reopening it never buys it again. Agents keep the TTL.
+  const savedAs = {
+    projectId: input.projectId,
+    kind: "overview" as const,
+    domain,
+    requestKey: cacheKey,
+  };
+  const saved = domainOverviewResultSchema.safeParse(
+    await readSavedDomainResult(input.projectId, cacheKey, input.freshAfter),
+  );
+  if (saved.success && saved.data.hasData) {
+    return { ...saved.data, scope: target.scope, displayTarget: target.display };
+  }
+
   const cachedRaw = await getCached(cacheKey, {
     allowStale: input.freshAfter !== undefined,
   });
@@ -78,6 +95,9 @@ async function getOverview(
     cached.data.hasData &&
     isFresh(cached.data.fetchedAt, input.freshAfter)
   ) {
+    // Fetched before results were saved: save it now so it outlives the cache.
+    if (input.freshAfter !== undefined)
+      await saveDomainResult(savedAs, cached.data);
     return {
       ...cached.data,
       scope: target.scope,
@@ -115,6 +135,7 @@ async function getOverview(
   };
 
   if (stored.hasData) {
+    await saveDomainResult(savedAs, stored);
     // waitUntil, not void: workerd cancels unregistered pending I/O once the
     // response is sent, so a fire-and-forget put never persists the cache.
     waitUntil(

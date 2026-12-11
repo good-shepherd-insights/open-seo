@@ -575,6 +575,13 @@
       "when": 1797019187681,
       "tag": "0081_dashboard_setup_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "6",
+      "when": 1797025052446,
+      "tag": "0082_domain_results",
+      "breakpoints": true
     }
   ]
 }

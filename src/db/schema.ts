@@ -121,6 +121,7 @@ export const {
   backlinkSnapshots,
   toolRuns,
   toolRunRows,
+  domainResults,
   dataRefreshClaims,
   crawlerCredentials,
   projectContextSections,

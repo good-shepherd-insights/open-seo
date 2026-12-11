@@ -637,6 +637,33 @@ export const toolRunRows = pgTable(
   (table) => [primaryKey({ columns: [table.runId, table.position] })],
 );
 
+// Every Domain overview result the app fetched: the overview, and each page
+// of the keyword and pages lists. Reopening a lookup serves the newest one,
+// so it is never bought again until the user refreshes it; older fetches stay
+// as history. request_key hashes the request (domain, market, page, sort,
+// filters). payload is the result exactly as the provider page was served.
+export const domainResults = pgTable(
+  "domain_results",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["overview", "keywords", "pages"] }).notNull(),
+    domain: text("domain").notNull(),
+    requestKey: text("request_key").notNull(),
+    payload: text("payload").notNull(),
+    fetchedAt: timestampColumn("fetched_at").notNull(),
+  },
+  (table) => [
+    index("domain_results_request_idx").on(
+      table.projectId,
+      table.requestKey,
+      table.fetchedAt,
+    ),
+  ],
+);
+
 // Personal card positions for the Overview view of one project.
 export const dashboardCardPositions = pgTable(
   "dashboard_card_positions",

@@ -8,6 +8,10 @@ import {
   isFresh,
   setCached,
 } from "@/server/lib/r2-cache";
+import {
+  readSavedDomainResult,
+  saveDomainResult,
+} from "@/server/features/domain/services/savedDomainResults";
 import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
 import { buildRankedKeywordsScopeFilter } from "@/server/lib/dataforseo/researchScopeFilters";
 import type { ResearchScope } from "@/shared/researchScope";
@@ -86,11 +90,25 @@ export async function getKeywordsPage(
   });
 
   // With freshAfter (the app), a saved page is served until Refresh.
+  const savedAs = {
+    projectId: input.projectId,
+    kind: "keywords" as const,
+    domain: target.hostname,
+    requestKey: cacheKey,
+  };
+  const saved = domainKeywordsPageResultSchema.safeParse(
+    await readSavedDomainResult(input.projectId, cacheKey, input.freshAfter),
+  );
+  if (saved.success) return saved.data;
+
   const cachedRaw = await getCached(cacheKey, {
     allowStale: input.freshAfter !== undefined,
   });
   const cached = domainKeywordsPageResultSchema.safeParse(cachedRaw);
   if (cached.success && isFresh(cached.data.fetchedAt, input.freshAfter)) {
+    // Fetched before results were saved: save it now so it outlives the cache.
+    if (input.freshAfter !== undefined)
+      await saveDomainResult(savedAs, cached.data);
     return cached.data;
   }
 
@@ -131,6 +149,7 @@ export async function getKeywordsPage(
     fetchedAt: new Date().toISOString(),
   };
 
+  await saveDomainResult(savedAs, result);
   // waitUntil, not void: workerd cancels unregistered pending I/O once the
   // response is sent, so a fire-and-forget put never persists the cache.
   waitUntil(

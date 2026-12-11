@@ -421,6 +421,13 @@
       "when": 1797019191682,
       "tag": "0059_dashboard_setup_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797025055549,
+      "tag": "0060_domain_results",
+      "breakpoints": true
     }
   ]
 }
