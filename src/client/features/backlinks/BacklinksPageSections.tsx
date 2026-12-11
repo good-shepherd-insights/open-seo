@@ -275,6 +275,7 @@ export function BacklinksResultsCard({
           sorting={sorting}
           onSortingChange={onSortingChange}
           expansion={view === "all" ? null : domainExpansion}
+          target={exportTarget}
           {...frame}
         />
       ) : null}
@@ -284,6 +285,7 @@ export function BacklinksResultsCard({
           domainRatings={domainRatings}
           sorting={sorting}
           onSortingChange={onSortingChange}
+          target={exportTarget}
           {...frame}
         />
       ) : null}

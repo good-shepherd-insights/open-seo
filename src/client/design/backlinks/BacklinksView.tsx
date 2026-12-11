@@ -20,10 +20,8 @@ type BacklinksViewProps = {
   placeholder?: ReactNode;
   overview?: BacklinksOverviewData;
   stats: SummaryStat[];
-  /** The tabs, toolbar and table. */
+  /** The tabs, toolbar, table and the disavow file for ticked rows. */
   links?: ReactNode;
-  /** The disavow file card, under the links. */
-  disavow?: ReactNode;
 };
 
 /** Layout only: everything arrives as props, nothing is fetched here. */
@@ -35,7 +33,6 @@ export function BacklinksView({
   overview,
   stats,
   links,
-  disavow,
 }: BacklinksViewProps) {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 pt-8 pb-18">
@@ -54,7 +51,6 @@ export function BacklinksView({
           <Card role="region" aria-label="Links" className="gap-0 px-4 py-2">
             {links}
           </Card>
-          {disavow}
         </>
       ) : null}
     </div>

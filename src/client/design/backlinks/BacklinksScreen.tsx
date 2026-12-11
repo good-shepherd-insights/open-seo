@@ -7,7 +7,6 @@ import { RecentSearches } from "@/client/components/RecentSearches";
 import { BacklinksResultsCard } from "@/client/features/backlinks/BacklinksPageSections";
 import { BacklinksLoadingState } from "@/client/features/backlinks/BacklinksPageStates";
 import { BacklinksSearchCard } from "@/client/features/backlinks/BacklinksSearchCard";
-import { DisavowCard } from "@/client/features/backlinks/DisavowCard";
 import type { BacklinksPageProps } from "@/client/features/backlinks/backlinksPageTypes";
 import { SuggestedSites } from "@/client/features/projects/SuggestedSites";
 import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
@@ -73,15 +72,6 @@ export function BacklinksScreen(props: BacklinksPageProps) {
       overview={screen.overview}
       stats={screen.stats}
       links={renderLinks(props, screen)}
-      disavow={
-        screen.overview ? (
-          <DisavowCard
-            key={`${searchState.target}:${searchState.scope}`}
-            displayTarget={screen.overview.displayTarget || searchState.target}
-            tabRows={screen.tabRows}
-          />
-        ) : undefined
-      }
     />
   );
 }
