@@ -30,7 +30,7 @@ vi.mock("@/server/lib/runtime-env", async (importOriginal) => ({
   isHostedServerAuthMode: mocks.hosted,
 }));
 vi.mock("@/server/billing/subscription", () => ({
-  customerHasPaidPlan: mocks.paid,
+  customerHasFeatureAccess: mocks.paid,
 }));
 vi.mock("@/server/lib/dataforseo", () => ({
   createDataforseoClient: mocks.client,

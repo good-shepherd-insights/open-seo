@@ -12,7 +12,6 @@ import { RankTrackingRepository } from "@/server/features/rank-tracking/reposito
 import { assertSerpLocationNameAccepted } from "@/server/lib/dataforseo/serp-location-validate";
 import { AppError } from "@/server/lib/errors";
 import {
-  nameRequired,
   rankTrackerDuplicate,
   paymentRequired,
   rankConfigNotFound,
@@ -32,6 +31,7 @@ import {
   estimateRankCheckCredits,
   isRankCheckDelayed,
   MAX_CONFIGS_PER_PROJECT,
+  rankCheckCostApprovalError,
 } from "@/shared/rank-tracking";
 import { resolveNextCheckAt } from "./configSchedule";
 import {
@@ -105,7 +105,10 @@ async function createConfig(input: {
     input.projectId,
   );
   if (allConfigs.length >= MAX_CONFIGS_PER_PROJECT) {
-    throw new AppError(nameRequired.code, nameRequired.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Maximum ${MAX_CONFIGS_PER_PROJECT} tracked domains per project`,
+    );
   }
 
   if (existing) {
@@ -242,7 +245,10 @@ async function triggerCheck(input: {
       config.serpDepth,
     );
     if (costCredits > input.maxCostCredits) {
-      throw new AppError(nameRequired.code, nameRequired.message);
+      throw new AppError(
+        "VALIDATION_ERROR",
+        rankCheckCostApprovalError(costCredits, input.maxCostCredits),
+      );
     }
   }
 

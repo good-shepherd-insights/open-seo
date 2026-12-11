@@ -273,7 +273,10 @@ export async function fetchLlmResponse(
   // check runs against the live (cached, free) model catalog so newly released
   // models work without a code change.
   if (!(await isKnownLlmModelName(input.modelSlug, input.modelName))) {
-    throw new AppError(domainInvalid.code, domainInvalid.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Unsupported DataForSEO model_name "${input.modelName}" for ${input.modelSlug}`,
+    );
   }
 
   // `web_search: true` is permission, not an instruction — models regularly
@@ -288,7 +291,10 @@ export async function fetchLlmResponse(
     input.webSearchCountryCode &&
     !supportsWebSearchCountry(input.modelSlug, input.webSearchCountryCode)
   ) {
-    throw new AppError(domainInvalid.code, domainInvalid.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Unsupported web-search country ${input.webSearchCountryCode} for ${input.modelSlug}`,
+    );
   }
   // The country only geolocates the search: every model rejects it with 40501
   // "you must enable 'web_search'" when search is off (verified 2026-09-30).
