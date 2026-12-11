@@ -6,6 +6,7 @@ import { Button } from "@/client/components/ui/button";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { formatLocationLabel } from "@/shared/keyword-locations";
+import { useKeywordArea } from "@/client/features/keywords/hooks/useKeywordArea";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
 import type {
   KeywordResearchControllerInput,
@@ -53,6 +54,8 @@ export function KeywordResearchPage(input: Props) {
       projectId,
       locationCode: input.locationCode,
     });
+
+  const area = useKeywordArea(projectId).data;
 
   const navigateToKeywordInput = useCallback(
     (tabInput: KeywordSearchTabInput | null) => {
@@ -182,15 +185,25 @@ export function KeywordResearchPage(input: Props) {
         : {
             ...input,
             locationCode,
-            displayedLocationCode,
+            // A new search starts in the project's last area (or the
+            // business's state). Only without a search in the address, so it
+            // never changes what a paid query asks for.
+            ...(urlInput || !area
+              ? { displayedLocationCode }
+              : {
+                  displayedLocationCode: area.locationCode,
+                  locationName: area.locationName ?? undefined,
+                }),
             setPreferredLocationCode,
           },
     [
       activeTab,
+      area,
       input,
       displayedLocationCode,
       locationCode,
       setPreferredLocationCode,
+      urlInput,
     ],
   );
   const controller = useKeywordResearchController({

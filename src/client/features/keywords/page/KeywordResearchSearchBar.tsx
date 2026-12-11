@@ -126,6 +126,7 @@ export function KeywordResearchSearchBar({ controller, children }: Props) {
                 <controlsForm.Field name="locationName">
                   {(field) => (
                     <KeywordAreaField
+                      projectId={controller.projectId}
                       locationCode={locationCode}
                       value={field.state.value}
                       onChange={(name) => field.handleChange(name)}

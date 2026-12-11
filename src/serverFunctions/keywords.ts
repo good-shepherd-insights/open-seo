@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { KeywordAreaService } from "@/server/features/keywords/services/KeywordAreaService";
 import { createServerFn } from "@tanstack/react-start";
 import {
   deleteSavedKeywordTagSchema,
@@ -48,6 +50,15 @@ export const researchKeywords = createServerFn({ method: "POST" })
     ]);
     return result;
   });
+
+// Where a new search starts: the project's last search area, else its market
+// and the business's state. Reads stored data only.
+export const getKeywordArea = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(z.object({ projectId: z.string().min(1) }))
+  .handler(({ context }) =>
+    KeywordAreaService.getDefaultArea(context.projectId, context.project),
+  );
 
 export const saveKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

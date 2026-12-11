@@ -27,6 +27,7 @@ import { MetricRow } from "@/client/features/dashboard/DashboardMetrics";
 import { LocationChipSelect } from "@/client/components/LocationSelect";
 import { KeywordAreaField } from "@/client/features/keywords/page/KeywordAreaField";
 import { usePreferredKeywordLocation } from "@/client/features/keywords/hooks/usePreferredKeywordLocation";
+import { useKeywordArea } from "@/client/features/keywords/hooks/useKeywordArea";
 import {
   cardTableClass,
   formatDay,
@@ -69,9 +70,12 @@ export function KeywordResearchCard({
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const { preferredLocationCode } = usePreferredKeywordLocation(projectId);
-  // Starts where the last run searched; the pickers change it for the next search.
-  const [loc, setLoc] = useState(run?.locationCode ?? preferredLocationCode);
-  const [locName, setLocName] = useState(run?.locationName ?? undefined);
+  const area = useKeywordArea(projectId).data;
+  // Starts in the project's last search area (or the business's state); the
+  // pickers change it for the next search.
+  const [picked, setPicked] = useState<{ loc: number; locName?: string }>();
+  const loc = picked?.loc ?? area?.locationCode ?? preferredLocationCode;
+  const locName = picked ? picked.locName : (area?.locationName ?? undefined);
   const location = run
     ? {
         loc: run.locationCode ?? undefined,
@@ -134,16 +138,14 @@ export function KeywordResearchCard({
         <div className="flex flex-wrap gap-2.5">
           <LocationChipSelect
             value={loc}
-            onChange={(code) => {
-              setLoc(code);
-              // An area belongs to one country.
-              setLocName(undefined);
-            }}
+            // An area belongs to one country.
+            onChange={(code) => setPicked({ loc: code })}
           />
           <KeywordAreaField
+            projectId={projectId}
             locationCode={loc}
             value={locName}
-            onChange={setLocName}
+            onChange={(name) => setPicked({ loc, locName: name })}
           />
         </div>
       </form>

@@ -5,6 +5,10 @@ import {
 } from "@/client/features/keywords/components";
 import { ExportMenu } from "@/client/components/ExportMenu";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { Button } from "@/client/components/ui/button";
+import { useKeywordSearchParams } from "@/client/features/keywords/state/keywordControllerInternals";
+import { LOCATIONS } from "@/shared/keyword-locations";
+import { areaLabel } from "./KeywordAreaField";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
 import {
   DataTableFilterPanel,
@@ -84,8 +88,52 @@ function KeywordPanel({ controller }: Props) {
           </AlertDescription>
         </Alert>
       ) : null}
+      <ScopeLine controller={controller} />
       <TableCard controller={controller} />
     </div>
+  );
+}
+
+/** Where the volume comes from, and a way out when the area has too little. */
+function ScopeLine({ controller }: Props) {
+  const setSearchParams = useKeywordSearchParams();
+  const { locationName, rows } = controller;
+  const country = LOCATIONS[controller.lastSearchLocationCode] ?? "the country";
+  if (!locationName)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Search volume in {country}.
+      </p>
+    );
+  const area = areaLabel(locationName);
+  const parts = locationName.split(",");
+  // A city or county widens to its state; a state to the whole country.
+  const wider = parts.length > 2 ? parts.slice(-2).join(",") : undefined;
+  const blank = rows.filter((row) => row.searchVolume === null).length;
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        Search volume in {area}. Difficulty and intent are national.
+      </p>
+      {rows.length > 0 && blank * 2 >= rows.length ? (
+        <Alert variant="info" role="status">
+          <AlertDescription className="flex flex-wrap items-center gap-x-4 gap-y-2 text-foreground">
+            <span className="flex-1">
+              Google has no search volume for most of these keywords in {area}.
+              A blank means Google reports no number, not zero. A wider area
+              usually has the data.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSearchParams({ locName: wider })}
+            >
+              Use {wider ? areaLabel(wider) : `all of ${country}`} instead
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+    </>
   );
 }
 

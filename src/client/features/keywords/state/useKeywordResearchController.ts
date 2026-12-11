@@ -284,6 +284,7 @@ export function useKeywordResearchController(
     lastSearchKeyword,
     lastSearchLocationCode,
     locationName: input.locationName,
+    projectId: input.projectId,
     mobileTab: uiState.mobileTab,
     overviewKeyword,
     removeHistoryItem,
