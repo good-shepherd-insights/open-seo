@@ -49,11 +49,6 @@ export const urlInvalid: ErrorDef = {
     "That link doesn't look right. Try a full URL like https://example.com/page.",
 };
 
-export const nameRequired: ErrorDef = {
-  code: "VALIDATION_ERROR",
-  message: "Give this a name so you can find it later.",
-};
-
 export const rankTrackerDuplicate = (hasLocationName: boolean): ErrorDef => ({
   code: "VALIDATION_ERROR",
   message: hasLocationName
