@@ -3,6 +3,12 @@ import { KeywordSuggestionReason } from "@/shared/keyword-suggestions";
 import { getSuggestedKeywordsTool } from "./get-suggested-keywords";
 import { makeToolContext, textContent } from "./tool-test-support";
 
+// Outside Postgres, withTenant just runs the handler; the real module
+// imports cloudflare:workers, which Vitest cannot load.
+vi.mock("@/db", () => ({
+  withTenant: (_tenant: unknown, fn: () => unknown) => fn(),
+}));
+
 const { getProjectForOrganization, getSuggestions } = vi.hoisted(() => ({
   getProjectForOrganization: vi.fn(),
   getSuggestions: vi.fn(),

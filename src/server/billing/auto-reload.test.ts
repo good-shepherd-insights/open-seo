@@ -235,12 +235,7 @@ describe("setOrganizationAutoReload", () => {
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it("needs a paid plan and a card to turn on, but not to turn off", async () => {
-    getMock.mockResolvedValueOnce(customer({ flags: {} }));
-    await expect(
-      setOrganizationAutoReload(owner, { enabled: true, ...settings }),
-    ).rejects.toMatchObject({ code: "PAYMENT_REQUIRED" });
-
+  it("needs a card, on any plan, to turn on, but not to turn off", async () => {
     getMock.mockResolvedValueOnce(customer({ paymentMethod: null }));
     await expect(
       setOrganizationAutoReload(owner, { enabled: true, ...settings }),

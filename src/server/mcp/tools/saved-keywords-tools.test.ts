@@ -3,6 +3,12 @@ import { listSavedKeywordsTool } from "./list-saved-keywords";
 import { saveKeywordsTool } from "./save-keywords";
 import { makeToolContext, textContent } from "./tool-test-support";
 
+// Outside Postgres, withTenant just runs the handler; the real module
+// imports cloudflare:workers, which Vitest cannot load.
+vi.mock("@/db", () => ({
+  withTenant: (_tenant: unknown, fn: () => unknown) => fn(),
+}));
+
 const mocks = vi.hoisted(() => ({
   getProjectForOrganization: vi.fn(),
   getSavedKeywords: vi.fn(),

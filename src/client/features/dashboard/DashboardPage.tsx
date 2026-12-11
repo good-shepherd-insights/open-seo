@@ -151,7 +151,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
       : []),
   ];
   const agentConnected = isAgentConnected(activation);
-  // An agent is connected, but no one in the organization has used OpenSEO
+  // An agent is connected, but no one in the organization has used the app
   // from one yet.
   const agentNeverUsed =
     activation.mcp.authorizedAt !== null &&

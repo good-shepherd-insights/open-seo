@@ -2,6 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { makeToolContext } from "@/server/mcp/tools/tool-test-support";
 
+// Outside Postgres, withTenant just runs the handler; the real module
+// imports cloudflare:workers, which Vitest cannot load.
+vi.mock("@/db", () => ({
+  withTenant: (_tenant: unknown, fn: () => unknown) => fn(),
+}));
+
 const mocks = vi.hoisted(() => ({
   getProjectForOrganization: vi.fn(),
 }));

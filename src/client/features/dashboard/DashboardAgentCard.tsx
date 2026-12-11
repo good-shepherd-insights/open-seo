@@ -51,7 +51,7 @@ export function DashboardAgentCard({ projectId }: { projectId: string }) {
   );
 }
 
-// For people whose agent is connected but hasn't used OpenSEO yet: opens a new
+// For people whose agent is connected but hasn't used the app yet: opens a new
 // chat in the app they connected, with a first prompt filled in.
 export function DashboardAgentPromptCard({
   projectId,
