@@ -1,5 +1,4 @@
 import { waitUntil } from "cloudflare:workers";
-import { domainInvalid } from "@/shared/errors";
 import { identity, sortBy } from "remeda";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
@@ -189,8 +188,7 @@ function resolveResearchTarget(
   if (!parsed.ok) {
     // An explicit scope that doesn't fit the input (Subfolder without a path)
     // must error, not silently run an unscoped lookup.
-    if (input.scope)
-      throw new AppError(domainInvalid.code, domainInvalid.message);
+    if (input.scope) throw new AppError("VALIDATION_ERROR", parsed.message);
     return null;
   }
   return parsed.target;

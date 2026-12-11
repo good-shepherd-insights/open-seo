@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { domainInvalid, serviceUnavailable } from "@/shared/errors";
+import { serviceUnavailable } from "@/shared/errors";
 import { supportsWebSearchCountry } from "@/shared/prompt-search-countries";
 import {
   llmAggregatedTotalSchema,
@@ -207,7 +207,10 @@ export async function fetchLlmCrossAggregatedMetrics(
   input: LlmCrossAggregatedMetricsInput,
 ): Promise<DataforseoApiResponse<LlmCrossAggregatedItem[]>> {
   if (input.groups.length < 2 || input.groups.length > 10) {
-    throw new AppError(domainInvalid.code, domainInvalid.message);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "DataForSEO llm_mentions/cross_aggregated_metrics requires 2 to 10 target groups",
+    );
   }
 
   const response = await dataforseoPost(

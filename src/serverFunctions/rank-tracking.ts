@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { serviceUnavailable } from "@/shared/errors";
+import { rankConfigNotFound } from "@/shared/errors";
 import { waitUntil } from "cloudflare:workers";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
@@ -61,7 +61,7 @@ async function requireConfig(configId: string, projectId: string) {
     projectId,
   });
   if (!config) {
-    throw new AppError(serviceUnavailable.code, serviceUnavailable.message);
+    throw new AppError(rankConfigNotFound.code, rankConfigNotFound.message);
   }
   return config;
 }
