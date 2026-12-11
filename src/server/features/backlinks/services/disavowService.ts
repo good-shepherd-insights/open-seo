@@ -54,12 +54,7 @@ export async function collectSpamReferringDomains(
   input: BacklinksLookupInput,
   billingCustomer: BillingCustomerContext,
 ) {
-  const rows: Array<{
-    domain: string | null;
-    backlinks: number | null;
-    spamScore: number | null;
-    firstSeen: string | null;
-  }> = [];
+  const rows: Array<{ domain: string | null; spamScore: number | null }> = [];
   let page = 0;
   let hasMore = true;
   let totalCount: number | null = null;
@@ -78,22 +73,14 @@ export async function collectSpamReferringDomains(
       billingCustomer,
       { hideSpam: false },
     );
-    for (const row of result.rows) {
-      rows.push({
-        domain: row.domain,
-        backlinks: row.backlinks,
-        spamScore: row.spamScore,
-        firstSeen: row.firstSeen,
-      });
-    }
+    rows.push(...result.rows);
     hasMore = result.hasMore && result.rows.length > 0;
     totalCount = result.totalCount;
   }
-  // One row per flagged domain, highest spam score first, as fetched.
-  const spamRows = collectSpamDomains(rows);
   return {
-    domains: spamRows.map((row) => row.domain).sort(),
-    rows: spamRows,
+    domains: collectSpamDomains(rows)
+      .map((row) => row.domain)
+      .sort(),
     totalCount,
     pagesFetched: page,
     /** True when the page cap stopped the fetch with domains left. */

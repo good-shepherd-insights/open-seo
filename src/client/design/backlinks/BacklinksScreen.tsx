@@ -74,15 +74,11 @@ export function BacklinksScreen(props: BacklinksPageProps) {
       stats={screen.stats}
       links={renderLinks(props, screen)}
       disavow={
-        // Referring domains have no breakdown for a subfolder.
-        screen.overview && searchState.scope !== "subfolder" ? (
+        screen.overview ? (
           <DisavowCard
             key={`${searchState.target}:${searchState.scope}`}
-            projectId={projectId}
-            target={searchState.target}
-            scope={searchState.scope}
             displayTarget={screen.overview.displayTarget || searchState.target}
-            referringDomains={screen.overview.summary.referringDomains}
+            tabRows={screen.tabRows}
           />
         ) : undefined
       }

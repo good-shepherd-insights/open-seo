@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { Download, ExternalLink } from "lucide-react";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
 import { Checkbox } from "@/client/components/ui/checkbox";
+import type { BacklinksTabRows } from "@/client/features/backlinks/backlinksPageTypes";
 import {
   formatCompactDate,
   formatDecimal,
@@ -13,51 +13,52 @@ import {
 } from "@/client/features/backlinks/backlinksPageUtils";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { downloadFile } from "@/client/lib/download";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { DISAVOW_LINKS_TOOL_URL, buildDisavowFile } from "@/shared/disavow";
-import type { ResearchScope } from "@/shared/researchScope";
 import {
-  buildDisavowDomains,
-  estimateDisavowFile,
-} from "@/serverFunctions/disavow";
+  DISAVOW_LINKS_TOOL_URL,
+  buildDisavowFile,
+  collectSpamDomains,
+} from "@/shared/disavow";
 import { DEFAULT_BACKLINKS_SPAM_THRESHOLD } from "@/types/schemas/backlinks";
 
-type DisavowCardProps = {
-  projectId: string;
-  /** The searched target and scope, as the overview was fetched with. */
-  target: string;
-  scope: ResearchScope;
-  displayTarget: string;
-  /** The overview's referring-domains total; bounds the cost estimate. */
-  referringDomains: number | null;
-};
+type DisavowRow = ReturnType<typeof collectSpamRows>[number];
 
 /**
- * Builds a disavow file from every spam-flagged referring domain of the
- * target, fetched after one approval of the estimated cost. Open to every
- * user; SAM only adds its analysis through the card's Analyze button.
+ * The spam-flagged domains among the rows already loaded on the page, one per
+ * domain, highest spam score first. Referring-domain rows come first so their
+ * domain-level counts win over a single backlink's.
+ */
+function collectSpamRows(tabRows: BacklinksTabRows) {
+  return collectSpamDomains([
+    ...tabRows.referringDomains.map((row) => ({
+      domain: row.domain,
+      backlinks: row.backlinks,
+      spamScore: row.spamScore,
+      firstSeen: row.firstSeen,
+    })),
+    ...tabRows.backlinks.map((row) => ({
+      domain: row.domainFrom,
+      backlinks: null,
+      spamScore: row.spamScore,
+      firstSeen: row.firstSeen,
+    })),
+  ]).sort((a, b) => b.spamScore - a.spamScore);
+}
+
+/**
+ * A disavow file from the spam-flagged referring domains already loaded on
+ * the page, all ticked; the user unticks any to keep. Free, no extra fetch.
+ * Open to every user; SAM only adds its analysis through the card's button.
  */
 export function DisavowCard({
-  projectId,
-  target,
-  scope,
   displayTarget,
-  referringDomains,
-}: DisavowCardProps) {
+  tabRows,
+}: {
+  displayTarget: string;
+  tabRows: BacklinksTabRows;
+}) {
   const analyze = useAnalyzeWithSam("Disavow file");
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
-  const estimate = useQuery({
-    queryKey: ["disavowEstimate", projectId, referringDomains],
-    queryFn: () =>
-      estimateDisavowFile({ data: { projectId, referringDomains } }),
-  });
-  const build = useMutation({
-    meta: { errorToast: false },
-    mutationFn: () =>
-      buildDisavowDomains({ data: { projectId, target, scope } }),
-  });
-
-  const result = build.data;
+  const rows = useMemo(() => collectSpamRows(tabRows), [tabRows]);
 
   return (
     <Card
@@ -82,54 +83,38 @@ export function DisavowCard({
         you disavow. Google says most sites don&apos;t need to; use it for links
         you paid for or can&apos;t get removed.
       </p>
-      {result ? (
-        <DisavowResult
-          result={result}
-          displayTarget={displayTarget}
-          excluded={excluded}
-          onToggle={(domain, include) =>
-            setExcluded((prev) => {
-              const next = new Set(prev);
-              if (include) next.delete(domain);
-              else next.add(domain);
-              return next;
-            })
-          }
-        />
-      ) : (
-        <div className="mt-4.5 flex flex-wrap items-center gap-x-4 gap-y-3">
-          <EstimateText
-            estimate={estimate.data}
-            isPending={estimate.isPending}
-            error={estimate.error ?? build.error}
-          />
-          <Button
-            disabled={!estimate.data}
-            pending={build.isPending}
-            onClick={() => build.mutate()}
-          >
-            Approve and fetch
-          </Button>
-        </div>
-      )}
+      <DisavowResult
+        rows={rows}
+        displayTarget={displayTarget}
+        excluded={excluded}
+        onToggle={(domain, include) =>
+          setExcluded((prev) => {
+            const next = new Set(prev);
+            if (include) next.delete(domain);
+            else next.add(domain);
+            return next;
+          })
+        }
+      />
     </Card>
   );
 }
 
-type DisavowResultData = Awaited<ReturnType<typeof buildDisavowDomains>>;
-
 function DisavowResult({
-  result,
+  rows,
   displayTarget,
   excluded,
   onToggle,
 }: {
-  result: DisavowResultData;
+  rows: DisavowRow[];
   displayTarget: string;
   excluded: ReadonlySet<string>;
   onToggle: (domain: string, include: boolean) => void;
 }) {
-  const included = result.domains.filter((domain) => !excluded.has(domain));
+  const included = rows
+    .map((row) => row.domain)
+    .filter((domain) => !excluded.has(domain))
+    .sort();
   const fileText = buildDisavowFile(included, [
     `Disavow file for ${displayTarget}`,
     `Made on ${new Date().toLocaleDateString("en-US", {
@@ -140,10 +125,10 @@ function DisavowResult({
   ]);
   const fileName = `${displayTarget.replace(/[^a-z0-9.-]+/gi, "-")}-disavow.txt`;
 
-  if (result.rows.length === 0) {
+  if (rows.length === 0) {
     return (
       <p className="mt-4.5 text-muted-foreground">
-        No referring domains are flagged as spam.
+        None of the loaded referring domains are flagged as spam.
       </p>
     );
   }
@@ -169,7 +154,7 @@ function DisavowResult({
               </tr>
             </thead>
             <tbody>
-              {result.rows.map((row) => (
+              {rows.map((row) => (
                 <tr key={row.domain} className="border-t border-border">
                   <td className="py-2.5">
                     <Checkbox
@@ -204,14 +189,8 @@ function DisavowResult({
           </table>
         </div>
         <p className="mt-2.5 text-[13px] text-muted-foreground">
-          {included.length} of {result.rows.length} domains in the file
+          {included.length} of {rows.length} domains in the file
         </p>
-        {result.capped ? (
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Stopped at {result.pagesFetched} pages; more flagged domains exist
-            {result.totalCount != null ? ` (${result.totalCount} in all)` : ""}.
-          </p>
-        ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-3.5">
         <p className="text-[13px] text-muted-foreground">
@@ -261,35 +240,5 @@ function DisavowResult({
         </p>
       </div>
     </div>
-  );
-}
-
-function EstimateText({
-  estimate,
-  isPending,
-  error,
-}: {
-  estimate: Awaited<ReturnType<typeof estimateDisavowFile>> | undefined;
-  isPending: boolean;
-  error: unknown;
-}) {
-  if (error) {
-    return (
-      <p className="text-destructive">
-        {getStandardErrorMessage(error, "Could not build the disavow file.")}
-      </p>
-    );
-  }
-  if (isPending || !estimate) {
-    return <p className="text-muted-foreground">Estimating the cost…</p>;
-  }
-  const exact = estimate.maxPages === 1;
-  return (
-    <p>
-      {exact
-        ? `Fetching them will use about ${estimate.minCredits} credits.`
-        : `Fetching them will use about ${estimate.minCredits} to ${estimate.maxCredits} credits: ${estimate.creditsPerPage} for each ${estimate.pageSize.toLocaleString("en-US")} flagged domains, and the count is only known once fetched.`}{" "}
-      Results fetched in the last 6 hours are free.
-    </p>
   );
 }
