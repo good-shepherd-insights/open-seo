@@ -45,7 +45,8 @@ const mocks = vi.hoisted(() => ({
         trigger: string;
       }) => Promise<BeginResult>
     >(),
-  customerHasFeatureAccess: vi.fn<(organizationId: string) => Promise<boolean>>(),
+  customerHasFeatureAccess:
+    vi.fn<(organizationId: string) => Promise<boolean>>(),
   isHostedServerAuthMode: vi.fn<() => Promise<boolean>>(),
   getFlag: vi.fn<(flag: string) => Promise<boolean>>(),
 }));

@@ -272,9 +272,7 @@ describe("an audit the site refused", () => {
     const text = await statusText({});
 
     expect(text).toContain("The site rate limited the crawler");
-    expect(text).toContain(
-      'allowlist the "MarylandInsights-Audit" user agent',
-    );
+    expect(text).toContain('allowlist the "MarylandInsights-Audit" user agent');
     expect(text).not.toContain("run_site_audit");
   });
 
