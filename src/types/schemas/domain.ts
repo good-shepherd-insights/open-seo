@@ -48,6 +48,9 @@ export const domainOverviewSchema = z.object({
   scope: researchScopeSchema.optional(),
   locationCode: z.number().int().positive().optional(),
   languageCode: z.string().min(2).max(8).optional(),
+  // Given: any stored result fetched at or after this time is served, however
+  // old (the app's saved results). Omitted: stored results expire normally.
+  freshAfter: z.string().datetime().optional(),
 });
 
 /* ------------------------------------------------------------------ */
@@ -109,6 +112,9 @@ export const domainKeywordsPageRequestSchema = z.object({
   scope: researchScopeSchema.optional(),
   locationCode: z.number().int().positive().optional(),
   languageCode: z.string().min(2).max(8).optional(),
+  // Given: any stored result fetched at or after this time is served, however
+  // old (the app's saved results). Omitted: stored results expire normally.
+  freshAfter: z.string().datetime().optional(),
   page: z.number().int().positive().default(1),
   pageSize: z
     .number()
@@ -131,6 +137,9 @@ export const domainPagesPageRequestSchema = z.object({
   scope: researchScopeSchema.optional(),
   locationCode: z.number().int().positive().optional(),
   languageCode: z.string().min(2).max(8).optional(),
+  // Given: any stored result fetched at or after this time is served, however
+  // old (the app's saved results). Omitted: stored results expire normally.
+  freshAfter: z.string().datetime().optional(),
   page: z.number().int().positive().default(1),
   pageSize: z
     .number()

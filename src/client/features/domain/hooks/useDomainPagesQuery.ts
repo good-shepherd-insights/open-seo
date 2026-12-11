@@ -19,6 +19,7 @@ type DomainPagesQueryInput = {
   sortOrder: SortOrder;
   appliedFilters: PagesFilterValues;
   enabled: boolean;
+  freshAfter?: string;
 };
 
 export function useDomainPagesQuery(input: DomainPagesQueryInput) {
@@ -31,6 +32,7 @@ export function useDomainPagesQuery(input: DomainPagesQueryInput) {
       input.domain,
       input.scope,
       input.locationCode,
+      input.freshAfter,
       input.page,
       input.pageSize,
       pageSortMode,
@@ -44,6 +46,7 @@ export function useDomainPagesQuery(input: DomainPagesQueryInput) {
           domain: input.domain,
           scope: input.scope,
           locationCode: input.locationCode,
+          freshAfter: input.freshAfter,
           page: input.page,
           pageSize: input.pageSize,
           sortMode: pageSortMode,

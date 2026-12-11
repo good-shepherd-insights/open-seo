@@ -2,7 +2,12 @@ import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
-import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
+import {
+  buildCacheKey,
+  getCached,
+  isFresh,
+  setCached,
+} from "@/server/lib/r2-cache";
 import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
 import { buildRankedKeywordsScopeFilter } from "@/server/lib/dataforseo/researchScopeFilters";
 import type { ResearchScope } from "@/shared/researchScope";
@@ -54,6 +59,7 @@ export async function getKeywordsPage(
     sortOrder: DomainKeywordsSortOrder;
     filters: DomainKeywordsFilters;
     search?: string;
+    freshAfter?: string;
   },
   billingCustomer: BillingCustomerContext,
 ): Promise<DomainKeywordsPageResult> {
@@ -79,9 +85,12 @@ export async function getKeywordsPage(
     search: input.search,
   });
 
-  const cachedRaw = await getCached(cacheKey);
+  // With freshAfter (the app), a saved page is served until Refresh.
+  const cachedRaw = await getCached(cacheKey, {
+    allowStale: input.freshAfter !== undefined,
+  });
   const cached = domainKeywordsPageResultSchema.safeParse(cachedRaw);
-  if (cached.success) {
+  if (cached.success && isFresh(cached.data.fetchedAt, input.freshAfter)) {
     return cached.data;
   }
 

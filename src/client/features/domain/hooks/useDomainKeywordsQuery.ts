@@ -18,6 +18,7 @@ type DomainKeywordsQueryInput = {
   sortOrder: SortOrder;
   appliedFilters: DomainFilterValues;
   enabled: boolean;
+  freshAfter?: string;
 };
 
 function toNumberOrUndefined(value: string): number | undefined {
@@ -56,6 +57,7 @@ export function useDomainKeywordsQuery(input: DomainKeywordsQueryInput) {
       input.domain,
       input.scope,
       input.locationCode,
+      input.freshAfter,
       input.page,
       input.pageSize,
       input.sortMode,
@@ -69,6 +71,7 @@ export function useDomainKeywordsQuery(input: DomainKeywordsQueryInput) {
           domain: input.domain,
           scope: input.scope,
           locationCode: input.locationCode,
+          freshAfter: input.freshAfter,
           page: input.page,
           pageSize: input.pageSize,
           sortMode: input.sortMode,

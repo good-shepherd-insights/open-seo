@@ -8,20 +8,26 @@ type Input = {
   domain: string;
   scope: ResearchScope;
   locationCode: number | undefined;
+  freshAfter?: string;
 };
+
+export function domainOverviewQueryKey(input: Input) {
+  return [
+    "domain-overview",
+    input.projectId,
+    input.domain.trim(),
+    input.scope,
+    input.locationCode,
+    input.freshAfter,
+  ];
+}
 
 export function useDomainOverviewQuery(input: Input) {
   const trimmedDomain = input.domain.trim();
 
   return useQuery({
     enabled: trimmedDomain !== "",
-    queryKey: [
-      "domain-overview",
-      input.projectId,
-      trimmedDomain,
-      input.scope,
-      input.locationCode,
-    ],
+    queryKey: domainOverviewQueryKey(input),
     queryFn: () =>
       getDomainOverview({
         data: {
@@ -29,6 +35,7 @@ export function useDomainOverviewQuery(input: Input) {
           domain: trimmedDomain,
           scope: input.scope,
           locationCode: input.locationCode,
+          freshAfter: input.freshAfter,
         },
       }),
     staleTime: 5 * 60_000,

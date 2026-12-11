@@ -5,7 +5,6 @@ import { CardShell } from "@/client/components/CardShell";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
-import { Badge } from "@/client/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -303,6 +302,8 @@ export function CompetitorsCard({
   projectId: string;
   competitors: DashboardToolRuns["competitors"];
 }) {
+  // The project's own site is not a competitor.
+  const rivals = competitors.filter((entry) => !entry.isProject);
   return (
     <CardShell
       title="Competitors"
@@ -320,7 +321,7 @@ export function CompetitorsCard({
         </Link>
       }
     >
-      {competitors.some((entry) => !entry.isProject) ? (
+      {rivals.length ? (
         <>
           <LastRunLine
             parts={[
@@ -337,15 +338,21 @@ export function CompetitorsCard({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {competitors.map((entry) => (
+              {rivals.map((entry) => (
                 <TableRow key={entry.domain}>
                   <TableCell className="font-medium">
-                    {entry.domain}
-                    {entry.isProject ? (
-                      <Badge variant="secondary" className="ml-2">
-                        you
-                      </Badge>
-                    ) : null}
+                    {entry.run ? (
+                      <Link
+                        to="/p/$projectId/domain"
+                        params={{ projectId }}
+                        search={domainSearch(entry.run)}
+                        className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
+                      >
+                        {entry.domain}
+                      </Link>
+                    ) : (
+                      entry.domain
+                    )}
                   </TableCell>
                   {entry.run ? (
                     <>

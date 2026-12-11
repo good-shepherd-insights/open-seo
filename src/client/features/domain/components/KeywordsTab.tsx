@@ -77,6 +77,8 @@ type Props = {
   hostname: string;
   scope: ResearchScope;
   routeState: DomainOverviewRouteState;
+  /** Stored results older than this are fetched again (set by Refresh). */
+  freshAfter: string;
   /** The Top Keywords / Top Pages tabs, shown at the top of the table card. */
   tabs: ReactNode;
   canSaveKeywords: boolean;
@@ -92,6 +94,7 @@ export function KeywordsTab({
   hostname,
   scope,
   routeState,
+  freshAfter,
   tabs,
   canSaveKeywords,
   setSearchParams,
@@ -139,6 +142,7 @@ export function KeywordsTab({
     sortOrder: routeState.order,
     appliedFilters,
     enabled: Boolean(target),
+    freshAfter,
   });
 
   const rows = query.data?.keywords ?? EMPTY_KEYWORDS;

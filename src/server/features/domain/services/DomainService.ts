@@ -1,5 +1,10 @@
 import { waitUntil } from "cloudflare:workers";
-import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
+import {
+  buildCacheKey,
+  getCached,
+  isFresh,
+  setCached,
+} from "@/server/lib/r2-cache";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
@@ -19,7 +24,7 @@ type MeteringOverrides = {
   creditFeature?: CreditFeature;
 };
 
-/** Domain overview data is refreshed every 12 hours. */
+/** Soft expiry of stored domain results; saved results outlive it. */
 const DOMAIN_OVERVIEW_TTL_SECONDS = 12 * 60 * 60;
 
 const domainOverviewResultSchema = z.object({
@@ -43,6 +48,7 @@ async function getOverview(
     scope?: ResearchScope;
     locationCode: number;
     languageCode: string;
+    freshAfter?: string;
   },
   billingCustomer: BillingCustomerContext,
   metering: MeteringOverrides = {},
@@ -61,9 +67,17 @@ async function getOverview(
     languageCode: input.languageCode,
   });
 
-  const cachedRaw = await getCached(cacheKey);
+  // The app passes freshAfter: its saved result is served until the user
+  // refreshes it, so reopening it never buys it again. Agents keep the TTL.
+  const cachedRaw = await getCached(cacheKey, {
+    allowStale: input.freshAfter !== undefined,
+  });
   const cached = domainOverviewResultSchema.safeParse(cachedRaw);
-  if (cached.success && cached.data.hasData) {
+  if (
+    cached.success &&
+    cached.data.hasData &&
+    isFresh(cached.data.fetchedAt, input.freshAfter)
+  ) {
     return {
       ...cached.data,
       scope: target.scope,

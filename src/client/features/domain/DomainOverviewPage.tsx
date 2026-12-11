@@ -1,7 +1,18 @@
 /* eslint-disable max-lines, max-lines-per-function -- Domain Overview keeps page-only orchestration colocated to avoid fake indirection. */
-import { useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm, useStore } from "@tanstack/react-form";
-import { Info } from "lucide-react";
+import { Info, RefreshCw } from "lucide-react";
+import { Button } from "@/client/components/ui/button";
+import { getDomainOverview } from "@/serverFunctions/domain";
+import { formatRelativeTimestamp } from "@/client/features/backlinks/backlinksPageUtils";
 import { BackButton, PageHeader } from "@/client/components/PageHeader";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
@@ -22,7 +33,10 @@ import {
   getDomainSearchChangeValidationErrors,
   getDomainSearchValidationErrors,
 } from "@/client/features/domain/domainSearchValidation";
-import { useDomainOverviewQuery } from "@/client/features/domain/hooks/useDomainOverviewQuery";
+import {
+  domainOverviewQueryKey,
+  useDomainOverviewQuery,
+} from "@/client/features/domain/hooks/useDomainOverviewQuery";
 import { DomainOverviewLoadingState } from "@/client/features/domain/components/DomainOverviewLoadingState";
 import { DomainProfileIllustration } from "@/client/components/EmptyIllustrations";
 import { RecentSearches } from "@/client/components/RecentSearches";
@@ -279,13 +293,39 @@ function useDomainOverviewState({
     [routeState.defaultLocationCode, setSearchParams],
   );
 
-  const overviewQuery = useDomainOverviewQuery({
+  // Opening a lookup shows its stored result; only Refresh buys it again.
+  // freshAfter is the refreshed fetch time, so this lookup's stored tables
+  // older than it are fetched again too. It belongs to the lookup it was for.
+  const lookup = {
     projectId,
     domain: routeState.domain,
     scope: routeState.scope,
     locationCode: routeState.sentLocationCode,
-  });
+  };
+  const lookupKey = JSON.stringify(domainOverviewQueryKey(lookup));
+  const [refreshed, setRefreshed] = useState<{ key: string; at: string }>();
+  const freshAfter =
+    refreshed?.key === lookupKey ? refreshed.at : ANY_SAVED_RESULT;
+  const overviewQuery = useDomainOverviewQuery({ ...lookup, freshAfter });
   const overview = overviewQuery.data ?? null;
+  const queryClient = useQueryClient();
+  const refresh = useMutation({
+    mutationFn: (shownFetchedAt: string) =>
+      getDomainOverview({
+        data: {
+          ...lookup,
+          domain: lookup.domain.trim(),
+          freshAfter: new Date(Date.parse(shownFetchedAt) + 1).toISOString(),
+        },
+      }),
+    onSuccess: (result) => {
+      queryClient.setQueryData(
+        domainOverviewQueryKey({ ...lookup, freshAfter: result.fetchedAt }),
+        result,
+      );
+      setRefreshed({ key: lookupKey, at: result.fetchedAt });
+    },
+  });
   const isLoading = routeState.domain.trim() !== "" && overviewQuery.isLoading;
 
   const controlsForm = useForm({
@@ -417,6 +457,8 @@ function useDomainOverviewState({
     isLoading,
     overviewQuery,
     overview,
+    freshAfter,
+    refresh,
     canSaveKeywords,
     history,
     historyLoaded,
@@ -434,6 +476,9 @@ function useDomainOverviewState({
     setPageSize,
   };
 }
+
+/** freshAfter that accepts any stored result, however old. */
+const ANY_SAVED_RESULT = new Date(0).toISOString();
 
 export type DomainOverviewControlsForm = ReturnType<
   typeof useDomainOverviewState
@@ -653,7 +698,28 @@ export function DomainOverviewPage({
                 <Badge variant="outline">
                   {RESEARCH_SCOPE_LABELS[state.overview.scope]}
                 </Badge>
-                <div className="ml-auto">{analyze.button}</div>
+                <div className="ml-auto flex items-center gap-1">
+                  <p className="text-xs text-muted-foreground">
+                    Updated {formatRelativeTimestamp(state.overview.fetchedAt)}
+                  </p>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11"
+                    aria-label="Refresh data"
+                    title="Refresh data"
+                    disabled={state.refresh.isPending}
+                    onClick={() =>
+                      state.overview &&
+                      state.refresh.mutate(state.overview.fetchedAt)
+                    }
+                  >
+                    <RefreshCw
+                      className={state.refresh.isPending ? "animate-spin" : ""}
+                    />
+                  </Button>
+                  {analyze.button}
+                </div>
               </div>
               {analyze.insight ? (
                 <div className="px-4 pb-3">{analyze.insight}</div>
@@ -703,6 +769,7 @@ export function DomainOverviewPage({
                     hostname={state.overview.domain}
                     scope={state.overview.scope}
                     routeState={routeState}
+                    freshAfter={state.freshAfter}
                     tabs={tabs}
                     setSearchParams={state.setSearchParams}
                     onSortClick={state.handleSortColumnClick}
@@ -716,6 +783,7 @@ export function DomainOverviewPage({
                     hostname={state.overview.domain}
                     scope={state.overview.scope}
                     routeState={routeState}
+                    freshAfter={state.freshAfter}
                     tabs={tabs}
                     canSaveKeywords={state.canSaveKeywords}
                     setSearchParams={state.setSearchParams}
