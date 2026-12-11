@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { load } from "cheerio";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardSetupAction } from "./DashboardSetupAction";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -66,6 +66,17 @@ function renderSkillsStep({
 }
 
 describe("DashboardSetupAction skills step", () => {
+  // The project routes render client-only (ssr: false), so the prompt reads
+  // the instance origin from window; this server render needs one.
+  beforeEach(() => {
+    vi.stubGlobal("window", {
+      location: { origin: "https://seo.example.com" },
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it.each([
     {
       webChat: "chatgpt" as const,
