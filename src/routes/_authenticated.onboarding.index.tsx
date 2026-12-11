@@ -103,9 +103,8 @@ function OnboardingPage() {
     goToStep(step + 1);
   };
 
-  const handleFinish = async () => {
-    // Agent setup also finishes on its own once the agent connects, so this
-    // can run again while a click's save is still pending.
+  // `href`: where the last step sends the person instead, Agent setup.
+  const handleFinish = async (href?: string) => {
     if (saveMutation.isPending) return;
     try {
       await saveMutation.mutateAsync({ completed: true });
@@ -125,6 +124,10 @@ function OnboardingPage() {
     // Visitors who signed up from the free keyword check came to see the rest
     // of its results, so land them on the saved website's keywords ranking
     // #4-20 instead of the dashboard.
+    if (href) {
+      void navigate({ href, replace: true });
+      return;
+    }
     if (domain) {
       const [project] = await queryClient
         .fetchQuery(projectsQueryOptions())

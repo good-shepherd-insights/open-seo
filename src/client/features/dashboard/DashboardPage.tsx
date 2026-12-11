@@ -10,18 +10,28 @@ import {
   DashboardTabTrigger,
 } from "@/client/design/dashboard/DashboardTabs";
 import { GetStartedScreen } from "@/client/design/dashboard/GetStartedScreen";
-import { ProjectDetails } from "@/client/design/dashboard/ProjectDetails";
 import { useProjectAnswersPending } from "@/client/design/dashboard/useProjectAnswers";
 import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
 import { DashboardNewQueries } from "./DashboardNewQueries";
-import { DashboardLinkActivity } from "./DashboardLinkActivity";
 import { OverviewCardGrid, type OverviewCard } from "./OverviewCardGrid";
+import {
+  BacklinksCard,
+  CompetitorsCard,
+  DomainOverviewCard,
+  KeywordResearchCard,
+} from "./ToolRunCards";
+import {
+  LocalSeoCard,
+  RankTrackingCard,
+  SavedKeywordsCard,
+} from "./TrackingCards";
+import { PageHeader } from "@/client/components/PageHeader";
 import { useQuery } from "@tanstack/react-query";
 import { isAgentConnected } from "./dashboardSteps";
 import {
-  DashboardAgentCard,
   DashboardAgentPromptCard,
+  DashboardAgentStrip,
 } from "./DashboardAgentCard";
 import {
   AuditHealthCard,
@@ -33,6 +43,7 @@ import { QueryError } from "@/client/components/QueryState";
 import {
   getDashboardActivation,
   getDashboardOverview,
+  getDashboardToolRuns,
 } from "@/serverFunctions/dashboard";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
@@ -51,6 +62,13 @@ export function DashboardPage({ projectId }: { projectId: string }) {
     queryFn: () => getDashboardOverview({ data: { projectId } }),
     refetchInterval: (query) =>
       query.state.data?.audit?.status === AuditStatus.Running ? 3000 : false,
+  });
+
+  const toolRunsQuery = useQuery({
+    queryKey: ["dashboardToolRuns", projectId],
+    queryFn: () => getDashboardToolRuns({ data: { projectId } }),
+    // Tools run on their own pages: show their latest result on every return.
+    refetchOnMount: "always",
   });
 
   const answersPending = useProjectAnswersPending(projectId);
@@ -74,35 +92,68 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   // flashes their empty states once the real data lands. An overview error
   // falls through so the page still loads, with the error in place of the
   // audit card.
-  if (!activation || overviewQuery.isPending || answersPending) {
+  if (
+    !activation ||
+    overviewQuery.isPending ||
+    toolRunsQuery.isPending ||
+    answersPending
+  ) {
     return <DashboardSkeleton />;
   }
 
-  const showBacklinks = activation.domain !== null;
   const gscConnected = activation.gsc.connected;
   const ga4Connected = activation.ga4.connected;
+  const runs = toolRunsQuery.data;
 
-  // Search Console always renders: connected shows the report, otherwise the
-  // connect pitch. It sits ahead of the optional GA4 pitch.
+  // Every card shows its tool's latest stored result; none runs a tool here.
   const cards: OverviewCard[] = [
-    ...(gscConnected
+    {
+      key: "keywordResearch",
+      node: (
+        <KeywordResearchCard
+          projectId={projectId}
+          run={runs?.keywordResearch ?? null}
+        />
+      ),
+    },
+    {
+      key: "domainOverview",
+      node: (
+        <DomainOverviewCard
+          projectId={projectId}
+          run={runs?.domainOverview ?? null}
+        />
+      ),
+    },
+    {
+      key: "competitors",
+      node: (
+        <CompetitorsCard
+          projectId={projectId}
+          competitors={runs?.competitors ?? []}
+        />
+      ),
+    },
+    { key: "rankTracking", node: <RankTrackingCard projectId={projectId} /> },
+    { key: "localSeo", node: <LocalSeoCard projectId={projectId} /> },
+    {
+      key: "backlinks",
+      node: (
+        <BacklinksCard projectId={projectId} run={runs?.backlinks ?? null} />
+      ),
+    },
+    ...(overview
       ? [
           {
-            key: "newQueries" as const,
-            hasData: true,
+            key: "audit" as const,
             node: (
-              <DashboardNewQueries
-                projectId={projectId}
-                connected={gscConnected}
-                siteUrl={activation.gsc.siteUrl}
-              />
+              <AuditHealthCard projectId={projectId} audit={overview.audit} />
             ),
           },
         ]
       : []),
     {
-      key: "gsc" as const,
-      hasData: gscConnected,
+      key: "gsc",
       node: (
         <GscCard
           projectId={projectId}
@@ -115,40 +166,25 @@ export function DashboardPage({ projectId }: { projectId: string }) {
       ? [
           {
             key: "ga4" as const,
-            hasData: ga4Connected,
             node: <Ga4Card projectId={projectId} connected={ga4Connected} />,
           },
         ]
       : []),
-    ...(overview
+    ...(gscConnected
       ? [
           {
-            key: "audit" as const,
-            hasData: overview.audit != null,
+            key: "newQueries" as const,
             node: (
-              <AuditHealthCard
+              <DashboardNewQueries
                 projectId={projectId}
-                audit={overview.audit}
-                domain={activation.domain}
+                connected={gscConnected}
+                siteUrl={activation.gsc.siteUrl}
               />
             ),
           },
         ]
       : []),
-    ...(showBacklinks
-      ? [
-          {
-            key: "backlinks" as const,
-            hasData: true,
-            node: (
-              <DashboardLinkActivity
-                projectId={projectId}
-                domain={activation.domain!}
-              />
-            ),
-          },
-        ]
-      : []),
+    { key: "savedKeywords", node: <SavedKeywordsCard projectId={projectId} /> },
   ];
   const agentConnected = isAgentConnected(activation);
   // An agent is connected, but no one in the organization has used the app
@@ -160,21 +196,11 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   return (
     <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              {activation.domain || "Dashboard"}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Search visibility, links and site health in one place.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <ProjectDetails
-              key={projectId}
-              projectId={projectId}
-              activation={activation}
-            />
+        <PageHeader
+          title={activation.domain || "Dashboard"}
+          description="Search visibility, links and site health in one place."
+          sam="Dashboard"
+          actions={
             <Button
               variant="outline"
               nativeButton={false}
@@ -185,21 +211,22 @@ export function DashboardPage({ projectId }: { projectId: string }) {
               <Settings />
               Project settings
             </Button>
-          </div>
-        </div>
+          }
+        />
 
         {/* The agent cards are separate from the checklist's agent step:
             skipping the step leaves the cards, and dismissing the cards leaves
             the step. */}
         {usesBetterAuthClient() && !activation.mcp.cardDismissed ? (
-          !agentConnected ? (
-            <DashboardAgentCard projectId={projectId} />
-          ) : agentNeverUsed ? (
+          agentConnected && agentNeverUsed ? (
             <DashboardAgentPromptCard
               projectId={projectId}
               domain={activation.domain}
             />
-          ) : null
+          ) : (
+            // Hides itself once this person has a working agent.
+            <DashboardAgentStrip projectId={projectId} />
+          )
         ) : null}
 
         <WorkspaceMergeBanner />
@@ -222,11 +249,26 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           />
         ) : null}
 
+        {toolRunsQuery.isError ? (
+          <QueryError
+            error={toolRunsQuery.error}
+            fallback="Failed to load your latest results"
+            onRetry={() => void toolRunsQuery.refetch()}
+            isRetrying={toolRunsQuery.isFetching}
+          />
+        ) : null}
+
         <GetStartedScreen
           key={projectId}
           projectId={projectId}
           activation={activation}
         />
+
+        <p className="text-sm text-muted-foreground">
+          Each card shows the latest results from the last time you used that
+          tool. Nothing runs on its own. Drag a card by its handle to arrange
+          your dashboard.
+        </p>
 
         <DashboardTabs>
           <DashboardTabList label="Your website dashboard">

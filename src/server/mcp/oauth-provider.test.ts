@@ -77,6 +77,13 @@ vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: vi.fn(),
 }));
 
+vi.mock("@/server/mcp/agent-sign-ins", () => ({
+  AgentSignIns: {
+    recordAgentSignIn: () => Promise.resolve(),
+    recordAgentTokens: () => Promise.resolve(),
+  },
+}));
+
 vi.mock("@/server/mcp/transport", () => ({
   handleAuthenticatedOpenSeoMcpRequest: vi.fn(),
 }));

@@ -16,6 +16,7 @@ import { KeywordResearchService } from "@/server/features/keywords/services/Keyw
 import { KeywordSuggestionService } from "@/server/features/keywords/services/KeywordSuggestionService";
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
 import { requireProjectContext } from "@/serverFunctions/middleware";
+import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
 import { resolveMarket } from "@/shared/keyword-locations";
 
 function shouldUseKeywordE2eFixtures() {
@@ -41,7 +42,10 @@ export const researchKeywords = createServerFn({ method: "POST" })
     }
 
     const result = await KeywordResearchService.research(input, context);
-    await recordResearchStep(context.projectId, "keywords");
+    await Promise.all([
+      recordResearchStep(context.projectId, "keywords"),
+      DashboardToolRunService.recordKeywordResearch(input, result.rows),
+    ]);
     return result;
   });
 

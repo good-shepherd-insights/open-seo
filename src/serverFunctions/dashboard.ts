@@ -3,6 +3,7 @@ import { AppError } from "@/server/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { DashboardService } from "@/server/features/dashboard/services/DashboardService";
+import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
 import { OverviewCardOrderRepository } from "@/server/features/dashboard/repositories/OverviewCardOrderRepository";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
@@ -51,6 +52,27 @@ export const getDashboardOverview = createServerFn({ method: "POST" })
       projectId: context.projectId,
       domain: context.project.domain,
     }),
+  );
+
+// The latest stored run of each research tool, for the Overview cards. Reads
+// the database only, so opening the dashboard never runs a tool or uses credits.
+export const getDashboardToolRuns = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(dashboardProjectInputSchema)
+  .handler(({ context }) =>
+    DashboardToolRunService.getLatestRuns(
+      context.projectId,
+      context.project.domain,
+    ),
+  );
+
+// The latest finished Local SEO check, for its Overview card. Stored results
+// only: no new check runs.
+export const getDashboardLocalSeo = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(dashboardProjectInputSchema)
+  .handler(({ context }) =>
+    DashboardToolRunService.getLatestLocalSeo(context.projectId),
   );
 
 // Hides only the optional GA4 pitch on this project's dashboard. The
@@ -122,14 +144,3 @@ export const getDashboardEmergingQueries = createServerFn({ method: "POST" })
       context.organizationId,
     ),
   );
-export const getDashboardLinkActivity = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
-  .validator(dashboardProjectInputSchema)
-  .handler(({ context }) => {
-    if (!context.project.domain)
-      throw new AppError("VALIDATION_ERROR", "Add your website first.");
-    return DashboardSiteService.getLinkActivity(
-      context.project.domain,
-      context,
-    );
-  });

@@ -37,6 +37,9 @@ export const EXCLUDED_TABLES = new Set([
   "member_projects",
   "invitation_projects",
   "guest_accounts",
+  // Sign-ins of agents to this install's own MCP server; the Gateway serves
+  // MCP itself.
+  "agent_connections",
   // Hosted-only billing, sign-up analytics and account erasure.
   "billing_customer_status",
   "user_signup_campaigns",

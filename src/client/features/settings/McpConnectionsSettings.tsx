@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
+import { AGENT_CONNECTIONS_QUERY_KEY } from "@/client/features/agents/useAgentStatuses";
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
@@ -49,6 +50,9 @@ export function McpConnectionsSettings() {
       toast.success("Agent disconnected");
       setDisconnecting(null);
       void queryClient.invalidateQueries({ queryKey: ["mcpConnections"] });
+      void queryClient.invalidateQueries({
+        queryKey: AGENT_CONNECTIONS_QUERY_KEY,
+      });
     },
   });
 

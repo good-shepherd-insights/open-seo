@@ -312,44 +312,6 @@ async function getEmergingQueries(projectId: string, organizationId: string) {
   });
 }
 
-async function getLinkActivity(
-  domain: string,
-  billingCustomer: BillingCustomerContext,
-) {
-  const target = normalizeBacklinksTarget(domain, {
-    scope: "subdomains",
-  }).apiTarget;
-  const domains = await DashboardCacheService.readThrough({
-    ...newDomainsEntry(target, billingCustomer.organizationId),
-    maxAgeMs: 86400_000,
-    load: async () => {
-      const from = new Date(Date.now() - 7 * 86400_000)
-        .toISOString()
-        .slice(0, 10);
-      const response = await createDataforseoClient(
-        billingCustomer,
-      ).backlinks.referringDomains({
-        target,
-        includeSubdomains: true,
-        limit: 25,
-        orderBy: ["first_seen,desc"],
-        filters: [["first_seen", ">=", `${from} 00:00:00 +00:00`]],
-      });
-      return response.items;
-    },
-  });
-  // Stale domain results must not trigger a second charge or pretend the week is quiet.
-  if (domains.value.length || domains.stale)
-    return {
-      ...domains,
-      value: newDomainRows(domains.value),
-      kind: "domains" as const,
-      links: [],
-    };
-  const links = await getBacklinks({ domain, kind: "new" }, billingCustomer);
-  return { ...links, value: [], kind: "links" as const, links: links.value };
-}
-
 /**
  * The dashboard's last stored backlink results, however old: each table and
  * the new referring domains, or null where none was ever fetched. Reads the
@@ -384,5 +346,4 @@ export const DashboardSiteService = {
   getKeywords,
   getBacklinks,
   getEmergingQueries,
-  getLinkActivity,
 };

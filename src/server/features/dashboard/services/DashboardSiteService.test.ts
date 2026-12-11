@@ -116,39 +116,6 @@ it("checks capped baseline candidates directly so omitted older queries are not 
   expect(result.value.rows.map((item) => item.query)).toEqual(["new query"]);
 });
 
-const customer = {
-  organizationId: "org",
-  userId: "user",
-  userEmail: "user@example.com",
-};
-it("shows new referring domains without paying for a fallback backlink request", async () => {
-  providers.domains.mockResolvedValue({
-    items: [{ domain: "new.example", backlinks: 2 }],
-  });
-  const result = await DashboardSiteService.getLinkActivity(
-    "example.com",
-    customer,
-  );
-  expect(result).toMatchObject({
-    kind: "domains",
-    value: [{ domain: "new.example", backlinks: 2 }],
-  });
-  expect(providers.links).not.toHaveBeenCalled();
-});
-it("falls back to new backlinks when there are no new referring domains", async () => {
-  providers.links.mockResolvedValue({
-    items: [{ url_from: "https://existing.example/new-page" }],
-  });
-  const result = await DashboardSiteService.getLinkActivity(
-    "example.com",
-    customer,
-  );
-  expect(result).toMatchObject({
-    kind: "links",
-    links: [{ urlFrom: "https://existing.example/new-page" }],
-  });
-});
-
 it("finds new queries beyond Google's default first page", async () => {
   vi.mocked(GscService.getPerformance).mockImplementationOnce(
     async (input) => ({

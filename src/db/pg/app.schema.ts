@@ -479,6 +479,40 @@ export const rankSnapshots = pgTable(
   ],
 );
 
+// One person's sign-ins of an AI agent over MCP, for the agent list on /ai.
+// The OAuth grant itself lives in OAUTH_KV and is gone once it expires or is
+// revoked; this row outlives it, so a lapsed sign-in reads as expired instead
+// of never connected. A declined or failed sign-in has no grant and keeps its
+// reason. Disconnecting deletes the row. Timestamps are ISO strings written by
+// the app.
+export const agentConnections = pgTable(
+  "agent_connections",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    clientId: text("client_id").notNull(),
+    // Self-reported by the client when it registered.
+    clientName: text("client_name").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    // Null for a sign-in that did not finish.
+    grantId: text("grant_id"),
+    failureReason: text("failure_reason"),
+    // When the grant lapses unless the agent refreshes it first.
+    expiresAt: text("expires_at"),
+    lastUsedAt: text("last_used_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("agent_connections_user_idx").on(table.userId),
+    uniqueIndex("agent_connections_grant_idx").on(table.grantId),
+  ],
+);
+
 // Dashboard activation milestones. Organization-scoped: MCP OAuth grants are
 // user-level, so any member connecting an external MCP client satisfies the
 // milestone for the whole organization. Timestamps are first-occurrence only
@@ -537,6 +571,7 @@ export const backlinkSnapshots = pgTable(
     lostBacklinks: bigint("lost_backlinks", { mode: "number" }),
     newReferringDomains: bigint("new_referring_domains", { mode: "number" }),
     lostReferringDomains: bigint("lost_referring_domains", { mode: "number" }),
+    backlinksSpamScore: real("backlinks_spam_score"),
     capturedAt: timestampColumn("captured_at").notNull().default(isoNow),
   },
   (table) => [
@@ -545,6 +580,61 @@ export const backlinkSnapshots = pgTable(
       table.capturedAt,
     ),
   ],
+);
+
+// The latest run of a research tool from the app, per project, so the Overview
+// dashboard can show it later without buying it again. One row per tool and
+// target; keyword research and backlinks keep only their latest target.
+export const toolRuns = pgTable(
+  "tool_runs",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    tool: text("tool", {
+      enum: ["keyword_research", "domain_overview", "backlinks"],
+    }).notNull(),
+    // The seed keyword, or the domain looked up.
+    target: text("target").notNull(),
+    scope: text("scope"),
+    locationCode: integer("location_code"),
+    locationName: text("location_name"),
+    resultCount: integer("result_count"),
+    organicTraffic: bigint("organic_traffic", { mode: "number" }),
+    organicKeywords: bigint("organic_keywords", { mode: "number" }),
+    ranAt: timestampColumn("ran_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("tool_runs_project_tool_target_idx").on(
+      table.projectId,
+      table.tool,
+      table.target,
+    ),
+  ],
+);
+
+// The top rows of a tool run: keywords for keyword research and domain
+// overview, referring domains for backlinks.
+export const toolRunRows = pgTable(
+  "tool_run_rows",
+  {
+    runId: text("run_id")
+      .notNull()
+      .references(() => toolRuns.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    label: text("label").notNull(),
+    searchVolume: bigint("search_volume", { mode: "number" }),
+    cpc: real("cpc"),
+    keywordDifficulty: integer("keyword_difficulty"),
+    intent: text("intent"),
+    // The SERP position for a keyword, the domain rank for a referring domain.
+    rank: integer("rank"),
+    traffic: bigint("traffic", { mode: "number" }),
+    backlinks: bigint("backlinks", { mode: "number" }),
+    spamScore: real("spam_score"),
+  },
+  (table) => [primaryKey({ columns: [table.runId, table.position] })],
 );
 
 // Personal card positions for the Overview view of one project.

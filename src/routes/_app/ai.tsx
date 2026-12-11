@@ -107,7 +107,7 @@ function AiPage() {
             ) : (
               <>
                 <div className="mt-6 space-y-5">
-                  <ConnectAgents mcpUrl={mcpUrl} />
+                  <ConnectAgents />
 
                   <Card size="lg">
                     <CardHeader>
@@ -116,13 +116,16 @@ function AiPage() {
                       </CardTitle>
                       <CardDescription>
                         Connecting gives your agent the tools. The skills teach
-                        it how to run audits and research. Paste this prompt
-                        once you’re connected. It also sets up any agent not
-                        listed here.
+                        it how to run audits and research. Paste the setup
+                        prompt once you’re connected; it also sets up any agent
+                        not listed here. Already set up? The update prompt gets
+                        the latest skills and keeps your connection settings
+                        and personal edits.
                       </CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="flex flex-wrap items-center gap-x-3 gap-y-3">
                       <CopyButton
+                        variant="default"
                         size="lg"
                         value={prompt}
                         label="Copy setup prompt"
@@ -131,23 +134,7 @@ function AiPage() {
                           captureClientEvent("mcp:setup_prompt_copy")
                         }
                       />
-                    </CardContent>
-                  </Card>
-
-                  <Card size="lg">
-                    <CardHeader>
-                      <CardTitle>
-                        <h2>Update your skills</h2>
-                      </CardTitle>
-                      <CardDescription>
-                        Already connected? Paste the update prompt into your
-                        agent to get the latest {PRODUCT_NAME} skills while
-                        preserving your connection settings and personal edits.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-3">
                       <CopyButton
-                        variant="default"
                         size="lg"
                         value={getAgentUpdatePrompt(origin)}
                         label="Copy update prompt"

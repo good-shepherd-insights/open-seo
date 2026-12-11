@@ -1,7 +1,13 @@
-import type { listMcpConnections } from "@/serverFunctions/mcp-connections";
+import type { listAgentConnections } from "@/serverFunctions/mcp-connections";
 import { PRODUCT_NAME } from "@/shared/branding";
 
-type Connection = Awaited<ReturnType<typeof listMcpConnections>>[number];
+type AgentConnections = Awaited<ReturnType<typeof listAgentConnections>>;
+/** A live grant or a past sign-in: both carry what an agent is matched on. */
+type Connection = Pick<
+  | AgentConnections["connections"][number]
+  | AgentConnections["ended"][number],
+  "clientName" | "webChat"
+>;
 
 /**
  * How one agent adds our MCP server. "link" opens the agent's own install
@@ -11,7 +17,9 @@ type Connection = Awaited<ReturnType<typeof listMcpConnections>>[number];
 export type Agent = {
   name: string;
   note: string;
-  isConnected: (connection: Connection) => boolean;
+  /** Its logo, drawn on a tile of its brand color. */
+  logo: { src: string; background: string; size: number };
+  matches: (connection: Connection) => boolean;
   /** What to copy when adding it by hand. */
   code: string;
 } & (
@@ -31,14 +39,49 @@ export function getAgents(mcpUrl: string): Agent[] {
   return [
     {
       name: "Claude",
+      logo: {
+        src: "/images/agents/claude.svg",
+        background: "#f0eee6",
+        size: 28,
+      },
       note: "Opens Claude. On a team plan, an owner adds it.",
       kind: "link",
       href: `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(PRODUCT_NAME)}&connectorUrl=${encodeURIComponent(mcpUrl)}`,
       code: mcpUrl,
-      isConnected: ({ webChat }) => webChat === "claude",
+      matches: ({ webChat }) => webChat === "claude",
+    },
+    {
+      name: "Claude Code",
+      logo: {
+        src: "/images/agents/claude-code.svg",
+        background: "#1f1e1d",
+        size: 30,
+      },
+      note: "Run one command in your terminal.",
+      kind: "command",
+      code: `claude mcp add --transport http --scope user ${id} ${mcpUrl}`,
+      matches: named(/claude code/i),
+    },
+    {
+      name: "Cursor",
+      logo: {
+        src: "/images/agents/cursor.svg",
+        background: "#000",
+        size: 28,
+      },
+      note: "Opens Cursor.",
+      kind: "link",
+      href: `cursor://anysphere.cursor-deeplink/mcp/install?name=${id}&config=${encodeURIComponent(base64({ url: mcpUrl }))}`,
+      code: mcpUrl,
+      matches: named(/cursor/i),
     },
     {
       name: "Hermes",
+      logo: {
+        src: "/images/agents/hermes.svg",
+        background: "#fff",
+        size: 34,
+      },
       note: "Opens the Hermes desktop app.",
       kind: "link",
       href: `hermes://mcp/install?name=${id}&config=${base64({
@@ -49,55 +92,62 @@ export function getAgents(mcpUrl: string): Agent[] {
         .replaceAll("/", "_")
         .replaceAll("=", "")}`,
       code: `hermes mcp add ${id} --url ${mcpUrl} --auth oauth`,
-      isConnected: named(/hermes/i),
-    },
-    {
-      name: "Cursor",
-      note: "Opens Cursor.",
-      kind: "link",
-      href: `cursor://anysphere.cursor-deeplink/mcp/install?name=${id}&config=${encodeURIComponent(base64({ url: mcpUrl }))}`,
-      code: mcpUrl,
-      isConnected: named(/cursor/i),
+      matches: named(/hermes/i),
     },
     {
       name: "VS Code",
+      logo: {
+        src: "/images/agents/vscode.svg",
+        background: "#fff",
+        size: 28,
+      },
       note: "Opens VS Code.",
       kind: "link",
       href: `vscode:mcp/install?${encodeURIComponent(
         JSON.stringify({ name: id, type: "http", url: mcpUrl }),
       )}`,
       code: mcpUrl,
-      isConnected: named(/visual studio code|vs ?code/i),
-    },
-    {
-      name: "Claude Code",
-      note: "Run one command in your terminal.",
-      kind: "command",
-      code: `claude mcp add --transport http --scope user ${id} ${mcpUrl}`,
-      isConnected: named(/claude code/i),
+      matches: named(/visual studio code|vs ?code/i),
     },
     {
       name: "Codex",
+      logo: {
+        src: "/images/agents/codex.svg",
+        background: "#fff",
+        size: 40,
+      },
       note: "Run one command in your terminal.",
       kind: "command",
       code: `codex mcp add ${id} --url ${mcpUrl}`,
-      isConnected: named(/codex/i),
+      matches: named(/codex/i),
     },
     {
       name: "ChatGPT",
-      note: "Paste our address. Needs a ChatGPT plan that allows custom servers.",
+      logo: {
+        src: "/images/agents/chatgpt.svg",
+        background: "#fff",
+        size: 28,
+      },
+      note:
+        "Business and Enterprise plans. Pro can read only. On Business, an admin or owner adds it.",
       kind: "steps",
       href: "https://chatgpt.com/plugins",
       steps: [
         "Open Plugins, press + and choose Add custom MCP server.",
-        "Paste the address and choose OAuth.",
-        "Create it, press Install, then sign in.",
+        `Name it ${PRODUCT_NAME}, paste the address and choose OAuth.`,
+        "Tick the box to accept the risk warning, then press Create as a plugin.",
+        "Press Install, then sign in.",
       ],
       code: mcpUrl,
-      isConnected: ({ webChat }) => webChat === "chatgpt",
+      matches: ({ webChat }) => webChat === "chatgpt",
     },
     {
       name: "Gemini",
+      logo: {
+        src: "/images/agents/gemini.svg",
+        background: "#fff",
+        size: 30,
+      },
       note: "Paste our address. US personal accounts, 18 and over.",
       kind: "steps",
       href: "https://gemini.google.com",
@@ -106,10 +156,15 @@ export function getAgents(mcpUrl: string): Agent[] {
         "Paste the address and sign in.",
       ],
       code: mcpUrl,
-      isConnected: named(/gemini/i),
+      matches: named(/gemini/i),
     },
     {
       name: "Grok",
+      logo: {
+        src: "/images/agents/grok.svg",
+        background: "#000",
+        size: 28,
+      },
       note: "Paste our address.",
       kind: "steps",
       href: "https://grok.com/connectors",
@@ -118,10 +173,15 @@ export function getAgents(mcpUrl: string): Agent[] {
         "Paste the address and sign in.",
       ],
       code: mcpUrl,
-      isConnected: named(/grok/i),
+      matches: named(/grok/i),
     },
     {
       name: "Perplexity",
+      logo: {
+        src: "/images/agents/perplexity.svg",
+        background: "#091717",
+        size: 28,
+      },
       note: "Paste our address.",
       kind: "steps",
       href: "https://www.perplexity.ai",
@@ -130,7 +190,7 @@ export function getAgents(mcpUrl: string): Agent[] {
         "Paste the address and sign in.",
       ],
       code: mcpUrl,
-      isConnected: named(/perplexity/i),
+      matches: named(/perplexity/i),
     },
   ];
 }

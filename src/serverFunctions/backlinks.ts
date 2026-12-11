@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
+import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
 import {
   backlinksOverviewInputSchema,
   backlinksRowsPageRequestSchema,
@@ -24,6 +25,10 @@ export const getBacklinksOverview = createServerFn({
       },
       context,
     );
+    await DashboardToolRunService.recordBacklinksOverview(
+      context.projectId,
+      profile.overview,
+    );
     return profile.overview;
   });
 
@@ -43,13 +48,18 @@ export const getBacklinksReferringDomains = createServerFn({
 })
   .middleware(requireProjectContext)
   .validator(referringDomainsPageRequestSchema)
-  .handler(({ data, context }) =>
-    BacklinksService.profileReferringDomainsPage(
+  .handler(async ({ data, context }) => {
+    const page = await BacklinksService.profileReferringDomainsPage(
       data,
       context,
       WEB_SPAM_OPTIONS,
-    ),
-  );
+    );
+    await DashboardToolRunService.recordTopReferringDomains(
+      { ...data, projectId: context.projectId },
+      page.rows,
+    );
+    return page;
+  });
 
 export const getBacklinksTopPages = createServerFn({
   method: "POST",

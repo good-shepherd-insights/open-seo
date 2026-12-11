@@ -8,6 +8,10 @@ const helpers = vi.hoisted(() => ({
 }));
 
 const listClaimedGuestUserIds = vi.hoisted(() => vi.fn());
+const records = vi.hoisted(() => ({
+  listForUsers: vi.fn(),
+  deleteForGrant: vi.fn(),
+}));
 
 vi.mock("@/server/mcp/oauth-provider", () => ({
   getCapturedOAuthHelpers: () => helpers,
@@ -15,9 +19,13 @@ vi.mock("@/server/mcp/oauth-provider", () => ({
 vi.mock("@/server/auth/repositories/GuestAccountRepository", () => ({
   GuestAccountRepository: { listClaimedGuestUserIds },
 }));
+vi.mock("@/server/mcp/repositories/AgentConnectionRepository", () => ({
+  AgentConnectionRepository: records,
+}));
 
 beforeEach(() => {
   listClaimedGuestUserIds.mockResolvedValue([]);
+  records.listForUsers.mockResolvedValue([]);
 });
 
 it("lists grants newest first with the client name, chat app and bound organization", async () => {
@@ -56,6 +64,7 @@ it("lists grants newest first with the client name, chat app and bound organizat
       clientName: "MCP client",
       webChat: null,
       createdAt: 1_700_000_100_000,
+      lastUsedAt: null,
       organizationId: null,
     },
     {
@@ -63,6 +72,7 @@ it("lists grants newest first with the client name, chat app and bound organizat
       clientName: "Claude",
       webChat: "claude",
       createdAt: 1_700_000_000_000,
+      lastUsedAt: null,
       organizationId: "org-1",
     },
   ]);

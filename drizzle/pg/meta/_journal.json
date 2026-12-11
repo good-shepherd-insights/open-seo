@@ -400,6 +400,20 @@
       "when": 1797007739486,
       "tag": "0056_remove_stripe_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797018562666,
+      "tag": "0057_agent_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797018597558,
+      "tag": "0058_dashboard_tool_runs",
+      "breakpoints": true
     }
   ]
 }

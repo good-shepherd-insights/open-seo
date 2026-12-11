@@ -9,6 +9,7 @@ import {
 import { DomainService } from "@/server/features/domain/services/DomainService";
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
 import { resolveLabsMarket } from "@/shared/keyword-locations";
+import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
 
 function shouldUseDomainE2eFixtures() {
   return import.meta.env.VITE_E2E_DOMAIN_FIXTURES === "1";
@@ -33,7 +34,10 @@ export const getDomainOverview = createServerFn({ method: "POST" })
     }
 
     const overview = await DomainService.getOverview(input, context);
-    await recordResearchStep(context.projectId, "competitor");
+    await Promise.all([
+      recordResearchStep(context.projectId, "competitor"),
+      DashboardToolRunService.recordDomainOverview(input, overview),
+    ]);
     return overview;
   });
 
@@ -66,7 +70,9 @@ export const getDomainKeywordsPage = createServerFn({ method: "POST" })
       return fixtures.getFixtureKeywordsPage(input);
     }
 
-    return DomainService.getKeywordsPage(input, context);
+    const page = await DomainService.getKeywordsPage(input, context);
+    await DashboardToolRunService.recordDomainTopKeywords(input, page.keywords);
+    return page;
   });
 
 export const getDomainPagesPage = createServerFn({ method: "POST" })

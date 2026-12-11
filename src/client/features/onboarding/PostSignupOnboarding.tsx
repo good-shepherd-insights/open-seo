@@ -14,7 +14,8 @@ type PostSignupOnboardingProps = {
   onBack: () => void;
   onStepChange: (step: number) => void;
   onSkip: () => void;
-  onFinish: () => void;
+  /** Finishes onboarding, then goes to `href` or the default landing page. */
+  onFinish: (href?: string) => void;
   isSaving: boolean;
   accountMenu: ReactNode;
   /** Prefill for the website step, from the marketing site's free check. */

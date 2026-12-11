@@ -28,6 +28,10 @@ vi.mock("@/server/features/activation/mcpActivation", () => ({
   recordExternalMcpToolCall: mocks.recordExternalMcpToolCall,
 }));
 
+vi.mock("@/server/mcp/agent-sign-ins", () => ({
+  AgentSignIns: { recordAgentUse: () => Promise.resolve() },
+}));
+
 vi.mock("@/server/lib/self-host-telemetry", () => ({
   incrementSelfHostMcpToolCallCount: mocks.incrementSelfHostMcpToolCallCount,
 }));

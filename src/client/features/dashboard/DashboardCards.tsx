@@ -1,18 +1,9 @@
 import { GoogleSearchConsoleLogo } from "@/client/features/integrations/GoogleProductLogos";
-import { startAudit } from "@/serverFunctions/audit";
-import { EmptyState } from "@/client/components/EmptyState";
-import { QueryError } from "@/client/components/QueryState";
 import { Globe, LoaderCircle, ScanSearch } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
 import { Progress } from "@/client/components/ui/progress";
-import { Button } from "@/client/components/ui/button";
 import { Link } from "@tanstack/react-router";
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
@@ -27,10 +18,11 @@ import {
 import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance";
 import { DateRangeSelect } from "@/client/features/search-performance/SearchPerformanceSelects";
 import {
-  cardMetaClass,
   cardTableClass,
-  formatDay,
+  formatRunDay,
+  LastRunLine,
   moreDetailsClass,
+  ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
 import {
   MetricRow,
@@ -176,61 +168,33 @@ const siteHealthIcon = <Globe className="size-5" />;
 export function AuditHealthCard({
   projectId,
   audit,
-  domain,
 }: {
   projectId: string;
   audit: DashboardAuditSummary | null;
-  domain: string | null;
 }) {
-  const queryClient = useQueryClient();
-  const scan = useMutation({
-    mutationFn: () =>
-      startAudit({
-        data: {
-          projectId,
-          startUrl: `https://${domain}`,
-          maxPages: 50,
-          renderJavaScript: true,
-        },
-      }),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ["dashboardOverview", projectId],
-      }),
-    meta: { errorToast: false },
-  });
+  const openAudit = (
+    <Link
+      to="/p/$projectId/audit"
+      params={{ projectId }}
+      search={audit ? { auditId: audit.id, tab: "overview" } : {}}
+      className={moreDetailsClass}
+    >
+      Open Site audit
+    </Link>
+  );
   if (!audit)
     return (
-      <CardShell title="Site health" sam="Site health" icon={siteHealthIcon}>
-        <EmptyState
-          variant="plain"
+      <CardShell
+        title="Site health"
+        sam="Site health"
+        icon={siteHealthIcon}
+        action={openAudit}
+      >
+        <ToolNotRun
           icon={ScanSearch}
-          title="Find what's holding your website back"
-          description="Scan up to 50 pages for broken links, missing titles and pages Google can't index."
-          action={
-            <>
-              {domain ? (
-                <Button disabled={scan.isPending} onClick={() => scan.mutate()}>
-                  {scan.isPending ? "Starting scan…" : "Scan my website"}
-                </Button>
-              ) : (
-                <Button
-                  nativeButton={false}
-                  render={
-                    <Link to="/p/$projectId/settings" params={{ projectId }} />
-                  }
-                >
-                  Add your website
-                </Button>
-              )}
-              {scan.isError && (
-                <QueryError
-                  error={scan.error}
-                  fallback="Could not start your scan"
-                />
-              )}
-            </>
-          }
+          tool="Site audit"
+          description="Scan your website for broken links, missing titles and pages Google can't index, and the top issues show here."
+          link={<Link to="/p/$projectId/audit" params={{ projectId }} />}
         />
       </CardShell>
     );
@@ -296,24 +260,17 @@ export function AuditHealthCard({
       title="Site health"
       sam="Site health"
       icon={siteHealthIcon}
-      titleInfo={
-        audit.status === AuditStatus.Completed ? (
-          <span className={cardMetaClass}>
-            {audit.pagesCrawled} pages checked · {formatDay(audit.startedAt)}
-          </span>
-        ) : null
-      }
-      action={
-        <Link
-          to="/p/$projectId/audit"
-          params={{ projectId }}
-          search={{ auditId: audit.id, tab: "overview" }}
-          className={moreDetailsClass}
-        >
-          Review issues
-        </Link>
-      }
+      action={openAudit}
     >
+      <LastRunLine
+        parts={[
+          `Last scan ${formatRunDay(audit.startedAt)}`,
+          audit.startUrl,
+          audit.status === AuditStatus.Completed
+            ? `${audit.pagesCrawled} pages checked`
+            : null,
+        ]}
+      />
       {audit.status === AuditStatus.Failed && (
         <p className="mb-4 text-sm text-destructive">
           The latest scan didn’t finish. Review the results or try again.

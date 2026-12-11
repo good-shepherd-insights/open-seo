@@ -26,11 +26,17 @@ export const dashboardStepDismissalSchema = dashboardProjectInputSchema.extend({
 });
 
 export const overviewCardIdSchema = z.enum([
-  "newQueries",
+  "keywordResearch",
+  "domainOverview",
+  "competitors",
+  "rankTracking",
+  "localSeo",
+  "backlinks",
+  "audit",
   "gsc",
   "ga4",
-  "audit",
-  "backlinks",
+  "newQueries",
+  "savedKeywords",
 ]);
 export type OverviewCardId = z.infer<typeof overviewCardIdSchema>;
 export const overviewCardOrderInputSchema = dashboardProjectInputSchema.extend({

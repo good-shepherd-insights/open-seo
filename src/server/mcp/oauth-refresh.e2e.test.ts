@@ -53,6 +53,13 @@ vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: () => Promise.resolve(),
 }));
 
+vi.mock("@/server/mcp/agent-sign-ins", () => ({
+  AgentSignIns: {
+    recordAgentSignIn: () => Promise.resolve(),
+    recordAgentTokens: () => Promise.resolve(),
+  },
+}));
+
 // The API side of the provider: echo the decrypted grant props back so tests
 // can assert what a tool call would actually see after each token exchange.
 vi.mock("@/server/mcp/transport", () => ({

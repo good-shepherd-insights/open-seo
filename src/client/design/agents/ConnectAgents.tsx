@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { CopyButton } from "@/client/components/CopyButton";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -10,117 +11,257 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
+import {
+  AGENT_CONNECTIONS_QUERY_KEY,
+  needsAttention,
+  useAgentStatuses,
+  type AgentStatus,
+} from "@/client/features/agents/useAgentStatuses";
+import { formatRelativeTime } from "@/client/lib/relative-time";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { usesBetterAuthClient } from "@/lib/auth-mode";
-import { listMcpConnections } from "@/serverFunctions/mcp-connections";
-import { getAgents, type Agent } from "./agentLinks";
+import { disconnectAgent } from "@/serverFunctions/mcp-connections";
+import { PRODUCT_NAME } from "@/shared/branding";
+import type { Agent } from "./agentLinks";
 
 const APP_OPENS_WITHIN_MS = 15_000;
 
-/** Each agent's own way to add our MCP server, and whether it is connected. */
-export function ConnectAgents({ mcpUrl }: { mcpUrl: string }) {
+/**
+ * The one list of agents: each one's own way to add our MCP server, and where
+ * it stands for the signed-in person.
+ */
+export function ConnectAgents() {
   const [opened, setOpened] = useState<{ name: string; at: number } | null>(
     null,
   );
-  const connections = useQuery({
-    queryKey: ["mcpConnections"],
-    queryFn: () => listMcpConnections(),
-    enabled: usesBetterAuthClient(),
+  const [disconnecting, setDisconnecting] = useState<AgentStatus | null>(null);
+  const { statuses } = useAgentStatuses({
     // Someone is adding one now: notice when they come back signed in.
     refetchInterval: opened === null ? false : 3_000,
   });
+  const queryClient = useQueryClient();
+  const disconnect = useMutation({
+    mutationFn: (status: AgentStatus) =>
+      disconnectAgent({
+        data: { grantIds: status.grantIds, recordIds: status.recordIds },
+      }),
+    onSuccess: () => {
+      captureClientEvent("mcp:connection_revoked", { kind: "oauth" });
+      toast.success("Agent disconnected");
+      setDisconnecting(null);
+      void queryClient.invalidateQueries({
+        queryKey: AGENT_CONNECTIONS_QUERY_KEY,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["mcpConnections"] });
+    },
+  });
+
+  const connected = statuses.filter(
+    (status) => status.status === "connected",
+  ).length;
+  const attention = statuses.filter(needsAttention).length;
+  const summary = [
+    connected ? `${connected} connected` : null,
+    attention
+      ? `${attention} need${attention === 1 ? "s" : ""} attention`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <Card size="lg">
-      <CardHeader>
-        <CardTitle>
-          <h2>Connect your agent</h2>
-        </CardTitle>
-        <CardDescription>
-          Pick the one you use. Where there’s an Add button, it opens with
-          everything filled in. You approve it, then sign in here.
-        </CardDescription>
+      <CardHeader className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <CardTitle>
+            <h2>Your agents</h2>
+          </CardTitle>
+          <CardDescription>
+            Pick the one you use. Where there’s an Add button, it opens with
+            everything filled in. You approve it, then sign in here.
+            Connections belong to you, not the whole workspace.
+          </CardDescription>
+        </div>
+        {summary ? (
+          <span className="text-sm text-foreground/80">{summary}</span>
+        ) : null}
       </CardHeader>
       <CardContent>
-        {getAgents(mcpUrl).map((agent) => (
-          <AgentRow
-            key={agent.name}
-            agent={agent}
-            connected={connections.data?.some(agent.isConnected) ?? false}
-            openedAt={opened?.name === agent.name ? opened.at : null}
-            onOpen={(open) =>
-              setOpened(open ? { name: agent.name, at: Date.now() } : null)
-            }
-          />
-        ))}
+        <ul>
+          {statuses.map((status) => (
+            <AgentRow
+              key={status.agent.name}
+              status={status}
+              openedAt={opened?.name === status.agent.name ? opened.at : null}
+              onOpen={(open) =>
+                setOpened(
+                  open ? { name: status.agent.name, at: Date.now() } : null,
+                )
+              }
+              onDisconnect={() => setDisconnecting(status)}
+            />
+          ))}
+        </ul>
       </CardContent>
+      {disconnecting ? (
+        <ConfirmDialog
+          title={`Disconnect ${disconnecting.agent.name}?`}
+          confirmLabel="Disconnect"
+          destructive
+          pending={disconnect.isPending}
+          onClose={() => setDisconnecting(null)}
+          onConfirm={() => disconnect.mutate(disconnecting)}
+        >
+          {`It will have to sign in to ${PRODUCT_NAME} again.`}
+        </ConfirmDialog>
+      ) : null}
     </Card>
   );
 }
 
 function AgentRow({
-  agent,
-  connected,
+  status,
   openedAt,
   onOpen,
+  onDisconnect,
 }: {
-  agent: Agent;
-  connected: boolean;
+  status: AgentStatus;
   openedAt: number | null;
   onOpen: (open: boolean) => void;
+  onDisconnect: () => void;
 }) {
+  const { agent } = status;
   const onAdd = (next: boolean) => {
     onOpen(next);
     if (next)
       captureClientEvent("mcp:add_to_agent_click", { agent: agent.name });
   };
+  const connected = status.status === "connected";
+  // A connected agent needs no Add button; a command can still be shown, to
+  // add it on another computer.
+  const showAdd = !connected || agent.kind === "command";
+  // Reconnecting or trying again is the same move as adding it.
+  const addLabel =
+    status.status === "expired"
+      ? "Reconnect"
+      : status.status === "failed"
+        ? "Try again"
+        : null;
+
   return (
-    <div className="border-t border-border py-3 text-[15px] first:border-t-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-56">
-          <p className="font-medium">{agent.name}</p>
-          <p className="text-sm text-muted-foreground">{agent.note}</p>
+    <li className="border-t border-border py-3.5 first:border-t-0">
+      <div className="grid items-center gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1fr)_320px_300px]">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span
+            className="inline-flex size-12 flex-none items-center justify-center overflow-hidden rounded-xl shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
+            style={{ background: agent.logo.background }}
+          >
+            <img
+              src={agent.logo.src}
+              alt=""
+              width={agent.logo.size}
+              height={agent.logo.size}
+            />
+          </span>
+          <div className="min-w-0">
+            <p className="font-semibold">{agent.name}</p>
+            <p className="text-sm text-muted-foreground">{agent.note}</p>
+          </div>
         </div>
-        {connected ? (
-          <p
-            role="status"
-            className="inline-flex min-h-11 items-center gap-1.5 text-success"
-          >
-            <Check className="size-4" aria-hidden />
-            Connected
-          </p>
-        ) : agent.kind === "link" ? (
-          <Button
-            nativeButton={false}
-            render={
-              <a
-                href={agent.href}
-                target={agent.href.startsWith("https") ? "_blank" : undefined}
-                rel="noreferrer"
-              />
-            }
-            onClick={() => onAdd(true)}
-          >
-            Add to {agent.name}
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            aria-expanded={openedAt !== null}
-            onClick={() => onAdd(openedAt === null)}
-          >
-            {agent.kind === "command" ? "Show command" : "Show steps"}
-          </Button>
-        )}
+        <StatusText status={status} />
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          {showAdd && agent.kind === "link" ? (
+            <Button
+              nativeButton={false}
+              render={
+                <a
+                  href={agent.href}
+                  target={agent.href.startsWith("https") ? "_blank" : undefined}
+                  rel="noreferrer"
+                />
+              }
+              onClick={() => onAdd(true)}
+            >
+              {addLabel ?? `Add to ${agent.name}`}
+            </Button>
+          ) : null}
+          {showAdd && agent.kind !== "link" ? (
+            <Button
+              variant={addLabel ? "default" : "outline"}
+              aria-expanded={openedAt !== null}
+              onClick={() => onAdd(openedAt === null)}
+            >
+              {openedAt !== null
+                ? agent.kind === "command"
+                  ? "Hide command"
+                  : "Hide steps"
+                : (addLabel ??
+                  (agent.kind === "command" ? "Show command" : "Show steps"))}
+            </Button>
+          ) : null}
+          {connected || status.status === "expired" ? (
+            <Button
+              variant="ghost"
+              className="text-muted-foreground"
+              onClick={onDisconnect}
+            >
+              Disconnect
+            </Button>
+          ) : null}
+        </div>
       </div>
-      {openedAt !== null && !connected ? (
+      {openedAt !== null && showAdd ? (
         // A new press starts the wait again.
-        <ByHand key={openedAt} agent={agent} />
+        <ByHand key={openedAt} agent={agent} connected={connected} />
+      ) : null}
+    </li>
+  );
+}
+
+function StatusText({ status }: { status: AgentStatus }) {
+  const [title, detail, tone] =
+    status.status === "connected"
+      ? [
+          "Connected",
+          status.lastUsedAt
+            ? `Last used ${formatRelativeTime(status.lastUsedAt)}`
+            : "Not used yet",
+          "text-success",
+        ]
+      : status.status === "expired"
+        ? [
+            "Sign-in expired",
+            `${status.at ? `Expired ${formatDay(status.at)}. ` : ""}Your agent can’t reach your data until you reconnect.`,
+            "text-destructive",
+          ]
+        : status.status === "failed"
+          ? [
+              "Couldn’t connect",
+              `${status.reason ?? "Sign-in didn’t finish"}${status.at ? ` at ${formatMoment(status.at)}` : ""}.`,
+              "text-destructive",
+            ]
+          : ["Not connected", null, "text-muted-foreground"];
+  return (
+    <div role="status">
+      <p className={`text-sm ${tone}`}>{title}</p>
+      {detail ? (
+        <p className="text-[13px] text-muted-foreground">{detail}</p>
       ) : null}
     </div>
   );
 }
 
-function ByHand({ agent }: { agent: Agent }) {
+const formatDay = (ms: number) =>
+  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+// A time today, a day before that.
+function formatMoment(ms: number) {
+  const date = new Date(ms);
+  return date.toDateString() === new Date().toDateString()
+    ? date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    : formatDay(ms);
+}
+
+function ByHand({ agent, connected }: { agent: Agent; connected: boolean }) {
   const [late, setLate] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setLate(true), APP_OPENS_WITHIN_MS);
@@ -130,11 +271,13 @@ function ByHand({ agent }: { agent: Agent }) {
     <div className="mt-3 flex flex-col gap-2.5 rounded-lg bg-background px-4 py-3.5 text-sm">
       <p role="status" className="text-muted-foreground">
         {agent.kind === "command"
-          ? "Run this, then sign in when it asks."
+          ? connected
+            ? "Run this to add it on another computer."
+            : "Run this, then sign in when it asks."
           : agent.kind === "steps"
             ? "Copy this address, then:"
             : late
-              ? `${agent.name} didn’t open? Make sure it’s installed, or add it yourself:`
+              ? `${agent.name} didn’t finish. Make sure it’s installed and approve the request, or add it yourself:`
               : `Waiting for you to approve it in ${agent.name}. If nothing opened, add it yourself:`}
       </p>
       {agent.kind === "steps" ? (

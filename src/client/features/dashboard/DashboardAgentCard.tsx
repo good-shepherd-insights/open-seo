@@ -7,48 +7,36 @@ import { CopyButton } from "@/client/components/CopyButton";
 import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
 import { ONE_CLICK_INSTALLS } from "@/client/features/ai-mcp/agentInstalls";
-import { getAgentConnectPrompt } from "@/client/features/ai-mcp/agentSetupPrompt";
+import { AgentStrip } from "@/client/features/agents/AgentStrip";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { dismissDashboardAgentCard } from "@/serverFunctions/dashboard";
 import { listMcpConnections } from "@/serverFunctions/mcp-connections";
 
 const actionClassName = "h-9 px-3 text-xs sm:text-sm";
 
-// For people who haven't connected an agent.
-export function DashboardAgentCard({ projectId }: { projectId: string }) {
+// For people with no agent of their own, or one that needs attention: the
+// shared strip that sends them to Agent setup, dismissable per project.
+export function DashboardAgentStrip({ projectId }: { projectId: string }) {
+  const dismiss = useDismissAgentCard(projectId);
   return (
-    <AgentCard
-      projectId={projectId}
-      icons={ONE_CLICK_INSTALLS.map(({ Icon }) => Icon)}
-      title={`Use ${PRODUCT_NAME} in ChatGPT or Claude`}
-      description="Research keywords and audit your site from the chatbot you already use."
-    >
-      {ONE_CLICK_INSTALLS.map(({ agent, name, newChatUrl, Icon }) => (
-        <Button
-          key={agent}
-          variant="outline"
-          className={actionClassName}
-          nativeButton={false}
-          render={
-            <a
-              href={newChatUrl(getAgentConnectPrompt(window.location.origin))}
-              target="_blank"
-              rel="noreferrer"
-            />
-          }
-          onClick={() =>
-            captureClientEvent("onboarding:add_to_agent_click", {
-              agent,
-              source: "dashboard",
-            })
-          }
-        >
-          <Icon data-icon="inline-start" />
-          Add to {name}
-        </Button>
-      ))}
-    </AgentCard>
+    <AgentStrip
+      hideWhenConnected
+      onDismiss={dismiss.isPending ? undefined : () => dismiss.mutate()}
+    />
   );
+}
+
+function useDismissAgentCard(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => dismissDashboardAgentCard({ data: { projectId } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["dashboardActivation", projectId],
+      });
+      captureClientEvent("dashboard:agent_card_dismiss");
+    },
+  });
 }
 
 // For people whose agent is connected but hasn't used the app yet: opens a new
@@ -124,16 +112,7 @@ function AgentCard({
   description: string;
   children: ReactNode;
 }) {
-  const queryClient = useQueryClient();
-  const dismiss = useMutation({
-    mutationFn: () => dismissDashboardAgentCard({ data: { projectId } }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["dashboardActivation", projectId],
-      });
-      captureClientEvent("dashboard:agent_card_dismiss");
-    },
-  });
+  const dismiss = useDismissAgentCard(projectId);
 
   return (
     <Card
