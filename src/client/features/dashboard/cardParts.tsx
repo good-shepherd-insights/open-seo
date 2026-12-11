@@ -11,6 +11,12 @@ export const moreDetailsClass = cn(
   "px-0",
 );
 
+/** A card's link to its tool: an arrow icon, named by its aria-label and title. */
+export const openToolClass = cn(
+  buttonVariants({ variant: "ghost", size: "icon" }),
+  "size-11 text-foreground/80 [&_svg:not([class*='size-'])]:size-[18px]",
+);
+
 /** Supporting text beside a card title. */
 export const cardMetaClass = "text-sm font-normal text-muted-foreground";
 

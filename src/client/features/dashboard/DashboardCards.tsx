@@ -1,5 +1,5 @@
 import { GoogleSearchConsoleLogo } from "@/client/features/integrations/GoogleProductLogos";
-import { Globe, LoaderCircle, ScanSearch } from "lucide-react";
+import { ArrowUpRight, Globe, LoaderCircle, ScanSearch } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
 import { Progress } from "@/client/components/ui/progress";
 import { Link } from "@tanstack/react-router";
@@ -22,6 +22,7 @@ import {
   formatRunDay,
   LastRunLine,
   moreDetailsClass,
+  openToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
 import {
@@ -102,9 +103,11 @@ export function GscCard({
           to="/p/$projectId/search-performance"
           params={{ projectId }}
           search={{ range: dateRange }}
-          className={moreDetailsClass}
+          className={openToolClass}
+          aria-label="Open Search Console insights"
+          title="Open Search Console insights"
         >
-          View GSC insights
+          <ArrowUpRight />
         </Link>
       }
     >
@@ -177,9 +180,11 @@ export function AuditHealthCard({
       to="/p/$projectId/audit"
       params={{ projectId }}
       search={audit ? { auditId: audit.id, tab: "overview" } : {}}
-      className={moreDetailsClass}
+      className={openToolClass}
+      aria-label="Open Site audit"
+      title="Open Site audit"
     >
-      Open Site audit
+      <ArrowUpRight />
     </Link>
   );
   if (!audit)

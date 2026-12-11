@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bookmark, MapPin, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Bookmark, MapPin, TrendingUp } from "lucide-react";
 import { sortBy } from "remeda";
 import { cn } from "cn";
 import { CardShell } from "@/client/components/CardShell";
@@ -24,7 +24,7 @@ import {
   formatRunDay,
   formatRunTime,
   LastRunLine,
-  moreDetailsClass,
+  openToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
 import { distanceUnitQueryOptions } from "@/client/features/settings/distanceUnitQueries";
@@ -91,17 +91,21 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
           <Link
             to="/p/$projectId/rank-tracking/$configId"
             params={{ projectId, configId: config.id }}
-            className={moreDetailsClass}
+            className={openToolClass}
+            aria-label="Open Rank tracking"
+            title="Open Rank tracking"
           >
-            Open Rank tracking
+            <ArrowUpRight />
           </Link>
         ) : (
           <Link
             to="/p/$projectId/rank-tracking"
             params={{ projectId }}
-            className={moreDetailsClass}
+            className={openToolClass}
+            aria-label="Open Rank tracking"
+            title="Open Rank tracking"
           >
-            Open Rank tracking
+            <ArrowUpRight />
           </Link>
         )
       }
@@ -267,17 +271,21 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
           <Link
             to="/p/$projectId/local-seo/$trackerId"
             params={{ projectId, trackerId: latest.trackerId }}
-            className={moreDetailsClass}
+            className={openToolClass}
+            aria-label="Open Local SEO"
+            title="Open Local SEO"
           >
-            Open Local SEO
+            <ArrowUpRight />
           </Link>
         ) : (
           <Link
             to="/p/$projectId/local-seo"
             params={{ projectId }}
-            className={moreDetailsClass}
+            className={openToolClass}
+            aria-label="Open Local SEO"
+            title="Open Local SEO"
           >
-            Open Local SEO
+            <ArrowUpRight />
           </Link>
         )
       }
@@ -399,9 +407,11 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
         <Link
           to="/p/$projectId/saved"
           params={{ projectId }}
-          className={moreDetailsClass}
+          className={openToolClass}
+          aria-label="Open Saved keywords"
+          title="Open Saved keywords"
         >
-          Open Saved keywords
+          <ArrowUpRight />
         </Link>
       }
     >

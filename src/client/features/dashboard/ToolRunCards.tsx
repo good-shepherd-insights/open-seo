@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Gauge, Link2, Search, Users } from "lucide-react";
+import { ArrowUpRight, Gauge, Link2, Search, Users } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
@@ -35,6 +35,7 @@ import {
   formatRunTime,
   LastRunLine,
   moreDetailsClass,
+  openToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
 import { LOCATION_OPTIONS } from "@/shared/keyword-locations";
@@ -89,9 +90,11 @@ export function KeywordResearchCard({
           to="/p/$projectId/keywords"
           params={{ projectId }}
           search={run ? { q: run.target, ...location } : {}}
-          className={moreDetailsClass}
+          className={openToolClass}
+          aria-label="Open Keyword research"
+          title="Open Keyword research"
         >
-          Open Keyword research
+          <ArrowUpRight />
         </Link>
       }
     >
@@ -221,9 +224,11 @@ export function DomainOverviewCard({
           to="/p/$projectId/domain"
           params={{ projectId }}
           search={domainSearch(run)}
-          className={moreDetailsClass}
+          className={openToolClass}
+          aria-label="Open Domain overview"
+          title="Open Domain overview"
         >
-          Open Domain overview
+          <ArrowUpRight />
         </Link>
       }
     >
@@ -308,9 +313,11 @@ export function CompetitorsCard({
         <Link
           to="/p/$projectId/domain"
           params={{ projectId }}
-          className={moreDetailsClass}
+          className={openToolClass}
+          aria-label="Open Domain overview"
+          title="Open Domain overview"
         >
-          Open Domain overview
+          <ArrowUpRight />
         </Link>
       }
     >
@@ -415,9 +422,11 @@ export function BacklinksCard({
           to="/p/$projectId/backlinks"
           params={{ projectId }}
           search={run ? { target: run.target, scope } : {}}
-          className={moreDetailsClass}
+          className={openToolClass}
+          aria-label="Open Backlinks"
+          title="Open Backlinks"
         >
-          Open Backlinks
+          <ArrowUpRight />
         </Link>
       }
     >
