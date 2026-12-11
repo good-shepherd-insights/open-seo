@@ -365,7 +365,9 @@ describe("rendering usage", () => {
       cloudflareAttempts: 250,
       contextCredits: 250,
     });
-  });
+    // 250 paced, rendered pages run through every fake timer: past the 5s
+    // default on CI runners.
+  }, 20_000);
 });
 
 describe("rendering credit hold", () => {
