@@ -9,6 +9,7 @@ import { QueryState } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
 import { ReportTemplateForm } from "@/client/features/reports/ReportTemplateForm";
 import { ReportTemplatesList } from "@/client/features/reports/ReportTemplatesList";
+import { SamCreatePanels } from "@/client/features/reports/SamCreatePanels";
 import {
   reportsQueryKey,
   reportTemplatesQueryKey,
@@ -76,7 +77,7 @@ function ReportTemplatesPage() {
           }
           title="Report templates"
           sam="Report templates"
-          description="Reusable briefs your agents follow when they write a report: who it is for, which sections it has, and how it should sound."
+          description="Reusable briefs SAM and your agents follow when they write a report: who it is for, which sections it has, and how it should sound."
           actions={
             <Button onClick={() => setForm({})}>
               <Plus data-icon="inline-start" />
@@ -84,6 +85,8 @@ function ReportTemplatesPage() {
             </Button>
           }
         />
+
+        <SamCreatePanels projectId={projectId} kind="template" />
 
         <QueryState
           query={templatesQuery}
