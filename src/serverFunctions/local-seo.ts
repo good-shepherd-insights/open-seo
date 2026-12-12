@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { savedResult } from "@/server/features/saved-results/savedResult";
 import { LocalSeoService } from "@/server/features/local-seo/services/LocalSeoService";
 import { requireProjectContext } from "./middleware";
 import {
@@ -21,20 +20,13 @@ export const lookupLocalBusiness = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(localLookupSchema)
   .handler(({ data, context }) =>
-    savedResult({
-      kind: "local_business_lookup",
+    LocalSeoService.lookupBusiness(
+      context.projectId,
+      data.query,
+      data.locationName,
+      context.project.languageCode,
       context,
-      target: data.query,
-      request: { ...data, languageCode: context.project.languageCode },
-      fetch: () =>
-        LocalSeoService.lookupBusiness(
-          context.projectId,
-          data.query,
-          data.locationName,
-          context.project.languageCode,
-          context,
-        ),
-    }),
+    ),
   );
 export const createLocalTracker = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

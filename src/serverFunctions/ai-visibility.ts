@@ -27,17 +27,10 @@ export const generateAiVisibilityPrompts = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(generateAiPromptsSchema)
   .handler(({ data, context }) =>
-    savedResult({
-      kind: "ai_prompt_ideas",
+    AiVisibilityService.generatePrompts(
+      { ...data, projectId: context.projectId },
       context,
-      target: context.project.domain ?? "",
-      request: data,
-      fetch: () =>
-        AiVisibilityService.generatePrompts(
-          { ...data, projectId: context.projectId },
-          context,
-        ),
-    }),
+    ),
   );
 
 export const researchAiVisibilityPrompts = createServerFn({ method: "POST" })

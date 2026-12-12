@@ -2,6 +2,7 @@ import { DashboardSiteService } from "@/server/features/dashboard/services/Dashb
 import { AppError } from "@/server/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
 import { savedHandler } from "@/server/features/saved-results/savedResult";
+import { GscService } from "@/server/features/gsc/services/GscService";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { DashboardService } from "@/server/features/dashboard/services/DashboardService";
 import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
@@ -130,6 +131,7 @@ export const getDashboardKeywords = createServerFn({ method: "POST" })
           context.organizationId,
         ),
       (result) => !result.stale && result.value.connected,
+      GscService.getSiteUrl,
     ),
   );
 export const getDashboardBacklinks = createServerFn({ method: "POST" })
@@ -164,6 +166,7 @@ export const getDashboardEmergingQueries = createServerFn({ method: "POST" })
           context.organizationId,
         ),
       (result) => !result.stale && result.value.connected,
+      GscService.getSiteUrl,
     ),
   );
 

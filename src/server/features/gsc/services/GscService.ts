@@ -60,6 +60,11 @@ async function getConnection(projectId: string): Promise<GscConnection | null> {
   return GscConnectionRepository.getByProjectId(projectId);
 }
 
+/** The connected property: saved Search Console results are kept per site. */
+async function getSiteUrl(projectId: string) {
+  return (await getConnection(projectId))?.siteUrl;
+}
+
 /** Whether this user has linked a google-search-console grant (regardless of
  *  whether they've picked a property yet). Drives the connect-vs-pick UI. */
 async function userHasGrant(userId: string): Promise<boolean> {
@@ -331,6 +336,7 @@ async function inspectUrls(input: {
 
 export const GscService = {
   getConnection,
+  getSiteUrl,
   userHasGrant,
   listSitesForUserWithGrantStatus,
   setSite,

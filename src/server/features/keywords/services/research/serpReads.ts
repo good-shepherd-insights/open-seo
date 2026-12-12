@@ -8,7 +8,11 @@ import {
 } from "@/server/lib/dataforseo";
 import { serpSnapshotItemSchema } from "@/server/lib/dataforseo/serp";
 import { AppError } from "@/server/lib/errors";
-import { getCachedStrict, setCached } from "@/server/lib/r2-cache";
+import {
+  getCachedStrict,
+  isRefreshing,
+  setCached,
+} from "@/server/lib/r2-cache";
 
 // Polling stops 40 s into the call so it answers inside the 60 s many MCP
 // clients wait. A search usually finishes within about 20 s.
@@ -113,7 +117,10 @@ export async function readSerps(
       const receipt = readReceiptSchema.safeParse(
         await getCachedStrict(receiptKey),
       );
-      return receipt.success ? receipt.data : null;
+      // A Refresh buys the search again unless it is still being collected.
+      if (!receipt.success || (isRefreshing() && "items" in receipt.data))
+        return null;
+      return receipt.data;
     }),
   );
 

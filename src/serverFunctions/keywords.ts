@@ -54,6 +54,7 @@ export const researchKeywords = createServerFn({ method: "POST" })
       target: input.keywords.join(", "),
       request: cacheKey,
       fetch: () => KeywordResearchService.research(input, context),
+      keep: (result) => result.rows.length > 0,
     });
     await Promise.all([
       recordResearchStep(context.projectId, "keywords"),
@@ -167,6 +168,8 @@ export const getSerpAnalysis = createServerFn({ method: "POST" })
       target: input.keyword,
       request: input,
       fetch: () => KeywordResearchService.getSerpAnalysis(input, context),
+      // DataForSEO reports "no results" transiently.
+      keep: (result) => result.items.length > 0,
     });
   });
 

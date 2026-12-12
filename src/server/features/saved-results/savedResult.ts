@@ -1,10 +1,7 @@
 import { getRequest } from "@tanstack/react-start/server";
 import { SavedResultRepository } from "@/server/features/saved-results/SavedResultRepository";
 import { buildCacheKey, skipCacheWrittenBefore } from "@/server/lib/r2-cache";
-import { REFRESH_HEADERS } from "@/shared/saved-results";
-
-/** A list comes back as it was; any other result carries the date it was fetched. */
-type Saved<T> = T extends unknown[] ? T : T & { savedAt: string };
+import { REFRESH_HEADER } from "@/shared/saved-results";
 
 /**
  * Every result the app fetches goes through here, from its server function.
@@ -25,7 +22,7 @@ export async function savedResult<T extends object>(input: {
   fetch: () => Promise<T>;
   /** False for a result that must not be kept, such as "not connected". */
   keep?: (result: T) => boolean;
-}): Promise<Saved<T>> {
+}): Promise<T & { savedAt: string }> {
   const { projectId, organizationId } = input.context;
   const requestKey =
     typeof input.request === "string"
@@ -36,7 +33,7 @@ export async function savedResult<T extends object>(input: {
           projectId: undefined,
           organizationId,
         });
-  const refresh = getRequest().headers.has(Object.keys(REFRESH_HEADERS)[0]);
+  const refresh = getRequest().headers.has(REFRESH_HEADER);
 
   if (!refresh) {
     const saved = await SavedResultRepository.getNewest(projectId, [
@@ -73,12 +70,13 @@ export async function savedResult<T extends object>(input: {
 }
 
 function withDate<T extends object>(result: T, savedAt: string) {
-  return (Array.isArray(result) ? result : { ...result, savedAt }) as Saved<T>;
+  return { ...result, savedAt };
 }
 
 /**
  * A server function handler whose result is saved: the request is its input,
- * the target its project's site.
+ * the project's site and `source` (the connected property a result comes
+ * from), the target its project's site.
  */
 export function savedHandler<
   A extends {
@@ -94,13 +92,18 @@ export function savedHandler<
   kind: string,
   handler: (args: A) => Promise<T>,
   keep?: (result: T) => boolean,
+  source?: (projectId: string) => Promise<string | undefined>,
 ) {
-  return (args: A) =>
+  return async (args: A) =>
     savedResult({
       kind,
       context: args.context,
       target: args.context.project.domain ?? "",
-      request: args.data,
+      request: {
+        ...args.data,
+        domain: args.context.project.domain,
+        source: await source?.(args.context.projectId),
+      },
       fetch: () => handler(args),
       keep,
     });

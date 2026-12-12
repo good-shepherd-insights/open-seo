@@ -52,6 +52,8 @@ export const getDomainOverview = createServerFn({ method: "POST" })
         languageCode: input.languageCode,
       }),
       fetch: () => DomainService.getOverview(input, context),
+      // A domain with no data now may have it later: fetch again next time.
+      keep: (result) => result.hasData,
     });
     const overview = {
       ...saved,
@@ -68,21 +70,17 @@ export const getDomainOverview = createServerFn({ method: "POST" })
 export const getDomainKeywordSuggestions = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(domainKeywordSuggestionsSchema)
-  .handler(async ({ data, context }) => {
-    const input = {
-      ...data,
-      ...resolveLabsMarket(data, context.project),
-      organizationId: context.organizationId,
-      projectId: context.projectId,
-    };
-    return savedResult({
-      kind: "domain_keyword_suggestions",
+  .handler(async ({ data, context }) =>
+    DomainService.getSuggestedKeywords(
+      {
+        ...data,
+        ...resolveLabsMarket(data, context.project),
+        organizationId: context.organizationId,
+        projectId: context.projectId,
+      },
       context,
-      target: data.domain,
-      request: input,
-      fetch: () => DomainService.getSuggestedKeywords(input, context),
-    });
-  });
+    ),
+  );
 
 export const getDomainKeywordsPage = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

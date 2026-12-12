@@ -1,3 +1,4 @@
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ type Props = {
 
 type SearchTabQueryConfig = {
   queryKey: QueryKey;
-  queryFn: () => Promise<unknown>;
+  queryFn: (ctx: { queryKey: QueryKey }) => Promise<unknown>;
   staleTime?: number;
   gcTime?: number;
 };
@@ -187,8 +188,9 @@ function getSearchTabQueryConfig(
     const input = tab.input;
     return {
       queryKey: ["backlinksOverview", projectId, input.scope, input.target],
-      queryFn: () =>
+      queryFn: (ctx) =>
         getBacklinksOverview({
+          headers: refreshHeaders(ctx),
           data: {
             projectId,
             target: input.target,
@@ -202,7 +204,8 @@ function getSearchTabQueryConfig(
     const input = tab.input;
     return {
       queryKey: buildPromptExplorerQueryKey(projectId, input),
-      queryFn: () => promptExplorerQueryFn(projectId, input),
+      queryFn: (ctx) =>
+        promptExplorerQueryFn(projectId, input, refreshHeaders(ctx)),
       staleTime: PROMPT_EXPLORER_STALE_TIME_MS,
       gcTime: PROMPT_EXPLORER_STALE_TIME_MS,
     };
@@ -220,8 +223,9 @@ function getSearchTabQueryConfig(
         input.scope,
         input.locationCode,
       ],
-      queryFn: () =>
+      queryFn: (ctx) =>
         getDomainOverview({
+          headers: refreshHeaders(ctx),
           data: {
             projectId,
             domain: trimmedDomain,
@@ -247,9 +251,9 @@ function getSearchTabQueryConfig(
 
   return {
     queryKey: buildKeywordResearchQueryKey(request),
-    queryFn: () => {
+    queryFn: (ctx) => {
       if (!request) throw new Error("Tab is missing a research request");
-      return keywordResearchQueryFn(request);
+      return keywordResearchQueryFn(request, refreshHeaders(ctx));
     },
     staleTime: KEYWORD_RESEARCH_STALE_TIME_MS,
     gcTime: KEYWORD_RESEARCH_STALE_TIME_MS,

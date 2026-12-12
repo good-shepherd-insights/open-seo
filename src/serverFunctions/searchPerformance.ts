@@ -227,6 +227,7 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
         }
       },
       (result) => result.connected !== false,
+      GscService.getSiteUrl,
     ),
   );
 
@@ -311,6 +312,7 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
         }
       },
       (result) => result.connected !== false,
+      GscService.getSiteUrl,
     ),
   );
 
@@ -404,6 +406,7 @@ export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
         }
       },
       (result) => result.connected !== false,
+      GscService.getSiteUrl,
     ),
   );
 
@@ -485,5 +488,6 @@ export const getSearchPerformanceDetail = createServerFn({ method: "POST" })
         }
       },
       (result) => result.connected !== false,
+      GscService.getSiteUrl,
     ),
   );
