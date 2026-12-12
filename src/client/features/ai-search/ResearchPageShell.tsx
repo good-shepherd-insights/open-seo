@@ -99,7 +99,7 @@ export function ResearchPageShell<TData>({
           <PageHeader
             title={title}
             description={description}
-            sam={hasActiveQuery ? title : undefined}
+            sam={title}
             backLink={hasActiveQuery ? backLink : undefined}
           />
 

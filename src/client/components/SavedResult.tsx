@@ -55,13 +55,17 @@ function useRefresh(queryKeys: QueryKey[]) {
 export function SavedStamp({
   savedAt,
   queryKeys,
+  area,
 }: {
   savedAt: string;
   queryKeys: QueryKey[];
+  /** Where the result is for, named before the time. */
+  area?: string | null;
 }) {
   return (
     <span className="flex shrink-0 items-center gap-1">
       <span className="text-sm whitespace-nowrap text-muted-foreground">
+        {area ? `${area} · ` : ""}
         {savedLabel(savedAt)}
       </span>
       <SavedRefresh queryKeys={queryKeys} />

@@ -6,7 +6,10 @@ import { identity, sortBy } from "remeda";
 import { Columns3, SearchCheck, Sparkles } from "lucide-react";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { ResearchPageShell } from "@/client/features/ai-search/ResearchPageShell";
-import { PromptTrackingWithoutUpgradeButton } from "@/client/features/ai-visibility/shared";
+import {
+  PromptTrackingWithoutUpgradeButton,
+  aiTrackerQueryOptions,
+} from "@/client/features/ai-visibility/shared";
 import { PromptExplorerForm } from "@/client/features/ai-search/components/PromptExplorerForm";
 import { PromptExplorerLoadingState } from "@/client/features/ai-search/components/PromptExplorerLoadingState";
 import { PromptExplorerResults } from "@/client/features/ai-search/components/PromptExplorerResults";
@@ -24,6 +27,7 @@ import type {
 import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
 import { ModelAnswersIllustration } from "@/client/components/EmptyIllustrations";
 import { RecentSearches } from "@/client/components/RecentSearches";
+import { SuggestedSearches } from "@/client/components/SuggestedSearches";
 import { BackLink } from "@/client/components/PageHeader";
 import { formatModelLabel } from "@/shared/prompt-explorer-labels";
 import { usePromptExplorerSearchHistory } from "@/client/hooks/usePromptExplorerSearchHistory";
@@ -255,10 +259,56 @@ export function PromptExplorerPage({
       }
       renderResults={(result) => <PromptExplorerResults result={result} />}
       history={
+        <PromptExplorerHistory
+          projectId={projectId}
+          history={history}
+          historyLoaded={historyLoaded}
+          onRemove={removeHistoryItem}
+        />
+      }
+    />
+  );
+}
+
+type History = ReturnType<typeof usePromptExplorerSearchHistory>;
+
+/**
+ * Before a search: past prompts, then the project's tracked prompts not yet
+ * explored here. Tracked prompts are read from the project, so they are free.
+ */
+function PromptExplorerHistory({
+  projectId,
+  history,
+  historyLoaded,
+  onRemove,
+}: {
+  projectId: string;
+  history: History["history"];
+  historyLoaded: boolean;
+  onRemove: History["removeHistoryItem"];
+}) {
+  const tracker = useQuery(aiTrackerQueryOptions(projectId));
+  const explored = new Set(history.map((item) => item.prompt.trim()));
+  const suggestions = (tracker.data?.prompts ?? [])
+    .filter((prompt) => !prompt.archived && !explored.has(prompt.text.trim()))
+    .slice(0, 8)
+    .map((prompt) => ({
+      key: prompt.id,
+      label: prompt.text,
+      note: prompt.topic || null,
+    }));
+  const hasHistory = history.length > 0;
+  // Until tracked prompts load, a first visit can't tell which to show.
+  const showRecentSearches =
+    hasHistory || (!tracker.isPending && suggestions.length === 0);
+
+  return (
+    <div>
+      {showRecentSearches ? (
         <RecentSearches
           items={history}
           loaded={historyLoaded}
-          onRemove={removeHistoryItem}
+          onRemove={onRemove}
           emptyIllustration={<ModelAnswersIllustration />}
           emptyTitle="See what AI says about your market"
           emptyDescription="Each model's answer comes with the sources it cited."
@@ -281,7 +331,23 @@ export function PromptExplorerPage({
             />
           )}
         />
-      }
-    />
+      ) : null}
+      {suggestions.length > 0 ? (
+        <SuggestedSearches
+          items={suggestions}
+          afterRecentSearches={hasHistory}
+          renderLink={(item, props) => (
+            <Link
+              from="/p/$projectId/prompt-explorer"
+              to="/p/$projectId/prompt-explorer"
+              params={{ projectId }}
+              search={{ q: item.label }}
+              replace
+              {...props}
+            />
+          )}
+        />
+      ) : null}
+    </div>
   );
 }

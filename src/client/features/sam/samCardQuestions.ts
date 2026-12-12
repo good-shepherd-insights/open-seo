@@ -397,6 +397,28 @@ const EXACT: Record<string, SamQuestion[]> = {
     ),
   ],
 
+  "Domain top keywords": [
+    q(
+      "Which of these keywords should I target?",
+      "The ones your site could realistically win",
+    ),
+    q(
+      "Where does this domain rank but I don’t?",
+      "Keywords missing from your site",
+    ),
+    q("Group these into topics", "Clusters you can cover with one page each"),
+    q("Which keywords bring it the most traffic?", "Its top traffic drivers"),
+  ],
+  "Domain top pages": [
+    q("Why do these pages work?", "What its best pages do well"),
+    q("Which pages should I build?", "Pages like these your site lacks"),
+    q(
+      "Which keywords does each page win?",
+      "The searches behind its top pages",
+    ),
+    q("How do my pages compare?", "Your closest pages side by side"),
+  ],
+
   // Site audit
   "Site audit report": SITE_HEALTH,
   "Audit results": SITE_HEALTH,

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { Info } from "lucide-react";
 import { SavedStamp } from "@/client/components/SavedResult";
+import { LOCATIONS } from "@/shared/keyword-locations";
 import { BackButton, PageHeader } from "@/client/components/PageHeader";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
@@ -518,6 +519,9 @@ export function DomainOverviewPage({
 
   const tabs = (
     <DataTableTabs
+      sam={
+        routeState.tab === "pages" ? "Domain top pages" : "Domain top keywords"
+      }
       value={routeState.tab}
       onValueChange={(value) =>
         state.handleTabChange(value === "pages" ? "pages" : "keywords")
@@ -657,6 +661,14 @@ export function DomainOverviewPage({
                 <div className="ml-auto flex items-center gap-1">
                   <SavedStamp
                     savedAt={state.overview.fetchedAt}
+                    // Labs data is per country: name it, so a state picked
+                    // elsewhere is never read into these numbers.
+                    area={
+                      "savedArea" in state.overview &&
+                      state.overview.savedArea.locationCode !== null
+                        ? LOCATIONS[state.overview.savedArea.locationCode]
+                        : null
+                    }
                     queryKeys={[
                       ["domain-overview", projectId],
                       ["domain-keywords", projectId],
