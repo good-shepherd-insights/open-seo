@@ -49,6 +49,8 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAutumnSplatRouteImport } from './routes/api/autumn/$'
 import { Route as ApiSamMcpRouteImport } from './routes/api/sam/mcp'
 import { Route as ApiSamUsageRouteImport } from './routes/api/sam/usage'
+import { Route as ApiV1ToolRouteImport } from './routes/api/v1/$tool'
+import { Route as ApiV1OpenapiDotjsonRouteImport } from './routes/api/v1/openapi[.]json'
 import { Route as ETokenIndexRouteImport } from './routes/e/$token/index'
 import { Route as ETokenWidgetRouteImport } from './routes/e/$token/$widget'
 import { Route as ETokenDataRouteImport } from './routes/e/$token/data'
@@ -294,6 +296,16 @@ const ApiSamMcpRoute = ApiSamMcpRouteImport.update({
 const ApiSamUsageRoute = ApiSamUsageRouteImport.update({
   id: '/api/sam/usage',
   path: '/api/sam/usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ToolRoute = ApiV1ToolRouteImport.update({
+  id: '/api/v1/$tool',
+  path: '/api/v1/$tool',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1OpenapiDotjsonRoute = ApiV1OpenapiDotjsonRouteImport.update({
+  id: '/api/v1/openapi.json',
+  path: '/api/v1/openapi.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ETokenIndexRoute = ETokenIndexRouteImport.update({
@@ -582,6 +594,8 @@ export interface FileRoutesByFullPath {
   '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/sam/mcp': typeof ApiSamMcpRoute
   '/api/sam/usage': typeof ApiSamUsageRoute
+  '/api/v1/$tool': typeof ApiV1ToolRoute
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/e/$token/$widget': typeof ETokenWidgetRoute
   '/e/$token/data': typeof ETokenDataRoute
   '/report-map/$grant/copyright': typeof ReportMapGrantCopyrightRoute
@@ -664,6 +678,8 @@ export interface FileRoutesByTo {
   '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/sam/mcp': typeof ApiSamMcpRoute
   '/api/sam/usage': typeof ApiSamUsageRoute
+  '/api/v1/$tool': typeof ApiV1ToolRoute
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/e/$token/$widget': typeof ETokenWidgetRoute
   '/e/$token/data': typeof ETokenDataRoute
   '/report-map/$grant/copyright': typeof ReportMapGrantCopyrightRoute
@@ -748,6 +764,8 @@ export interface FileRoutesById {
   '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/sam/mcp': typeof ApiSamMcpRoute
   '/api/sam/usage': typeof ApiSamUsageRoute
+  '/api/v1/$tool': typeof ApiV1ToolRoute
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/e/$token/$widget': typeof ETokenWidgetRoute
   '/e/$token/data': typeof ETokenDataRoute
   '/report-map/$grant/copyright': typeof ReportMapGrantCopyrightRoute
@@ -834,6 +852,8 @@ export interface FileRouteTypes {
     | '/api/autumn/$'
     | '/api/sam/mcp'
     | '/api/sam/usage'
+    | '/api/v1/$tool'
+    | '/api/v1/openapi.json'
     | '/e/$token/$widget'
     | '/e/$token/data'
     | '/report-map/$grant/copyright'
@@ -916,6 +936,8 @@ export interface FileRouteTypes {
     | '/api/autumn/$'
     | '/api/sam/mcp'
     | '/api/sam/usage'
+    | '/api/v1/$tool'
+    | '/api/v1/openapi.json'
     | '/e/$token/$widget'
     | '/e/$token/data'
     | '/report-map/$grant/copyright'
@@ -999,6 +1021,8 @@ export interface FileRouteTypes {
     | '/api/autumn/$'
     | '/api/sam/mcp'
     | '/api/sam/usage'
+    | '/api/v1/$tool'
+    | '/api/v1/openapi.json'
     | '/e/$token/$widget'
     | '/e/$token/data'
     | '/report-map/$grant/copyright'
@@ -1072,6 +1096,8 @@ export interface RootRouteChildren {
   ApiAutumnSplatRoute: typeof ApiAutumnSplatRoute
   ApiSamMcpRoute: typeof ApiSamMcpRoute
   ApiSamUsageRoute: typeof ApiSamUsageRoute
+  ApiV1ToolRoute: typeof ApiV1ToolRoute
+  ApiV1OpenapiDotjsonRoute: typeof ApiV1OpenapiDotjsonRoute
   ETokenWidgetRoute: typeof ETokenWidgetRoute
   ETokenDataRoute: typeof ETokenDataRoute
   ReportMapGrantCopyrightRoute: typeof ReportMapGrantCopyrightRoute
@@ -1366,6 +1392,20 @@ declare module '@tanstack/react-router' {
       path: '/api/sam/usage'
       fullPath: '/api/sam/usage'
       preLoaderRoute: typeof ApiSamUsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$tool': {
+      id: '/api/v1/$tool'
+      path: '/api/v1/$tool'
+      fullPath: '/api/v1/$tool'
+      preLoaderRoute: typeof ApiV1ToolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/openapi.json': {
+      id: '/api/v1/openapi.json'
+      path: '/api/v1/openapi.json'
+      fullPath: '/api/v1/openapi.json'
+      preLoaderRoute: typeof ApiV1OpenapiDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/e/$token/': {
@@ -1909,6 +1949,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAutumnSplatRoute: ApiAutumnSplatRoute,
   ApiSamMcpRoute: ApiSamMcpRoute,
   ApiSamUsageRoute: ApiSamUsageRoute,
+  ApiV1ToolRoute: ApiV1ToolRoute,
+  ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
   ETokenWidgetRoute: ETokenWidgetRoute,
   ETokenDataRoute: ETokenDataRoute,
   ReportMapGrantCopyrightRoute: ReportMapGrantCopyrightRoute,

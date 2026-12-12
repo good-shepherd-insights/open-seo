@@ -6,6 +6,7 @@ import * as business from "./businessHistory";
 import * as keyword from "./keywordHistory";
 import * as serp from "./serpHistory";
 import * as runBatch from "@/db/runBatch";
+import { HistoryReadRepository } from "./HistoryReadRepository";
 import { migratedSqlite } from "./sqliteTestDb";
 
 // The writers against a real SQLite database built from the migrations, so
@@ -172,6 +173,48 @@ describe("history writers", () => {
     expect(rows.rows.map((row) => [row.target, row.mentions])).toEqual([
       ["them.com", 9],
       ["us.com", 4],
+    ]);
+  });
+});
+
+describe("HistoryReadRepository", () => {
+  it("totals one project's Search Console days, weighting position by impressions", async () => {
+    await client.executeMultiple(
+      `INSERT INTO projects (id, organization_id, name) VALUES ('proj_2', 'org_1', 'Other');
+       INSERT INTO gsc_daily (project_id, date, page, query, clicks, impressions, ctr, position, captured_at) VALUES
+         ('proj_1', '2026-12-01', '/a', 'roofer', 2, 10, 0.2, 2, 'x'),
+         ('proj_1', '2026-12-01', '/b', 'roof', 1, 30, 0.03, 6, 'x'),
+         ('proj_2', '2026-12-01', '/a', 'roofer', 50, 50, 1, 1, 'x');`,
+    );
+    const rows = await HistoryReadRepository.searchConsoleTotals({
+      projectId: "proj_1",
+      startDate: "2026-12-01",
+      endDate: "2026-12-01",
+      groupBy: "date",
+      limit: 10,
+    });
+    expect(rows).toEqual([
+      {
+        key: "2026-12-01",
+        clicks: 3,
+        impressions: 40,
+        positionTimesImpressions: 200,
+      },
+    ]);
+  });
+
+  it("finds a keyword's monthly volumes whatever its case", async () => {
+    await client.execute(
+      `INSERT INTO keyword_monthly_volumes (project_id, keyword, location_code, language_code, month, search_volume, captured_at)
+       VALUES ('proj_1', 'roof repair', 2840, 'en', '2026-11', 90, 'x')`,
+    );
+    const rows = await HistoryReadRepository.keywordVolumes({
+      projectId: "proj_1",
+      keywords: ["Roof Repair"],
+      limit: 10,
+    });
+    expect(rows.map((row) => [row.month, row.searchVolume])).toEqual([
+      ["2026-11", 90],
     ]);
   });
 });
