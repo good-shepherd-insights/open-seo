@@ -14,6 +14,7 @@ import {
 import {
   AGENT_CONNECTIONS_QUERY_KEY,
   needsAttention,
+  usedRecently,
   useAgentStatuses,
   type AgentStatus,
 } from "@/client/features/agents/useAgentStatuses";
@@ -39,7 +40,7 @@ export function ConnectAgents() {
   const [disconnecting, setDisconnecting] = useState<Disconnecting | null>(
     null,
   );
-  const { statuses, others } = useAgentStatuses({
+  const { statuses, others, apiKeys } = useAgentStatuses({
     // Someone is adding one now: notice when they come back signed in.
     refetchInterval: opened === null ? false : 3_000,
   });
@@ -64,8 +65,10 @@ export function ConnectAgents() {
     (status) => status.status === "connected",
   ).length;
   const attention = statuses.filter(needsAttention).length;
+  const idle = statuses.filter((status) => status.status === "idle").length;
   const summary = [
     connected ? `${connected} connected` : null,
+    idle ? `${idle} not used recently` : null,
     attention
       ? `${attention} need${attention === 1 ? "s" : ""} attention`
       : null,
@@ -121,8 +124,9 @@ export function ConnectAgents() {
                   key={connection.id}
                   className="flex min-h-11 items-center justify-between gap-3 border-t border-border py-2"
                 >
-                  <span className="min-w-0 truncate">
-                    {connection.clientName}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate">{connection.clientName}</span>
+                    <UseText lastUsedAt={connection.lastUsedAt} />
                   </span>
                   <Button
                     variant="outline"
@@ -137,6 +141,24 @@ export function ConnectAgents() {
                   >
                     Disconnect
                   </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {apiKeys.length ? (
+          <div className="mt-6 flex flex-col gap-2">
+            <h3 className="text-sm font-medium">Agents on an API key</h3>
+            <ul>
+              {apiKeys.map((key) => (
+                <li
+                  key={key.id}
+                  className="flex min-h-11 items-center justify-between gap-3 border-t border-border py-2"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate">{key.name}</span>
+                    <UseText lastUsedAt={key.lastUsedAt} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -176,13 +198,14 @@ function AgentRow({
     if (next)
       captureClientEvent("mcp:add_to_agent_click", { agent: agent.name });
   };
-  const connected = status.status === "connected";
+  // Signed in, used lately or not.
+  const connected = status.status === "connected" || status.status === "idle";
   // A connected agent needs no Add button; a command can still be shown, to
   // add it on another computer.
   const showAdd = !connected || agent.kind === "command";
   // Reconnecting or trying again is the same move as adding it.
   const addLabel =
-    status.status === "expired"
+    status.status === "expired" || status.status === "disconnected"
       ? "Reconnect"
       : status.status === "failed"
         ? "Try again"
@@ -258,6 +281,22 @@ function AgentRow({
   );
 }
 
+/** "Connected · last used 2 hours ago", or "Not used recently" past a week. */
+function UseText({ lastUsedAt }: { lastUsedAt: string | null }) {
+  const recent = usedRecently(lastUsedAt);
+  return (
+    <span
+      className={`text-[13px] ${recent ? "text-success" : "text-muted-foreground"}`}
+    >
+      {recent ? "Connected" : "Not used recently"}
+      {" · "}
+      {lastUsedAt
+        ? `last used ${formatRelativeTime(lastUsedAt)}`
+        : "never used"}
+    </span>
+  );
+}
+
 function StatusText({ status }: { status: AgentStatus }) {
   const [title, detail, tone] =
     status.status === "connected"
@@ -265,9 +304,25 @@ function StatusText({ status }: { status: AgentStatus }) {
           "Connected",
           status.lastUsedAt
             ? `Last used ${formatRelativeTime(status.lastUsedAt)}`
-            : "Not used yet",
+            : null,
           "text-success",
         ]
+      : status.status === "idle"
+        ? [
+            "Not used recently",
+            status.lastUsedAt
+              ? `Last used ${formatRelativeTime(status.lastUsedAt)}. Signed in, but no calls in the last 7 days.`
+              : "Signed in, but it hasn’t made a call yet.",
+            "text-muted-foreground",
+          ]
+      : status.status === "disconnected"
+        ? [
+            "Disconnected",
+            status.at
+              ? `Disconnected ${formatDay(status.at)}.`
+              : "Disconnected from the agent’s side.",
+            "text-muted-foreground",
+          ]
       : status.status === "expired"
         ? [
             "Sign-in expired",

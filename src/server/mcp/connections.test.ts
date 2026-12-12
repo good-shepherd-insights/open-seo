@@ -10,7 +10,8 @@ const helpers = vi.hoisted(() => ({
 const listClaimedGuestUserIds = vi.hoisted(() => vi.fn());
 const records = vi.hoisted(() => ({
   listForUsers: vi.fn(),
-  deleteForGrant: vi.fn(),
+  markRevoked: vi.fn(),
+  listApiKeys: vi.fn(),
 }));
 
 vi.mock("@/server/mcp/oauth-provider", () => ({
@@ -26,6 +27,7 @@ vi.mock("@/server/mcp/repositories/AgentConnectionRepository", () => ({
 beforeEach(() => {
   listClaimedGuestUserIds.mockResolvedValue([]);
   records.listForUsers.mockResolvedValue([]);
+  records.listApiKeys.mockResolvedValue([]);
 });
 
 it("lists grants newest first with the client name, chat app and bound organization", async () => {

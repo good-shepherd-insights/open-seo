@@ -8,14 +8,16 @@ export const AGENT_CONNECTIONS_QUERY_KEY = ["agentConnections"] as const;
 type AgentConnections = Awaited<ReturnType<typeof listAgentConnections>>;
 
 /**
- * Where one agent stands for the signed-in person. Connected wins over any
- * past sign-in; otherwise the latest past one says whether it expired or
- * failed.
+ * Where one agent stands for the signed-in person. A live sign-in is
+ * "connected" only when the agent made a successful call in the last
+ * RECENT_USE_MS; otherwise it is "idle", since an agent removed on its own
+ * side never tells us. With no live sign-in, the latest past one says whether
+ * it expired, was disconnected or failed.
  */
 export type AgentStatus = {
   agent: Agent;
-  status: "connected" | "expired" | "failed" | "none";
-  /** Expired: when it lapsed (null if revoked at an unknown time). Failed: when. */
+  status: "connected" | "idle" | "expired" | "disconnected" | "failed" | "none";
+  /** Expired: when it lapsed. Disconnected: when (null if not done here). Failed: when. */
   at: number | null;
   reason: string | null;
   lastUsedAt: string | null;
@@ -23,6 +25,15 @@ export type AgentStatus = {
   grantIds: string[];
   recordIds: string[];
 };
+
+export const RECENT_USE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** A call in the last week: the only proof an agent still uses its sign-in. */
+export function usedRecently(lastUsedAt: string | null) {
+  return (
+    lastUsedAt !== null && Date.now() - Date.parse(lastUsedAt) < RECENT_USE_MS
+  );
+}
 
 const NEEDS_ATTENTION = new Set<AgentStatus["status"]>(["expired", "failed"]);
 
@@ -48,7 +59,7 @@ export function useAgentStatuses(options?: {
   const others = (query.data?.connections ?? []).filter(
     (connection) => !agents.some((agent) => agent.matches(connection)),
   );
-  return { query, statuses, others };
+  return { query, statuses, others, apiKeys: query.data?.apiKeys ?? [] };
 }
 
 function noStatus(agent: Agent): AgentStatus {
@@ -65,9 +76,11 @@ function noStatus(agent: Agent): AgentStatus {
 
 const RANK: Record<AgentStatus["status"], number> = {
   connected: 0,
+  idle: 1,
   expired: 1,
   failed: 1,
-  none: 2,
+  disconnected: 2,
+  none: 3,
 };
 
 function agentStatuses(agents: Agent[], data: AgentConnections) {
@@ -83,7 +96,7 @@ function agentStatuses(agents: Agent[], data: AgentConnections) {
         .at(-1);
       return {
         ...noStatus(agent),
-        status: "connected",
+        status: usedRecently(lastUsed ?? null) ? "connected" : "idle",
         lastUsedAt: lastUsed ?? null,
         grantIds: live.map((connection) => connection.id),
         recordIds,

@@ -33,6 +33,7 @@ export function AgentStrip({
 
   const attention = statuses.find(needsAttention);
   const connected = statuses.find((status) => status.status === "connected");
+  const idle = statuses.find((status) => status.status === "idle");
   if (hideWhenConnected && connected && !attention) return null;
 
   const others = statuses.length - FEATURED.length;
@@ -58,6 +59,16 @@ export function AgentStrip({
           tone: "text-success",
           action: "Manage",
         }
+      : idle
+        ? {
+            detail: `${idle.agent.name} not used recently${
+              idle.lastUsedAt
+                ? ` · last used ${formatRelativeTime(idle.lastUsedAt)}`
+                : ""
+            }`,
+            tone: "text-muted-foreground",
+            action: "Manage",
+          }
       : {
           detail: `Works with ${FEATURED.join(", ")} and ${others} more.`,
           tone: "text-muted-foreground",
@@ -70,7 +81,7 @@ export function AgentStrip({
       <ArrowRight data-icon="inline-end" />
     </>
   );
-  const variant = attention || connected ? "outline" : "default";
+  const variant = attention || connected || idle ? "outline" : "default";
 
   return (
     <div

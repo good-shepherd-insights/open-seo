@@ -483,7 +483,7 @@ export const rankSnapshots = pgTable(
 // The OAuth grant itself lives in OAUTH_KV and is gone once it expires or is
 // revoked; this row outlives it, so a lapsed sign-in reads as expired instead
 // of never connected. A declined or failed sign-in has no grant and keeps its
-// reason. Disconnecting deletes the row. Timestamps are ISO strings written by
+// reason. Disconnecting stamps revoked_at. Timestamps are ISO strings written by
 // the app.
 export const agentConnections = pgTable(
   "agent_connections",
@@ -505,6 +505,9 @@ export const agentConnections = pgTable(
     // When the grant lapses unless the agent refreshes it first.
     expiresAt: text("expires_at"),
     lastUsedAt: text("last_used_at"),
+    // When the person disconnected it here. The row stays a while so the
+    // agent list can say so.
+    revokedAt: text("revoked_at"),
     createdAt: text("created_at").notNull(),
   },
   (table) => [

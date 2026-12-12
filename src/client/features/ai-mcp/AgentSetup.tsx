@@ -17,7 +17,10 @@ export function AgentSetup({
   onBack: () => void;
 }) {
   const { statuses } = useAgentStatuses();
-  const connected = statuses.some((status) => status.status === "connected");
+  // Signed in counts here, before its first call.
+  const connected = statuses.some(
+    (status) => status.status === "connected" || status.status === "idle",
+  );
 
   return (
     <div>

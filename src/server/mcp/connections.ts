@@ -3,7 +3,7 @@ import { z } from "zod";
 import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
 import { getCapturedOAuthHelpers } from "@/server/mcp/oauth-provider";
 import { AgentConnectionRepository } from "@/server/mcp/repositories/AgentConnectionRepository";
-import { getWebChat } from "@/server/mcp/web-chat";
+import { getWebApp, getWebChat } from "@/server/mcp/web-chat";
 
 // "Connected agents" in Settings and the agent list on /ai: OAuth grants.
 // OAuth grants live under the KV key grant:{userId}:{grantId}, so
@@ -15,7 +15,7 @@ const grantMetadataSchema = z.looseObject({
   organizationId: z.string().optional(),
 });
 
-// A failed sign-in stays on the list this long, then drops off.
+// A failed or disconnected sign-in stays on the list this long, then drops off.
 const FAILURE_SHOWN_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 // The provider keeps an approved grant this long for the agent to collect its
 // tokens. A grant gone before that happened means the agent never finished.
@@ -37,8 +37,9 @@ type EndedSignIn = {
   grantId: string | null;
   clientName: string;
   webChat: ReturnType<typeof getWebChat>;
-  status: "expired" | "failed";
-  /** Expired: when it lapsed, null when revoked early. Failed: when. */
+  webApp: ReturnType<typeof getWebApp>;
+  status: "expired" | "disconnected" | "failed";
+  /** Expired: when it lapsed. Disconnected: when, null if not done here. Failed: when. */
   at: number | null;
   reason: string | null;
 };
@@ -48,9 +49,10 @@ async function listAgentConnections(userId: string) {
   const ownerIds = await grantOwnerIds(userId);
   // One page each: a person has a handful of agents, and a page holds a
   // thousand.
-  const [pages, records] = await Promise.all([
+  const [pages, records, keys] = await Promise.all([
     Promise.all(ownerIds.map((ownerId) => oauth.listUserGrants(ownerId))),
     AgentConnectionRepository.listForUsers(ownerIds),
+    AgentConnectionRepository.listApiKeys(userId),
   ]);
   const grants = pages.flatMap((page) => page.items);
   const recordByGrant = new Map(
@@ -66,6 +68,7 @@ async function listAgentConnections(userId: string) {
         id: grant.id,
         clientName: client?.clientName ?? "MCP client",
         webChat: getWebChat(client?.redirectUris ?? []),
+        webApp: getWebApp(client?.redirectUris ?? []),
         // The provider stores Unix seconds.
         createdAt: grant.createdAt * 1000,
         lastUsedAt: recordByGrant.get(grant.id)?.lastUsedAt ?? null,
@@ -89,20 +92,24 @@ async function listAgentConnections(userId: string) {
       grantId: record.grantId,
       clientName: record.clientName,
       webChat: getWebChat([record.redirectUri]),
+      webApp: getWebApp([record.redirectUri]),
     };
     const createdAt = Date.parse(record.createdAt);
+    if (record.revokedAt) {
+      const revokedAt = Date.parse(record.revokedAt);
+      if (now - revokedAt > FAILURE_SHOWN_FOR_MS) return [];
+      return [
+        { ...base, status: "disconnected", at: revokedAt, reason: null },
+      ];
+    }
     if (record.grantId && record.expiresAt) {
       const expiresAt = Date.parse(record.expiresAt);
-      return [
-        {
-          ...base,
-          status: "expired",
-          // Gone before its expiry means it was revoked, at a time not
-          // recorded.
-          at: expiresAt <= now ? expiresAt : null,
-          reason: null,
-        },
-      ];
+      // Gone before its expiry means it was revoked outside this app (by
+      // the agent itself), at a time not recorded.
+      if (expiresAt > now) {
+        return [{ ...base, status: "disconnected", at: null, reason: null }];
+      }
+      return [{ ...base, status: "expired", at: expiresAt, reason: null }];
     }
     if (now - createdAt > FAILURE_SHOWN_FOR_MS) return [];
     if (record.failureReason) {
@@ -135,6 +142,17 @@ async function listAgentConnections(userId: string) {
       "desc",
     ]),
     ended: sortBy(ended, [(record) => record.at ?? 0, "desc"]),
+    // Agents on an API key: no sign-in, so the key's last request is what
+    // shows it in use.
+    apiKeys: keys
+      .filter((key) => key.enabled !== false)
+      .filter((key) => !key.expiresAt || key.expiresAt.getTime() > now)
+      .map((key) => ({
+        id: key.id,
+        name: key.name?.trim() || `API key ${key.start ?? ""}…`.trim(),
+        lastUsedAt: key.lastRequest ? key.lastRequest.toISOString() : null,
+        createdAt: key.createdAt.getTime(),
+      })),
   };
 }
 
@@ -159,7 +177,8 @@ async function revokeMcpConnection(
   await Promise.all(
     ownerIds.map((ownerId) => oauth.revokeGrant(grantId, ownerId)),
   );
-  await AgentConnectionRepository.deleteForGrant(ownerIds, grantId);
+  // Kept, stamped, so the agent list can say it was disconnected and when.
+  await AgentConnectionRepository.markRevoked(ownerIds, grantId);
 }
 
 export const disconnectAgentSchema = z.object({

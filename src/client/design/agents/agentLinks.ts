@@ -5,7 +5,7 @@ type AgentConnections = Awaited<ReturnType<typeof listAgentConnections>>;
 /** A live grant or a past sign-in: both carry what an agent is matched on. */
 type Connection = Pick<
   AgentConnections["connections"][number] | AgentConnections["ended"][number],
-  "clientName" | "webChat"
+  "clientName" | "webChat" | "webApp"
 >;
 
 /**
@@ -30,6 +30,15 @@ export type Agent = {
 /** Agents name themselves when they register. */
 const named = (pattern: RegExp) => (connection: Connection) =>
   pattern.test(connection.clientName);
+
+/**
+ * A web app is known by where it sends the sign-in back to; its self-reported
+ * name is the fallback.
+ */
+const webApp =
+  (app: NonNullable<Connection["webApp"]>, pattern: RegExp) =>
+  (connection: Connection) =>
+    connection.webApp === app || pattern.test(connection.clientName);
 
 const base64 = (value: object) => btoa(JSON.stringify(value));
 
@@ -154,7 +163,7 @@ export function getAgents(mcpUrl: string): Agent[] {
         "Paste the address and sign in.",
       ],
       code: mcpUrl,
-      matches: named(/gemini/i),
+      matches: webApp("gemini", /gemini/i),
     },
     {
       name: "Grok",
@@ -171,7 +180,7 @@ export function getAgents(mcpUrl: string): Agent[] {
         "Paste the address and sign in.",
       ],
       code: mcpUrl,
-      matches: named(/grok/i),
+      matches: webApp("grok", /grok/i),
     },
     {
       name: "Perplexity",
@@ -188,7 +197,7 @@ export function getAgents(mcpUrl: string): Agent[] {
         "Paste the address and sign in.",
       ],
       code: mcpUrl,
-      matches: named(/perplexity/i),
+      matches: webApp("perplexity", /perplexity/i),
     },
   ];
 }

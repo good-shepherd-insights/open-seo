@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
-import { agentConnections } from "@/db/schema";
+import { agentConnections, apikey } from "@/db/schema";
 
 type NewAgentConnection = typeof agentConnections.$inferInsert;
 
@@ -51,9 +51,26 @@ async function setLastUsedAt(input: {
     );
 }
 
-async function deleteForGrant(userIds: string[], grantId: string) {
+/** The person's API keys, for the agent list: never the key itself. */
+async function listApiKeys(userId: string) {
+  return db
+    .select({
+      id: apikey.id,
+      name: apikey.name,
+      start: apikey.start,
+      enabled: apikey.enabled,
+      lastRequest: apikey.lastRequest,
+      expiresAt: apikey.expiresAt,
+      createdAt: apikey.createdAt,
+    })
+    .from(apikey)
+    .where(eq(apikey.referenceId, userId));
+}
+
+async function markRevoked(userIds: string[], grantId: string) {
   await db
-    .delete(agentConnections)
+    .update(agentConnections)
+    .set({ revokedAt: new Date().toISOString() })
     .where(
       and(
         inArray(agentConnections.userId, userIds),
@@ -79,6 +96,7 @@ export const AgentConnectionRepository = {
   listForUsers,
   setExpiresAt,
   setLastUsedAt,
-  deleteForGrant,
+  listApiKeys,
+  markRevoked,
   deleteByIds,
 };
