@@ -25,7 +25,6 @@ import {
   localKpis,
   localTable,
 } from "@/server/features/reports/blocks/sources/local";
-import { mdBusiness, mdCompare, mdFacts, mdRanking, mdStandout } from "@/server/features/reports/blocks/sources/maryland";
 import { activityLog, notKept, sourcesList } from "@/server/features/reports/blocks/sources/more";
 import { planProgress, planStanding, planSteps, recommendations } from "@/server/features/reports/blocks/sources/plan";
 import { rankBands, rankKpis, rankMovers, rankTable, rankTrend } from "@/server/features/reports/blocks/sources/rank";
@@ -120,11 +119,6 @@ export const LOADERS: Partial<Record<ReportBlockType, BlockLoader>> = {
   plan_steps: planSteps,
   plan_standing: planStanding,
 
-  md_facts: mdFacts,
-  md_compare: mdCompare,
-  md_business: mdBusiness,
-  md_ranking: mdRanking,
-  md_standout: mdStandout,
 
   reviews_summary: notKept,
   reviews_list: notKept,

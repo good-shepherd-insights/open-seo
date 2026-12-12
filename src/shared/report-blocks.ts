@@ -25,7 +25,6 @@ export const REPORT_BLOCK_GROUPS = [
   "AI visibility",
   "Action Plan",
   "Tracked businesses",
-  "Maryland data",
   "More data",
 ] as const;
 export type ReportBlockGroup = (typeof REPORT_BLOCK_GROUPS)[number];
@@ -46,7 +45,6 @@ export const REPORT_SOURCES = {
   keywords: "Keyword research",
   competitors: "Domain overview",
   context: "Context",
-  maryland: "Maryland data",
   reviews: "Google reviews",
   web: "Web research",
 } as const;
@@ -89,7 +87,6 @@ export type ReportBlockSetting =
   | "prompt"
   | "author"
   | "name"
-  | "place"
   | "source";
 
 const RANK_TILES = [
@@ -648,47 +645,6 @@ export const REPORT_BLOCKS = {
     source: "local",
     settings: ["title"],
   },
-  // ── Maryland data ───────────────────────────────────────────────────────
-  md_facts: {
-    label: "Place facts",
-    hint: "Tiles with county and state",
-    group: "Maryland data",
-    fill: "data",
-    source: "maryland",
-    settings: ["title", "place"],
-  },
-  md_compare: {
-    label: "Place vs county vs state",
-    hint: "Comparison table",
-    group: "Maryland data",
-    fill: "data",
-    source: "maryland",
-    settings: ["title", "place"],
-  },
-  md_business: {
-    label: "Local businesses",
-    hint: "Tiles from Census business counts",
-    group: "Maryland data",
-    fill: "data",
-    source: "maryland",
-    settings: ["title", "place"],
-  },
-  md_ranking: {
-    label: "Place ranking",
-    hint: "Where your towns rank",
-    group: "Maryland data",
-    fill: "data",
-    source: "maryland",
-    settings: ["title", "metric", "place"],
-  },
-  md_standout: {
-    label: "Standout facts",
-    hint: "Text from data",
-    group: "Maryland data",
-    fill: "data",
-    source: "maryland",
-    settings: ["title", "place"],
-  },
   // ── More data ───────────────────────────────────────────────────────────
   reviews_summary: {
     label: "Review summary",
@@ -932,7 +888,6 @@ export const reportBlockOptionsSchema = z
     size: z.enum(["s", "m", "l"]).optional(),
     weight: z.enum(["thin", "section"]).optional(),
     style: z.enum(["bullets", "numbers"]).optional(),
-    place: z.string().trim().max(60).optional(),
     source: z.string().max(40).optional(),
   })
   .strict();
