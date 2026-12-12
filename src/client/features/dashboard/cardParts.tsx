@@ -58,7 +58,11 @@ export function formatRunTime(timestamp: string): string {
 }
 
 /** The line under a card's title: when its tool last ran, and on what. */
-export function LastRunLine({ parts }: { parts: (string | null | undefined)[] }) {
+export function LastRunLine({
+  parts,
+}: {
+  parts: (string | null | undefined)[];
+}) {
   return (
     <p className="-mt-2 mb-3 text-sm text-muted-foreground">
       {parts.filter(Boolean).join(" · ")}

@@ -110,7 +110,10 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
         )
       }
     >
-      <QueryState query={configsQuery} errorFallback="Could not load rank tracking">
+      <QueryState
+        query={configsQuery}
+        errorFallback="Could not load rank tracking"
+      >
         {() =>
           !config ? (
             <ToolNotRun
@@ -209,7 +212,9 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
                               <TableHead className="text-right">
                                 Position
                               </TableHead>
-                              <TableHead className="text-right">Volume</TableHead>
+                              <TableHead className="text-right">
+                                Volume
+                              </TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -297,7 +302,9 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
               icon={MapPin}
               tool="Local SEO"
               description="Check a business on Google Maps to see how it ranks around its area here."
-              link={<Link to="/p/$projectId/local-seo" params={{ projectId }} />}
+              link={
+                <Link to="/p/$projectId/local-seo" params={{ projectId }} />
+              }
             />
           ) : (
             <>
@@ -344,7 +351,10 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
                               ? cn(bucketOf(point.rank).className, "text-white")
                               : "bg-muted text-muted-foreground",
                           )}
-                          style={{ gridRow: point.row + 1, gridColumn: point.col + 1 }}
+                          style={{
+                            gridRow: point.row + 1,
+                            gridColumn: point.col + 1,
+                          }}
                         >
                           {!done ? "!" : (point.rank ?? "–")}
                         </span>
@@ -364,12 +374,16 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
                   <TableBody>
                     {data.keywords.slice(0, 5).map((row) => (
                       <TableRow key={row.scanId}>
-                        <TableCell className="font-medium">{row.keyword}</TableCell>
+                        <TableCell className="font-medium">
+                          {row.keyword}
+                        </TableCell>
                         <TableCell className={numberCell}>
                           {row.averageRank ?? "-"}
                         </TableCell>
                         <TableCell className={numberCell}>
-                          {row.top3Percent == null ? "-" : `${row.top3Percent}%`}
+                          {row.top3Percent == null
+                            ? "-"
+                            : `${row.top3Percent}%`}
                         </TableCell>
                         <TableCell className={numberCell}>
                           {row.found}/{row.completed}
@@ -457,7 +471,9 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
                 <TableBody>
                   {data.rows.slice(0, 5).map((row) => (
                     <TableRow key={row.id}>
-                      <TableCell className="font-medium">{row.keyword}</TableCell>
+                      <TableCell className="font-medium">
+                        {row.keyword}
+                      </TableCell>
                       <TableCell className={numberCell}>
                         {formatNumber(row.searchVolume)}
                       </TableCell>

@@ -77,8 +77,8 @@ export function ConnectAgents() {
           </CardTitle>
           <CardDescription>
             Pick the one you use. Where there’s an Add button, it opens with
-            everything filled in. You approve it, then sign in here.
-            Connections belong to you, not the whole workspace.
+            everything filled in. You approve it, then sign in here. Connections
+            belong to you, not the whole workspace.
           </CardDescription>
         </div>
         {summary ? (

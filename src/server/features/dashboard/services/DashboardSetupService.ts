@@ -14,7 +14,9 @@ import type { OverviewCardId } from "@/types/schemas/dashboard";
 async function hasLocalSeoResult(projectId: string) {
   const trackers = await LocalSeoRepository.listTrackers(projectId);
   const checks = await Promise.all(
-    trackers.map((tracker) => LocalSeoRepository.listChecks(projectId, tracker.id)),
+    trackers.map((tracker) =>
+      LocalSeoRepository.listChecks(projectId, tracker.id),
+    ),
   );
   return checks
     .flat()

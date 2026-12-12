@@ -14,7 +14,10 @@ import type { ResearchScope } from "@/shared/researchScope";
 const TOP_ROWS = 5;
 
 const hostKey = (domain: string) =>
-  domain.trim().toLowerCase().replace(/^www\./, "");
+  domain
+    .trim()
+    .toLowerCase()
+    .replace(/^www\./, "");
 
 /** Logged after the work it records; a failed write never fails the tool. */
 async function quietly(label: string, write: () => Promise<void>) {
@@ -105,7 +108,9 @@ function recordDomainTopKeywords(
     input.sortMode === "traffic" &&
     input.sortOrder === "desc" &&
     !input.search &&
-    Object.values(input.filters).every((value) => value == null || value === "");
+    Object.values(input.filters).every(
+      (value) => value == null || value === "",
+    );
   if (!isDefaultList) return Promise.resolve();
   return quietly("domain-keywords", () =>
     ToolRunRepository.recordRun({
@@ -183,7 +188,9 @@ function recordTopReferringDomains(
     input.page === 1 &&
     input.sortField === "backlinks" &&
     input.sortOrder === "desc" &&
-    Object.values(input.filters).every((value) => value == null || value === "");
+    Object.values(input.filters).every(
+      (value) => value == null || value === "",
+    );
   if (!isDefaultList) return Promise.resolve();
   const target = normalizeBacklinksTarget(input.target, { scope: input.scope });
   return quietly("referring-domains", () =>
@@ -225,8 +232,7 @@ async function getLatestRuns(projectId: string, projectDomain: string | null) {
   const ownRun = <T extends { target: string }>(runs: T[]) =>
     (projectDomain
       ? runs.find((run) => hostKey(run.target) === hostKey(projectDomain))
-      : runs.find((run) => !competitorHosts.has(hostKey(run.target)))) ??
-    null;
+      : runs.find((run) => !competitorHosts.has(hostKey(run.target)))) ?? null;
   const backlinks = ownRun(backlinkRuns);
   const snapshot = backlinks
     ? await ToolRunRepository.getLatestBacklinkSnapshot(
@@ -240,13 +246,12 @@ async function getLatestRuns(projectId: string, projectDomain: string | null) {
     keywordResearch: keywordRuns[0] ?? null,
     domainOverview: ownRun(domainRuns),
     competitors: [
-      ...(projectDomain
-        ? [{ domain: projectDomain, isProject: true }]
-        : []),
+      ...(projectDomain ? [{ domain: projectDomain, isProject: true }] : []),
       ...competitors
         .filter(
           (competitor) =>
-            !projectDomain || hostKey(competitor.domain) !== hostKey(projectDomain),
+            !projectDomain ||
+            hostKey(competitor.domain) !== hostKey(projectDomain),
         )
         .map((competitor) => ({ domain: competitor.domain, isProject: false })),
     ].map((entry) => ({ ...entry, run: domainRunFor(entry.domain) })),
@@ -270,7 +275,9 @@ async function getLatestRuns(projectId: string, projectDomain: string | null) {
 async function getLatestLocalSeo(projectId: string) {
   const trackers = await LocalSeoService.listTrackers(projectId);
   const details = await Promise.all(
-    trackers.map((tracker) => LocalSeoService.getTracker(projectId, tracker.id)),
+    trackers.map((tracker) =>
+      LocalSeoService.getTracker(projectId, tracker.id),
+    ),
   );
   const latest = sortBy(
     details.flatMap((detail) => {

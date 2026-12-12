@@ -4,8 +4,7 @@ import { PRODUCT_NAME } from "@/shared/branding";
 type AgentConnections = Awaited<ReturnType<typeof listAgentConnections>>;
 /** A live grant or a past sign-in: both carry what an agent is matched on. */
 type Connection = Pick<
-  | AgentConnections["connections"][number]
-  | AgentConnections["ended"][number],
+  AgentConnections["connections"][number] | AgentConnections["ended"][number],
   "clientName" | "webChat"
 >;
 
@@ -128,8 +127,7 @@ export function getAgents(mcpUrl: string): Agent[] {
         background: "#fff",
         size: 28,
       },
-      note:
-        "Business and Enterprise plans. Pro can read only. On Business, an admin or owner adds it.",
+      note: "Business and Enterprise plans. Pro can read only. On Business, an admin or owner adds it.",
       kind: "steps",
       href: "https://chatgpt.com/plugins",
       steps: [

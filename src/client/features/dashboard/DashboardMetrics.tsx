@@ -54,10 +54,7 @@ export function MetricRow({
           </dd>
           {metric.change === undefined ? null : (
             <dd
-              className={cn(
-                "text-xs tabular-nums",
-                changeClass(metric.change),
-              )}
+              className={cn("text-xs tabular-nums", changeClass(metric.change))}
             >
               {changeLabel(metric.change)}
             </dd>

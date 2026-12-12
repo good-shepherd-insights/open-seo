@@ -210,7 +210,9 @@ function BusinessBody({
       }}
     >
       <label className="flex flex-col gap-1.5">
-        <span className={fieldLabel}>What you sell, who buys it, and where</span>
+        <span className={fieldLabel}>
+          What you sell, who buys it, and where
+        </span>
         <Textarea
           name="business_overview"
           rows={3}
@@ -229,7 +231,9 @@ function BusinessBody({
           onChange={() => setProblem(undefined)}
         />
       </label>
-      {prefilled ? <span className={fromOnboarding}>From onboarding</span> : null}
+      {prefilled ? (
+        <span className={fromOnboarding}>From onboarding</span>
+      ) : null}
       {problem || answers.save.isError ? (
         <p role="alert" className="text-sm text-destructive">
           {problem ?? "Could not save. Try again."}
@@ -327,7 +331,10 @@ function ToolRunsPreview({
     <AddedToDashboard projectId={projectId}>
       {step === "keywords" ? (
         <>
-          <KeywordResearchCard projectId={projectId} run={runs.keywordResearch} />
+          <KeywordResearchCard
+            projectId={projectId}
+            run={runs.keywordResearch}
+          />
           <SavedKeywordsCard projectId={projectId} />
         </>
       ) : step === "backlinks" ? (
@@ -335,7 +342,10 @@ function ToolRunsPreview({
       ) : (
         <>
           <DomainOverviewCard projectId={projectId} run={runs.domainOverview} />
-          <CompetitorsCard projectId={projectId} competitors={runs.competitors} />
+          <CompetitorsCard
+            projectId={projectId}
+            competitors={runs.competitors}
+          />
         </>
       )}
     </AddedToDashboard>
@@ -386,9 +396,7 @@ export function stepContent({
       };
     case "gsc":
       return {
-        main: (
-          <GoogleConnectionCard provider="gsc" projectId={projectId} />
-        ),
+        main: <GoogleConnectionCard provider="gsc" projectId={projectId} />,
         added: ready.gsc ? (
           <AddedToDashboard projectId={projectId}>
             <GscCard
@@ -415,7 +423,9 @@ export function stepContent({
       };
     case "audit":
       return {
-        main: <AuditStatusLine projectId={projectId} domain={activation.domain} />,
+        main: (
+          <AuditStatusLine projectId={projectId} domain={activation.domain} />
+        ),
         added: ready.audit ? <AuditPreview projectId={projectId} /> : null,
       };
     case "keywords":

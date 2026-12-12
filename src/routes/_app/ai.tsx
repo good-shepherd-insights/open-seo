@@ -119,8 +119,8 @@ function AiPage() {
                         it how to run audits and research. Paste the setup
                         prompt once you’re connected; it also sets up any agent
                         not listed here. Already set up? The update prompt gets
-                        the latest skills and keeps your connection settings
-                        and personal edits.
+                        the latest skills and keeps your connection settings and
+                        personal edits.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-center gap-x-3 gap-y-3">

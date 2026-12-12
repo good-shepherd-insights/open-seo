@@ -13,7 +13,8 @@ export function samCardReturnPath(card: string, question?: string | null) {
   url.searchParams.delete("bought");
   url.searchParams.set(SAM_CARD_PARAM, card);
   // Checkout takes a return path of 2,000 characters at most.
-  if (question) url.searchParams.set(SAM_QUESTION_PARAM, question.slice(0, 500));
+  if (question)
+    url.searchParams.set(SAM_QUESTION_PARAM, question.slice(0, 500));
   else url.searchParams.delete(SAM_QUESTION_PARAM);
   return url.pathname + url.search + url.hash;
 }
