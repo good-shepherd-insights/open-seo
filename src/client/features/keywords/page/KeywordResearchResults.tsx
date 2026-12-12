@@ -1,3 +1,4 @@
+import { SavedStamp } from "@/client/components/SavedResult";
 import { FileDown, Save, Sheet } from "lucide-react";
 import {
   KeywordOverviewCard,
@@ -99,11 +100,20 @@ function ScopeLine({ controller }: Props) {
   const setSearchParams = useKeywordSearchParams();
   const { locationName, rows } = controller;
   const country = LOCATIONS[controller.lastSearchLocationCode] ?? "the country";
+  const stamp = controller.savedAt ? (
+    <SavedStamp
+      savedAt={controller.savedAt}
+      queryKeys={[["keywordResearch", controller.projectId]]}
+    />
+  ) : null;
   if (!locationName)
     return (
-      <p className="text-sm text-muted-foreground">
-        Search volume in {country}.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          Search volume in {country}.
+        </p>
+        {stamp}
+      </div>
     );
   const area = areaLabel(locationName);
   const parts = locationName.split(",");
@@ -112,9 +122,12 @@ function ScopeLine({ controller }: Props) {
   const blank = rows.filter((row) => row.searchVolume === null).length;
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        Search volume in {area}. Difficulty and intent are national.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          Search volume in {area}. Difficulty and intent are national.
+        </p>
+        {stamp}
+      </div>
       {rows.length > 0 && blank * 2 >= rows.length ? (
         <Alert variant="info" role="status">
           <AlertDescription className="flex flex-wrap items-center gap-x-4 gap-y-2 text-foreground">
@@ -347,6 +360,14 @@ function KeywordDetailPanel({ controller }: Props) {
           page={controller.serpPage}
           pageSize={controller.SERP_PAGE_SIZE}
           onPageChange={controller.setSerpPage}
+          stamp={
+            controller.serpSavedAt ? (
+              <SavedStamp
+                savedAt={controller.serpSavedAt}
+                queryKeys={[controller.serpQueryKey]}
+              />
+            ) : null
+          }
         />
       </div>
     </div>

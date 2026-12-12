@@ -1,3 +1,4 @@
+import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Search, Tag } from "lucide-react";
@@ -29,7 +30,11 @@ export function DashboardNewQueries({
 }) {
   const query = useQuery({
     queryKey: ["dashboardEmergingQueries", projectId, siteUrl],
-    queryFn: () => getDashboardEmergingQueries({ data: { projectId } }),
+    queryFn: (ctx) =>
+      getDashboardEmergingQueries({
+        headers: refreshHeaders(ctx),
+        data: { projectId },
+      }),
     enabled: connected,
     staleTime: 10 * 60_000,
     retry: false,
@@ -68,6 +73,10 @@ export function DashboardNewQueries({
                 previous four weeks.
               </p>
               <Freshness {...data} />
+              <SavedStamp
+                savedAt={data.savedAt}
+                queryKeys={[["dashboardEmergingQueries", projectId]]}
+              />
             </div>
             {data.value.rows.length ? (
               <Table className={cardTableClass}>

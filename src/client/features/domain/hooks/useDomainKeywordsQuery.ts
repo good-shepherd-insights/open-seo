@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { getDomainKeywordsPage } from "@/serverFunctions/domain";
 import type { ResearchScope } from "@/shared/researchScope";
 import type {
@@ -18,7 +19,6 @@ type DomainKeywordsQueryInput = {
   sortOrder: SortOrder;
   appliedFilters: DomainFilterValues;
   enabled: boolean;
-  freshAfter?: string;
 };
 
 function toNumberOrUndefined(value: string): number | undefined {
@@ -57,21 +57,20 @@ export function useDomainKeywordsQuery(input: DomainKeywordsQueryInput) {
       input.domain,
       input.scope,
       input.locationCode,
-      input.freshAfter,
       input.page,
       input.pageSize,
       input.sortMode,
       input.sortOrder,
       filtersPayload,
     ],
-    queryFn: () =>
+    queryFn: (ctx) =>
       getDomainKeywordsPage({
+        headers: refreshHeaders(ctx),
         data: {
           projectId: input.projectId,
           domain: input.domain,
           scope: input.scope,
           locationCode: input.locationCode,
-          freshAfter: input.freshAfter,
           page: input.page,
           pageSize: input.pageSize,
           sortMode: input.sortMode,

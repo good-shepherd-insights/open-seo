@@ -1,3 +1,4 @@
+import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
 import { useQuery } from "@tanstack/react-query";
 import { QueryError } from "@/client/components/QueryState";
 import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
@@ -34,7 +35,11 @@ export function DashboardBacklinks({
   const analyze = useAnalyzeWithSam(`${TAB_NAMES[kind]} backlinks table`);
   const query = useQuery({
     queryKey: ["dashboardBacklinks", projectId, domain, kind],
-    queryFn: () => getDashboardBacklinks({ data: { projectId, kind } }),
+    queryFn: (ctx) =>
+      getDashboardBacklinks({
+        headers: refreshHeaders(ctx),
+        data: { projectId, kind },
+      }),
     staleTime: 86400_000,
     retry: false,
   });
@@ -66,6 +71,12 @@ export function DashboardBacklinks({
               <>
                 {DESCRIPTIONS[kind]}
                 {query.data ? <Freshness {...query.data} /> : null}
+                {query.data ? (
+                  <SavedStamp
+                    savedAt={query.data.savedAt}
+                    queryKeys={[["dashboardBacklinks", projectId]]}
+                  />
+                ) : null}
               </>
             }
           >

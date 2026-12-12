@@ -19,6 +19,7 @@ import { KeywordSuggestionService } from "@/server/features/keywords/services/Ke
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
+import { savedResult } from "@/server/features/saved-results/savedResult";
 import { resolveMarket } from "@/shared/keyword-locations";
 
 function shouldUseKeywordE2eFixtures() {
@@ -43,7 +44,17 @@ export const researchKeywords = createServerFn({ method: "POST" })
       return fixtures.getKeywordResearchFixture(input);
     }
 
-    const result = await KeywordResearchService.research(input, context);
+    const { cacheKey } = await KeywordResearchService.planResearch(
+      input,
+      context,
+    );
+    const result = await savedResult({
+      kind: "keyword_research",
+      context,
+      target: input.keywords.join(", "),
+      request: cacheKey,
+      fetch: () => KeywordResearchService.research(input, context),
+    });
     await Promise.all([
       recordResearchStep(context.projectId, "keywords"),
       DashboardToolRunService.recordKeywordResearch(input, result.rows),
@@ -144,16 +155,20 @@ export const refreshSavedKeywordMetrics = createServerFn({ method: "POST" })
 export const getSerpAnalysis = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(serpAnalysisSchema)
-  .handler(async ({ data, context }) =>
-    KeywordResearchService.getSerpAnalysis(
-      {
-        ...data,
-        ...resolveMarket(data, context.project),
-        projectId: context.projectId,
-      },
+  .handler(async ({ data, context }) => {
+    const input = {
+      ...data,
+      ...resolveMarket(data, context.project),
+      projectId: context.projectId,
+    };
+    return savedResult({
+      kind: "serp",
       context,
-    ),
-  );
+      target: input.keyword,
+      request: input,
+      fetch: () => KeywordResearchService.getSerpAnalysis(input, context),
+    });
+  });
 
 /** Searches worth running for the project: free, from saved topics and Search Console. */
 export const getKeywordSuggestions = createServerFn({ method: "POST" })

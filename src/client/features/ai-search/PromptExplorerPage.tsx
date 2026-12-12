@@ -1,3 +1,4 @@
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -117,7 +118,8 @@ export function PromptExplorerPage({
 
   const exploreQuery = useQuery({
     queryKey: buildPromptExplorerQueryKey(projectId, urlState),
-    queryFn: () => promptExplorerQueryFn(projectId, urlState),
+    queryFn: (ctx) =>
+      promptExplorerQueryFn(projectId, urlState, refreshHeaders(ctx)),
     // Client-side gate is a UX optimization only; the paywall is enforced
     // in the shared service before any DataForSEO spend,
     // so a stale free-plan window here just yields a rejected request, not cost.

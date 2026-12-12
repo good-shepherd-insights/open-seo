@@ -431,7 +431,7 @@ export function BacklinksCard({
         <Link
           to="/p/$projectId/backlinks"
           params={{ projectId }}
-          search={run ? { target: run.target, scope } : {}}
+          search={run ? { target: run.target, scope: scope ?? undefined } : {}}
           className={openToolClass}
           aria-label="Open Backlinks"
           title="Open Backlinks"

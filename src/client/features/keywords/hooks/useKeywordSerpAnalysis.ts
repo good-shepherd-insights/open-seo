@@ -1,3 +1,4 @@
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import {
@@ -39,8 +40,9 @@ export function useKeywordSerpAnalysis(
 
   const serpQuery = useQuery({
     queryKey: [...snapshotKey, requestedDepth],
-    queryFn: () =>
+    queryFn: (ctx) =>
       getSerpAnalysis({
+        headers: refreshHeaders(ctx),
         data: {
           projectId,
           keyword: serpKeyword!,
@@ -141,6 +143,8 @@ export function useKeywordSerpAnalysis(
     setSerpPage,
     SERP_PAGE_SIZE,
     serpResults,
+    serpSavedAt: serpQuery.data?.savedAt,
+    serpQueryKey: snapshotKey,
     activeSerpKeyword,
     serpLoading,
     serpLoadingMore,

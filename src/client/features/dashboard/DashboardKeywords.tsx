@@ -1,3 +1,4 @@
+import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/client/components/ui/button";
 import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance";
@@ -42,22 +43,31 @@ export function DashboardKeywords({
   const [source, setSource] = useState<Source>("new");
   const emerging = useQuery({
     queryKey: ["dashboardEmergingQueries", projectId, siteUrl],
-    queryFn: () => getDashboardEmergingQueries({ data: { projectId } }),
+    queryFn: (ctx) =>
+      getDashboardEmergingQueries({
+        headers: refreshHeaders(ctx),
+        data: { projectId },
+      }),
     enabled: connected && source === "new",
     staleTime: 10 * 60_000,
     retry: false,
   });
   const keywords = useQuery({
     queryKey: ["dashboardGscKeywords", projectId, siteUrl],
-    queryFn: () => getDashboardKeywords({ data: { projectId } }),
+    queryFn: (ctx) =>
+      getDashboardKeywords({
+        headers: refreshHeaders(ctx),
+        data: { projectId },
+      }),
     enabled: connected && source === "top",
     staleTime: 10 * 60_000,
     retry: false,
   });
   const striking = useQuery({
     queryKey: ["dashboardGscReport", projectId, siteUrl, "last_28_days"],
-    queryFn: () =>
+    queryFn: (ctx) =>
       getSearchPerformanceReport({
+        headers: refreshHeaders(ctx),
         data: { projectId, dateRange: "last_28_days" },
       }),
     enabled: connected && source === "striking",
@@ -144,6 +154,21 @@ export function DashboardKeywords({
               <>
                 {DESCRIPTIONS[source]}
                 {cached ? <Freshness {...cached} /> : null}
+                {query.data ? (
+                  <SavedStamp
+                    savedAt={query.data.savedAt}
+                    queryKeys={[
+                      [
+                        source === "new"
+                          ? "dashboardEmergingQueries"
+                          : source === "top"
+                            ? "dashboardGscKeywords"
+                            : "dashboardGscReport",
+                        projectId,
+                      ],
+                    ]}
+                  />
+                ) : null}
               </>
             }
           >

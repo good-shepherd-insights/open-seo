@@ -1,14 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { backlinksServiceFor } from "@/server/features/backlinks/services/BacklinksService";
-import {
-  backlinksOverviewSchema,
-  backlinksRowsPageResultSchema,
-  referringDomainsPageResultSchema,
-  topPagesPageResultSchema,
-} from "@/server/features/backlinks/services/backlinksOverviewSchema";
+import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
-import { savedBacklinksResult } from "@/server/features/domain/services/savedDomainResults";
+import { savedResult } from "@/server/features/saved-results/savedResult";
 import {
   backlinksOverviewInputSchema,
   backlinksRowsPageRequestSchema,
@@ -25,19 +19,19 @@ export const getBacklinksOverview = createServerFn({
   .middleware(requireProjectContext)
   .validator(backlinksOverviewInputSchema)
   .handler(async ({ data, context }) => {
-    const overview = await savedBacklinksResult(
-      "backlinks_overview",
+    const overview = await savedResult({
+      kind: "backlinks_overview",
       context,
-      data,
-      backlinksOverviewSchema,
-      async (freshAfter) =>
+      target: data.target,
+      request: data,
+      fetch: async () =>
         (
-          await backlinksServiceFor(freshAfter).profileOverview(
+          await BacklinksService.profileOverview(
             { target: data.target, scope: data.scope },
             context,
           )
         ).overview,
-    );
+    });
     await DashboardToolRunService.recordBacklinksOverview(
       context.projectId,
       overview,
@@ -51,16 +45,16 @@ export const getBacklinksRows = createServerFn({
   .middleware(requireProjectContext)
   .validator(backlinksRowsPageRequestSchema)
   .handler(async ({ data, context }) => {
-    return savedBacklinksResult(
-      "backlinks",
+    return savedResult({
+      kind: "backlinks",
       context,
-      data,
-      backlinksRowsPageResultSchema,
-      (freshAfter) =>
-        backlinksServiceFor(freshAfter).profileBacklinksPage(data, context, {
+      target: data.target,
+      request: data,
+      fetch: () =>
+        BacklinksService.profileBacklinksPage(data, context, {
           hideSpam: data.hideSpam ?? true,
         }),
-    );
+    });
   });
 
 export const getBacklinksReferringDomains = createServerFn({
@@ -69,18 +63,18 @@ export const getBacklinksReferringDomains = createServerFn({
   .middleware(requireProjectContext)
   .validator(referringDomainsPageRequestSchema)
   .handler(async ({ data, context }) => {
-    const page = await savedBacklinksResult(
-      "referring_domains",
+    const page = await savedResult({
+      kind: "referring_domains",
       context,
-      data,
-      referringDomainsPageResultSchema,
-      (freshAfter) =>
-        backlinksServiceFor(freshAfter).profileReferringDomainsPage(
+      target: data.target,
+      request: data,
+      fetch: () =>
+        BacklinksService.profileReferringDomainsPage(
           data,
           context,
           WEB_SPAM_OPTIONS,
         ),
-    );
+    });
     await DashboardToolRunService.recordTopReferringDomains(
       { ...data, projectId: context.projectId },
       page.rows,
@@ -94,12 +88,11 @@ export const getBacklinksTopPages = createServerFn({
   .middleware(requireProjectContext)
   .validator(topPagesPageRequestSchema)
   .handler(async ({ data, context }) => {
-    return savedBacklinksResult(
-      "top_pages",
+    return savedResult({
+      kind: "top_pages",
       context,
-      data,
-      topPagesPageResultSchema,
-      (freshAfter) =>
-        backlinksServiceFor(freshAfter).profileTopPagesPage(data, context),
-    );
+      target: data.target,
+      request: data,
+      fetch: () => BacklinksService.profileTopPagesPage(data, context),
+    });
   });

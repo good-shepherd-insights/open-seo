@@ -60,8 +60,6 @@ type Props = {
   hostname: string;
   scope: ResearchScope;
   routeState: DomainOverviewRouteState;
-  /** Stored results older than this are fetched again (set by Refresh). */
-  freshAfter: string;
   /** The Top Keywords / Top Pages tabs, shown at the top of the table card. */
   tabs: ReactNode;
   setSearchParams: (updates: SearchUpdate) => void;
@@ -76,7 +74,6 @@ export function PagesTab({
   hostname,
   scope,
   routeState,
-  freshAfter,
   tabs,
   setSearchParams,
   onSortClick,
@@ -126,7 +123,6 @@ export function PagesTab({
     sortOrder: routeState.order,
     appliedFilters: appliedPagesFilters,
     enabled: Boolean(target),
-    freshAfter,
   });
 
   const rows = query.data?.pages ?? EMPTY_PAGES_ROWS;

@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 import { PageHeader } from "@/client/components/PageHeader";
-import { RefreshCw } from "lucide-react";
 import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
 import { BacklinksScopeAlert } from "@/client/features/backlinks/BacklinksOverviewPanels";
 import type { BacklinksOverviewData } from "@/client/features/backlinks/backlinksPageTypes";
-import { formatRelativeTimestamp } from "@/client/features/backlinks/backlinksPageUtils";
+import { SavedStamp } from "@/client/components/SavedResult";
 import { RESEARCH_SCOPE_LABELS } from "@/shared/researchScope";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { TrendBars } from "./TrendBars";
@@ -24,8 +22,6 @@ type BacklinksViewProps = {
   stats: SummaryStat[];
   /** The tabs, toolbar, table and the disavow file for ticked rows. */
   links?: ReactNode;
-  /** Buys the shown lookup again; it otherwise opens its saved result. */
-  refresh?: { pending: boolean; onRefresh: () => void };
 };
 
 /** Layout only: everything arrives as props, nothing is fetched here. */
@@ -37,7 +33,6 @@ export function BacklinksView({
   overview,
   stats,
   links,
-  refresh,
 }: BacklinksViewProps) {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 pt-8 pb-18">
@@ -52,7 +47,7 @@ export function BacklinksView({
       {overview && !placeholder ? (
         <>
           <BacklinksScopeAlert scope={overview.scope} />
-          <Overview data={overview} stats={stats} refresh={refresh} />
+          <Overview data={overview} stats={stats} />
           <Card role="region" aria-label="Links" className="gap-0 px-4 py-2">
             {links}
           </Card>
@@ -65,11 +60,9 @@ export function BacklinksView({
 function Overview({
   data,
   stats,
-  refresh,
 }: {
   data: BacklinksOverviewData;
   stats: SummaryStat[];
-  refresh?: BacklinksViewProps["refresh"];
 }) {
   // The trend source only covers whole hostnames.
   const hasTrends = data.scope === "domain" || data.scope === "subdomains";
@@ -85,23 +78,16 @@ function Overview({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="text-lg font-medium break-all">{data.displayTarget}</h2>
         <Badge variant="outline">{RESEARCH_SCOPE_LABELS[data.scope]}</Badge>
-        <div className="ml-auto flex items-center gap-1">
-          <p className="text-sm text-muted-foreground">
-            Updated {formatRelativeTimestamp(data.fetchedAt)}
-          </p>
-          {refresh ? (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-11"
-              aria-label="Refresh data"
-              title="Refresh data"
-              disabled={refresh.pending}
-              onClick={refresh.onRefresh}
-            >
-              <RefreshCw className={refresh.pending ? "animate-spin" : ""} />
-            </Button>
-          ) : null}
+        <div className="ml-auto flex items-center gap-3">
+          <SavedStamp
+            savedAt={data.fetchedAt}
+            queryKeys={[
+              ["backlinksOverview"],
+              ["backlinksRows"],
+              ["backlinksReferringDomains"],
+              ["backlinksTopPages"],
+            ]}
+          />
           {analyze.button}
         </div>
       </div>

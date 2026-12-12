@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { env } from "cloudflare:workers";
 import { sortBy } from "remeda";
 import { describeError } from "@/server/lib/errors";
@@ -40,12 +41,9 @@ export async function buildCacheKey(
  * Callers should validate the shape with Zod before trusting it — schema
  * drift between writes and reads is otherwise silent.
  */
-export async function getCached(
-  key: string,
-  options: { allowStale?: boolean } = {},
-): Promise<unknown> {
+export async function getCached(key: string): Promise<unknown> {
   try {
-    return await getCachedStrict(key, options);
+    return await getCachedStrict(key);
   } catch (error) {
     console.error(`r2-cache.read failed (${key}): ${describeError(error)}`);
     return null;
@@ -57,17 +55,14 @@ export async function getCached(
  * or tell the caller something false (a saved result "expired"): an R2
  * failure throws instead of reading as a miss.
  */
-export async function getCachedStrict(
-  key: string,
-  options: { allowStale?: boolean } = {},
-): Promise<unknown> {
+export async function getCachedStrict(key: string): Promise<unknown> {
   const obj = await env.R2.get(`${CACHE_PREFIX}${key}`);
   if (!obj) return null;
 
-  // allowStale: a saved result the user reopens, kept until they refresh it.
   const expiresAt = obj.customMetadata?.expiresAt;
-  if (!options.allowStale && expiresAt && Date.parse(expiresAt) < Date.now())
-    return null;
+  if (expiresAt && Date.parse(expiresAt) < Date.now()) return null;
+  const refreshedAt = refreshing.getStore();
+  if (refreshedAt && obj.uploaded.toISOString() < refreshedAt) return null;
 
   const body = await obj.text();
   try {
@@ -77,9 +72,11 @@ export async function getCachedStrict(
   }
 }
 
-/** A stored result counts unless the user refreshed after it was fetched. */
-export function isFresh(fetchedAt: string, freshAfter: string | undefined) {
-  return !freshAfter || Date.parse(fetchedAt) >= Date.parse(freshAfter);
+const refreshing = new AsyncLocalStorage<string>();
+
+/** Runs a Refresh: entries written before `at` read as misses inside it. */
+export function skipCacheWrittenBefore<T>(at: string, run: () => Promise<T>) {
+  return refreshing.run(at, run);
 }
 
 /**

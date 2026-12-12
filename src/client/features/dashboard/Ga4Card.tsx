@@ -1,3 +1,4 @@
+import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
 import { CardShell } from "@/client/components/CardShell";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -40,7 +41,11 @@ export function Ga4Card({
 }) {
   const reportQuery = useQuery({
     queryKey: ["dashboardGa4Report", projectId],
-    queryFn: () => getGa4DashboardReport({ data: { projectId } }),
+    queryFn: (ctx) =>
+      getGa4DashboardReport({
+        headers: refreshHeaders(ctx),
+        data: { projectId },
+      }),
     enabled: connected,
   });
   const report = reportQuery.data;
@@ -62,14 +67,22 @@ export function Ga4Card({
         <span className={cardMetaClass}>Organic search · Last 28 days</span>
       }
       action={
-        <Link
-          to="/p/$projectId/settings"
-          params={{ projectId }}
-          hash="google-analytics"
-          className={moreDetailsClass}
-        >
-          Manage
-        </Link>
+        <>
+          {report?.connected ? (
+            <SavedStamp
+              savedAt={report.savedAt}
+              queryKeys={[["dashboardGa4Report", projectId]]}
+            />
+          ) : null}
+          <Link
+            to="/p/$projectId/settings"
+            params={{ projectId }}
+            hash="google-analytics"
+            className={moreDetailsClass}
+          >
+            Manage
+          </Link>
+        </>
       }
     >
       {reportQuery.isError ? (

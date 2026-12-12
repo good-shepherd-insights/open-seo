@@ -122,7 +122,6 @@ export const {
   toolRuns,
   toolRunRows,
   domainResults,
-  keywordResults,
   dataRefreshClaims,
   crawlerCredentials,
   projectContextSections,

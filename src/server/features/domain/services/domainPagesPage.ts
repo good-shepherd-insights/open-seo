@@ -2,16 +2,7 @@ import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
-import {
-  buildCacheKey,
-  getCached,
-  isFresh,
-  setCached,
-} from "@/server/lib/r2-cache";
-import {
-  readSavedDomainResult,
-  saveDomainResult,
-} from "@/server/features/domain/services/savedDomainResults";
+import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import {
   parseResearchTargetOrThrow,
   toRelativePath,
@@ -142,31 +133,25 @@ function mapPageItem(item: RelevantPagesItem) {
   };
 }
 
-export async function getPagesPage(
-  input: {
-    projectId: string;
-    domain: string;
-    scope?: ResearchScope;
-    locationCode: number;
-    languageCode: string;
-    page: number;
-    pageSize: number;
-    sortMode: DomainPagesSortMode;
-    sortOrder: DomainPagesSortOrder;
-    filters: DomainKeywordsFilters;
-    search?: string;
-    freshAfter?: string;
-  },
-  billingCustomer: BillingCustomerContext,
-): Promise<DomainPagesPageResult> {
-  const target = parseResearchTargetOrThrow(input.domain, input.scope);
-  const scopeFilter = buildRelevantPagesScopeFilter(target);
-  const offset = (input.page - 1) * input.pageSize;
-  const orderBy = [`${SORT_FIELD_BY_MODE[input.sortMode]},${input.sortOrder}`];
-  const filters = buildPageFilters(input.filters, input.search, scopeFilter);
+type PagesPageInput = {
+  projectId: string;
+  domain: string;
+  scope?: ResearchScope;
+  locationCode: number;
+  languageCode: string;
+  page: number;
+  pageSize: number;
+  sortMode: DomainPagesSortMode;
+  sortOrder: DomainPagesSortOrder;
+  filters: DomainKeywordsFilters;
+  search?: string;
+};
 
-  const cacheKey = await buildCacheKey("domain:pages-page", {
-    organizationId: billingCustomer.organizationId,
+/** The page's cache key, which its saved results are stored under too. */
+export function pagesPageKey(input: PagesPageInput, organizationId: string) {
+  const target = parseResearchTargetOrThrow(input.domain, input.scope);
+  return buildCacheKey("domain:pages-page", {
+    organizationId,
     projectId: input.projectId,
     domain: target.hostname,
     scope: target.scope,
@@ -180,27 +165,22 @@ export async function getPagesPage(
     filters: input.filters,
     search: input.search,
   });
+}
 
-  // With freshAfter (the app), a saved page is served until Refresh.
-  const savedAs = {
-    projectId: input.projectId,
-    kind: "pages" as const,
-    domain: target.hostname,
-    requestKey: cacheKey,
-  };
-  const saved = domainPagesPageResultSchema.safeParse(
-    await readSavedDomainResult(input.projectId, cacheKey, input.freshAfter),
-  );
-  if (saved.success) return saved.data;
+export async function getPagesPage(
+  input: PagesPageInput,
+  billingCustomer: BillingCustomerContext,
+): Promise<DomainPagesPageResult> {
+  const target = parseResearchTargetOrThrow(input.domain, input.scope);
+  const scopeFilter = buildRelevantPagesScopeFilter(target);
+  const offset = (input.page - 1) * input.pageSize;
+  const orderBy = [`${SORT_FIELD_BY_MODE[input.sortMode]},${input.sortOrder}`];
+  const filters = buildPageFilters(input.filters, input.search, scopeFilter);
 
-  const cachedRaw = await getCached(cacheKey, {
-    allowStale: input.freshAfter !== undefined,
-  });
+  const cacheKey = await pagesPageKey(input, billingCustomer.organizationId);
+  const cachedRaw = await getCached(cacheKey);
   const cached = domainPagesPageResultSchema.safeParse(cachedRaw);
-  if (cached.success && isFresh(cached.data.fetchedAt, input.freshAfter)) {
-    // Fetched before results were saved: save it now so it outlives the cache.
-    if (input.freshAfter !== undefined)
-      await saveDomainResult(savedAs, cached.data);
+  if (cached.success) {
     return cached.data;
   }
 
@@ -240,7 +220,6 @@ export async function getPagesPage(
     fetchedAt: new Date().toISOString(),
   };
 
-  await saveDomainResult(savedAs, result);
   // waitUntil, not void: workerd cancels unregistered pending I/O once the
   // response is sent, so a fire-and-forget put never persists the cache.
   waitUntil(

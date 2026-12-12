@@ -1,16 +1,7 @@
 import { waitUntil } from "cloudflare:workers";
-import {
-  buildCacheKey,
-  getCached,
-  isFresh,
-  setCached,
-} from "@/server/lib/r2-cache";
+import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import { z } from "zod";
-import {
-  readSavedDomainResult,
-  saveDomainResult,
-} from "@/server/features/domain/services/savedDomainResults";
-import { DomainResultRepository } from "@/server/features/domain/repositories/DomainResultRepository";
+import { SavedResultRepository } from "@/server/features/saved-results/SavedResultRepository";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
@@ -29,7 +20,7 @@ type MeteringOverrides = {
   creditFeature?: CreditFeature;
 };
 
-/** Soft expiry of stored domain results; saved results outlive it. */
+/** Domain overview data is refreshed every 12 hours. */
 const DOMAIN_OVERVIEW_TTL_SECONDS = 12 * 60 * 60;
 
 const domainOverviewResultSchema = z.object({
@@ -46,7 +37,7 @@ type DomainOverviewResult = z.infer<typeof domainOverviewResultSchema> & {
   displayTarget: string;
 };
 
-function overviewRequestKey(params: {
+export function overviewRequestKey(params: {
   organizationId: string;
   projectId: string;
   domain: string;
@@ -67,7 +58,7 @@ async function listSavedOverviews(params: {
   locationCode: number;
   languageCode: string;
 }) {
-  const payloads = await DomainResultRepository.listAll(
+  const payloads = await SavedResultRepository.listAll(
     params.projectId,
     await overviewRequestKey(params),
   );
@@ -84,7 +75,6 @@ async function getOverview(
     scope?: ResearchScope;
     locationCode: number;
     languageCode: string;
-    freshAfter?: string;
   },
   billingCustomer: BillingCustomerContext,
   metering: MeteringOverrides = {},
@@ -103,37 +93,9 @@ async function getOverview(
     languageCode: input.languageCode,
   });
 
-  // The app passes freshAfter: its saved result is served until the user
-  // refreshes it, so reopening it never buys it again. Agents keep the TTL.
-  const savedAs = {
-    projectId: input.projectId,
-    kind: "overview" as const,
-    domain,
-    requestKey: cacheKey,
-  };
-  const saved = domainOverviewResultSchema.safeParse(
-    await readSavedDomainResult(input.projectId, cacheKey, input.freshAfter),
-  );
-  if (saved.success && saved.data.hasData) {
-    return {
-      ...saved.data,
-      scope: target.scope,
-      displayTarget: target.display,
-    };
-  }
-
-  const cachedRaw = await getCached(cacheKey, {
-    allowStale: input.freshAfter !== undefined,
-  });
+  const cachedRaw = await getCached(cacheKey);
   const cached = domainOverviewResultSchema.safeParse(cachedRaw);
-  if (
-    cached.success &&
-    cached.data.hasData &&
-    isFresh(cached.data.fetchedAt, input.freshAfter)
-  ) {
-    // Fetched before results were saved: save it now so it outlives the cache.
-    if (input.freshAfter !== undefined)
-      await saveDomainResult(savedAs, cached.data);
+  if (cached.success && cached.data.hasData) {
     return {
       ...cached.data,
       scope: target.scope,
@@ -171,7 +133,6 @@ async function getOverview(
   };
 
   if (stored.hasData) {
-    await saveDomainResult(savedAs, stored);
     // waitUntil, not void: workerd cancels unregistered pending I/O once the
     // response is sent, so a fire-and-forget put never persists the cache.
     waitUntil(

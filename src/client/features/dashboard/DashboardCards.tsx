@@ -1,3 +1,4 @@
+import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
 import { GoogleSearchConsoleLogo } from "@/client/features/integrations/GoogleProductLogos";
 import { ArrowUpRight, Globe, LoaderCircle, ScanSearch } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
@@ -68,8 +69,11 @@ export function GscCard({
     useState<SearchPerformanceDateRange>("last_28_days");
   const reportQuery = useQuery({
     queryKey: ["dashboardGscReport", projectId, siteUrl, dateRange],
-    queryFn: () =>
-      getSearchPerformanceReport({ data: { projectId, dateRange } }),
+    queryFn: (ctx) =>
+      getSearchPerformanceReport({
+        headers: refreshHeaders(ctx),
+        data: { projectId, dateRange },
+      }),
     enabled: connected,
     staleTime: 10 * 60_000,
     placeholderData: keepPreviousData,
@@ -99,16 +103,24 @@ export function GscCard({
         />
       }
       action={
-        <Link
-          to="/p/$projectId/search-performance"
-          params={{ projectId }}
-          search={{ range: dateRange }}
-          className={openToolClass}
-          aria-label="Open GSC Insights"
-          title="Open GSC Insights"
-        >
-          <ArrowUpRight />
-        </Link>
+        <>
+          {report?.connected ? (
+            <SavedStamp
+              savedAt={report.savedAt}
+              queryKeys={[["dashboardGscReport", projectId]]}
+            />
+          ) : null}
+          <Link
+            to="/p/$projectId/search-performance"
+            params={{ projectId }}
+            search={{ range: dateRange }}
+            className={openToolClass}
+            aria-label="Open GSC Insights"
+            title="Open GSC Insights"
+          >
+            <ArrowUpRight />
+          </Link>
+        </>
       }
     >
       {reportQuery.isError ? (

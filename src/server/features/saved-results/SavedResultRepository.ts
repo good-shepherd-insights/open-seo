@@ -1,0 +1,61 @@
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import { domainResults as savedResults } from "@/db/schema";
+
+/** Keeps a fetched result; earlier fetches of the same request stay as history. */
+async function save(input: {
+  projectId: string;
+  kind: string;
+  target: string;
+  requestKey: string;
+  payload: unknown;
+  fetchedAt: string;
+}) {
+  await db.insert(savedResults).values({
+    id: crypto.randomUUID(),
+    projectId: input.projectId,
+    kind: input.kind,
+    domain: input.target,
+    requestKey: input.requestKey,
+    payload: JSON.stringify(input.payload),
+    fetchedAt: input.fetchedAt,
+  });
+}
+
+/** The newest stored result of any of these requests, however old. */
+async function getNewest(projectId: string, requestKeys: string[]) {
+  const [row] = await db
+    .select({
+      payload: savedResults.payload,
+      fetchedAt: savedResults.fetchedAt,
+    })
+    .from(savedResults)
+    .where(
+      and(
+        eq(savedResults.projectId, projectId),
+        inArray(savedResults.requestKey, requestKeys),
+      ),
+    )
+    .orderBy(desc(savedResults.fetchedAt))
+    .limit(1);
+  return row
+    ? { payload: JSON.parse(row.payload) as unknown, fetchedAt: row.fetchedAt }
+    : null;
+}
+
+/** Every stored result of this request, oldest first. */
+async function listAll(projectId: string, requestKey: string) {
+  const rows = await db
+    .select({ payload: savedResults.payload })
+    .from(savedResults)
+    .where(
+      and(
+        eq(savedResults.projectId, projectId),
+        eq(savedResults.requestKey, requestKey),
+      ),
+    )
+    .orderBy(asc(savedResults.fetchedAt));
+  return rows.map((row): unknown => JSON.parse(row.payload));
+}
+
+export const SavedResultRepository = { save, getNewest, listAll };

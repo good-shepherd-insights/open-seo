@@ -43,9 +43,6 @@ export const researchKeywordsSchema = z.object({
   // Clickstream-refined volumes double the DataForSEO request cost; opt-in.
   clickstream: z.boolean().optional().default(false),
   groupKeywords: z.boolean().optional().default(false),
-  // Sent by the app: a result saved at or after this time is served from the
-  // database instead of bought again. Agents leave it out and keep the cache TTL.
-  freshAfter: z.string().datetime().optional(),
 });
 
 export const savedKeywordMetricSchema = z.object({

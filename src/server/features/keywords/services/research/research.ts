@@ -1,4 +1,3 @@
-import { KeywordResultRepository } from "@/server/features/keywords/repositories/KeywordResultRepository";
 import { AppError } from "@/server/lib/errors";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
@@ -300,24 +299,11 @@ function persistRows(
   );
 }
 
-/** Logged on failure: the result is already paid for and in hand. */
-async function saveResult(
-  projectId: string,
-  requestKey: string,
-  result: ResearchResult,
-) {
-  try {
-    await KeywordResultRepository.save({ projectId, requestKey, result });
-  } catch (error) {
-    console.error("keywords.research.saved-write failed:", error);
-  }
-}
-
-export async function research(
+/** What a research request asks for, and the key it is cached and saved under. */
+export async function planResearch(
   input: ResolvedResearchKeywordsInput,
   billingCustomer: BillingCustomerContext,
-  creditFeature?: CreditFeature,
-): Promise<ResearchResult> {
+) {
   const uniqueKeywords = [
     ...new Set(input.keywords.map(normalizeKeyword)),
   ].filter((keyword) => keyword.length > 0);
@@ -352,24 +338,16 @@ export async function research(
     billingCustomer,
   );
 
-  // The app passes freshAfter: a search it already bought is opened from the
-  // database, so reopening it never buys it again. Agents keep the cache TTL.
-  const freshAfter = input.freshAfter;
-  const fromApp = freshAfter !== undefined;
-  if (fromApp) {
-    const saved = cachedResultSchema.safeParse(
-      await KeywordResultRepository.getLatest(
-        input.projectId,
-        cacheKey,
-        freshAfter,
-      ).catch((error: unknown) => {
-        console.error("keywords.research.saved-read failed:", error);
-        return null;
-      }),
-    );
-    if (saved.success && saved.data.rows.length > 0) return saved.data;
-  }
+  return { seedKeyword, wildcard, provider, effectiveInput, mode, cacheKey };
+}
 
+export async function research(
+  input: ResolvedResearchKeywordsInput,
+  billingCustomer: BillingCustomerContext,
+  creditFeature?: CreditFeature,
+): Promise<ResearchResult> {
+  const { seedKeyword, wildcard, provider, effectiveInput, mode, cacheKey } =
+    await planResearch(input, billingCustomer);
   const cachedRaw = await getCached(cacheKey);
   const cachedResult = cachedResultSchema.safeParse(cachedRaw);
   const cached: CachedResult | null = cachedResult.success
@@ -377,8 +355,6 @@ export async function research(
     : null;
 
   if (cached && cached.rows.length > 0) {
-    // Bought before results were saved: save it so it outlives the cache.
-    if (fromApp) await saveResult(input.projectId, cacheKey, cached);
     return cached;
   }
 
@@ -418,8 +394,6 @@ export async function research(
               creditFeature,
             );
 
-  if (result.rows.length > 0)
-    await saveResult(input.projectId, cacheKey, result);
   // The research is already paid for, so a failed cache write must not fail it.
   await setCached(cacheKey, result, CACHE_TTL.researchResult).catch((error) => {
     console.error("keywords.research.cache-write failed:", error);

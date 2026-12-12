@@ -151,24 +151,4 @@ async function buildPageCacheKey(
 }
 
 export const BacklinksService = createBacklinksService();
-
-/**
- * The service for one app request: with freshAfter, a cached result fetched
- * before it is fetched again (Refresh); without, the shared service.
- */
-export function backlinksServiceFor(freshAfter: string | undefined) {
-  if (!freshAfter) return BacklinksService;
-  const after = new Date(freshAfter).toISOString();
-  return createBacklinksService({
-    async get(key) {
-      const value = (await getCached(key)) as {
-        fetchedAt?: string;
-        overview?: { fetchedAt?: string };
-      } | null;
-      const at = value?.overview?.fetchedAt ?? value?.fetchedAt;
-      return at && at >= after ? value : null;
-    },
-    set: setCached,
-  });
-}
 export { createBacklinksService };

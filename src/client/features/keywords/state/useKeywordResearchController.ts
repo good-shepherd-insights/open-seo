@@ -90,6 +90,8 @@ export function useKeywordResearchController(
     setSerpPage,
     SERP_PAGE_SIZE,
     serpResults,
+    serpSavedAt,
+    serpQueryKey,
     activeSerpKeyword,
     serpLoading,
     serpLoadingMore,
@@ -292,6 +294,10 @@ export function useKeywordResearchController(
     researchMutationError,
     // `isLoading` stays false while a failed query refetches.
     researchRetrying: researchQuery.isFetching,
+    savedAt:
+      researchQuery.data && "savedAt" in researchQuery.data
+        ? researchQuery.data.savedAt
+        : undefined,
     retrySearch,
     resetFilters,
     retrySerp,
@@ -309,6 +315,8 @@ export function useKeywordResearchController(
     serpLoadingMore,
     serpPage,
     serpResults,
+    serpSavedAt,
+    serpQueryKey,
     setMobileTab: uiState.setMobileTab,
     setSelectedRows,
     setSerpPage,

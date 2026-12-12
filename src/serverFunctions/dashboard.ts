@@ -1,6 +1,7 @@
 import { DashboardSiteService } from "@/server/features/dashboard/services/DashboardSiteService";
 import { AppError } from "@/server/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
+import { savedHandler } from "@/server/features/saved-results/savedResult";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { DashboardService } from "@/server/features/dashboard/services/DashboardService";
 import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
@@ -120,30 +121,49 @@ export const setDashboardStepDismissed = createServerFn({ method: "POST" })
 export const getDashboardKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(dashboardProjectInputSchema)
-  .handler(({ context }) =>
-    DashboardSiteService.getKeywords(context.projectId, context.organizationId),
+  .handler(
+    savedHandler(
+      "dashboard_gsc_keywords",
+      ({ context }) =>
+        DashboardSiteService.getKeywords(
+          context.projectId,
+          context.organizationId,
+        ),
+      (result) => !result.stale && result.value.connected,
+    ),
   );
 export const getDashboardBacklinks = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(dashboardBacklinksInputSchema)
-  .handler(({ context, data }) => {
-    if (!context.project.domain)
-      throw new AppError(
-        "VALIDATION_ERROR",
-        "Add your website in project settings first.",
-      );
-    return DashboardSiteService.getBacklinks(
-      { domain: context.project.domain, kind: data.kind },
-      context,
-    );
-  });
+  .handler(
+    savedHandler(
+      "dashboard_backlinks",
+      ({ context, data }) => {
+        if (!context.project.domain)
+          throw new AppError(
+            "VALIDATION_ERROR",
+            "Add your website in project settings first.",
+          );
+        return DashboardSiteService.getBacklinks(
+          { domain: context.project.domain, kind: data.kind },
+          context,
+        );
+      },
+      (result) => !result.stale,
+    ),
+  );
 export const getDashboardEmergingQueries = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(dashboardProjectInputSchema)
-  .handler(({ context }) =>
-    DashboardSiteService.getEmergingQueries(
-      context.projectId,
-      context.organizationId,
+  .handler(
+    savedHandler(
+      "dashboard_gsc_emerging",
+      ({ context }) =>
+        DashboardSiteService.getEmergingQueries(
+          context.projectId,
+          context.organizationId,
+        ),
+      (result) => !result.stale && result.value.connected,
     ),
   );
 

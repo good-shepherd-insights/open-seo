@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { getDomainPagesPage } from "@/serverFunctions/domain";
 import { toPageSortMode } from "@/client/features/domain/utils";
 import type { ResearchScope } from "@/shared/researchScope";
@@ -19,7 +20,6 @@ type DomainPagesQueryInput = {
   sortOrder: SortOrder;
   appliedFilters: PagesFilterValues;
   enabled: boolean;
-  freshAfter?: string;
 };
 
 export function useDomainPagesQuery(input: DomainPagesQueryInput) {
@@ -32,21 +32,20 @@ export function useDomainPagesQuery(input: DomainPagesQueryInput) {
       input.domain,
       input.scope,
       input.locationCode,
-      input.freshAfter,
       input.page,
       input.pageSize,
       pageSortMode,
       input.sortOrder,
       input.appliedFilters,
     ],
-    queryFn: () =>
+    queryFn: (ctx) =>
       getDomainPagesPage({
+        headers: refreshHeaders(ctx),
         data: {
           projectId: input.projectId,
           domain: input.domain,
           scope: input.scope,
           locationCode: input.locationCode,
-          freshAfter: input.freshAfter,
           page: input.page,
           pageSize: input.pageSize,
           sortMode: pageSortMode,

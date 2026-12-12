@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
 import { ExternalLink, Globe } from "lucide-react";
 import { ErrorState } from "@/client/components/ErrorState";
@@ -71,6 +71,7 @@ export function SerpAnalysisCard({
   page,
   pageSize,
   onPageChange,
+  stamp,
 }: {
   items: SerpResultItem[];
   keyword?: string | null;
@@ -88,6 +89,8 @@ export function SerpAnalysisCard({
   page: number;
   pageSize: number;
   onPageChange: (p: number) => void;
+  /** When the results were fetched, and their Refresh. */
+  stamp?: ReactNode;
 }) {
   const totalPages = Math.ceil(items.length / pageSize);
   const pageItems = useMemo(
@@ -131,6 +134,7 @@ export function SerpAnalysisCard({
             actions={
               hasItems ? (
                 <>
+                  {stamp}
                   {analyze.button}
                   <ExportMenu
                     actions={["sheets", "csv"]}

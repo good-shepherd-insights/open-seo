@@ -651,12 +651,12 @@ export const toolRunRows = sqliteTable(
   (table) => [primaryKey({ columns: [table.runId, table.position] })],
 );
 
-// Every Domain overview result the app fetched: the overview, and each page
-// of the keyword and pages lists, and every Backlinks result (overview and
-// each page of its lists), dated. Reopening a Domain lookup serves the newest
-// one, so it is never bought again until the user refreshes it; older fetches
-// stay as history. request_key hashes the request (domain, market, page, sort,
-// filters). payload is the result exactly as the provider page was served.
+// Every provider result the app fetched (Domain overview, Keyword research,
+// Backlinks, SERP, AI search and the rest), dated. Reopening a lookup serves
+// the newest one, so it is never bought again until the user refreshes it;
+// older fetches stay as history. kind names the tool, domain holds the site,
+// keyword or brand it is about, request_key hashes the request. payload is the
+// result exactly as it was served.
 export const domainResults = sqliteTable(
   "domain_results",
   {
@@ -664,17 +664,7 @@ export const domainResults = sqliteTable(
     projectId: text("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
-    kind: text("kind", {
-      enum: [
-        "overview",
-        "keywords",
-        "pages",
-        "backlinks_overview",
-        "backlinks",
-        "referring_domains",
-        "top_pages",
-      ],
-    }).notNull(),
+    kind: text("kind").notNull(),
     domain: text("domain").notNull(),
     requestKey: text("request_key").notNull(),
     payload: text("payload").notNull(),
@@ -682,29 +672,6 @@ export const domainResults = sqliteTable(
   },
   (table) => [
     index("domain_results_request_idx").on(
-      table.projectId,
-      table.requestKey,
-      table.fetchedAt,
-    ),
-  ],
-);
-
-// Every Keyword research result the project fetched, so reopening a search
-// serves what was bought instead of buying it again. request_key is the
-// research cache key, which names the keywords, market and area.
-export const keywordResults = sqliteTable(
-  "keyword_results",
-  {
-    id: text("id").primaryKey(),
-    projectId: text("project_id")
-      .notNull()
-      .references(() => projects.id, { onDelete: "cascade" }),
-    requestKey: text("request_key").notNull(),
-    payload: text("payload").notNull(),
-    fetchedAt: text("fetched_at").notNull(),
-  },
-  (table) => [
-    index("keyword_results_request_idx").on(
       table.projectId,
       table.requestKey,
       table.fetchedAt,

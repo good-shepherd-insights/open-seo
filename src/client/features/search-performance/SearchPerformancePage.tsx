@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { QueryError } from "@/client/components/QueryState";
 import { ExportMenu } from "@/client/components/ExportMenu";
 import { PageHeader } from "@/client/components/PageHeader";
+import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
 import { Button } from "@/client/components/ui/button";
 import {
   DataTableFilterToggle,
@@ -163,8 +164,11 @@ export function SearchPerformancePage({
 
   const reportQuery = useQuery({
     queryKey: ["searchPerformance", projectId, filterInput],
-    queryFn: () =>
-      getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
+    queryFn: (ctx) =>
+      getSearchPerformanceReport({
+        headers: refreshHeaders(ctx),
+        data: { projectId, ...filterInput },
+      }),
     placeholderData: keepPreviousData,
   });
   const report = reportQuery.data;
@@ -292,20 +296,31 @@ export function SearchPerformancePage({
           description="See your site's clicks, impressions, CTR, and position from Google Search Console."
           actions={
             report?.connected ? (
-              <Button
-                variant="outline"
-                size="sm"
-                nativeButton={false}
-                render={
-                  <Link
-                    to="/p/$projectId/settings/integrations"
-                    params={{ projectId }}
-                  />
-                }
-              >
-                <ArrowLeftRight data-icon="inline-start" />
-                Change property
-              </Button>
+              <>
+                <SavedStamp
+                  savedAt={report.savedAt}
+                  queryKeys={[
+                    ["searchPerformance", projectId],
+                    ["searchPerformanceTable", projectId],
+                    ["searchPerformanceChanges", projectId],
+                    ["searchPerformanceDetail", projectId],
+                  ]}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      to="/p/$projectId/settings/integrations"
+                      params={{ projectId }}
+                    />
+                  }
+                >
+                  <ArrowLeftRight data-icon="inline-start" />
+                  Change property
+                </Button>
+              </>
             ) : null
           }
         />

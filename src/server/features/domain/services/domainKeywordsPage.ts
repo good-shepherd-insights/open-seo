@@ -2,16 +2,7 @@ import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
-import {
-  buildCacheKey,
-  getCached,
-  isFresh,
-  setCached,
-} from "@/server/lib/r2-cache";
-import {
-  readSavedDomainResult,
-  saveDomainResult,
-} from "@/server/features/domain/services/savedDomainResults";
+import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
 import { buildRankedKeywordsScopeFilter } from "@/server/lib/dataforseo/researchScopeFilters";
 import type { ResearchScope } from "@/shared/researchScope";
@@ -27,7 +18,7 @@ import {
   DOMAIN_KEYWORDS_PAGE_SIZES,
   type DomainKeywordsFilters,
 } from "@/types/schemas/domain";
-import { DomainResultRepository } from "@/server/features/domain/repositories/DomainResultRepository";
+import { SavedResultRepository } from "@/server/features/saved-results/SavedResultRepository";
 
 const DOMAIN_KEYWORDS_PAGE_TTL_SECONDS = 12 * 60 * 60;
 
@@ -63,56 +54,55 @@ export async function getSavedKeywordList(params: {
   locationCode: number;
   languageCode: string;
 }) {
+  const { organizationId, ...request } = params;
   const keys = await Promise.all(
     (["domain", "subdomains"] as const).flatMap((scope) =>
       DOMAIN_KEYWORDS_PAGE_SIZES.map((pageSize) =>
-        buildCacheKey("domain:keywords-page", {
-          ...params,
-          scope,
-          path: "",
-          page: 1,
-          pageSize,
-          sortMode: "traffic",
-          sortOrder: "desc",
-          filters: {},
-          search: undefined,
-        }),
+        keywordsPageKey(
+          {
+            ...request,
+            scope,
+            page: 1,
+            pageSize,
+            sortMode: "traffic",
+            sortOrder: "desc",
+            filters: {},
+          },
+          organizationId,
+        ),
       ),
     ),
   );
   const parsed = domainKeywordsPageResultSchema.safeParse(
-    await DomainResultRepository.getNewestOf(params.projectId, keys),
+    (await SavedResultRepository.getNewest(params.projectId, keys))?.payload,
   );
   return parsed.success ? parsed.data : null;
 }
 
 type DomainKeywordsPageResult = z.infer<typeof domainKeywordsPageResultSchema>;
 
-export async function getKeywordsPage(
-  input: {
-    projectId: string;
-    domain: string;
-    scope?: ResearchScope;
-    locationCode: number;
-    languageCode: string;
-    page: number;
-    pageSize: number;
-    sortMode: DomainKeywordsSortMode;
-    sortOrder: DomainKeywordsSortOrder;
-    filters: DomainKeywordsFilters;
-    search?: string;
-    freshAfter?: string;
-  },
-  billingCustomer: BillingCustomerContext,
-): Promise<DomainKeywordsPageResult> {
-  const target = parseResearchTargetOrThrow(input.domain, input.scope);
-  const scopeFilter = buildRankedKeywordsScopeFilter(target);
-  const offset = (input.page - 1) * input.pageSize;
-  const orderBy = buildOrderBy(input.sortMode, input.sortOrder);
-  const filters = buildKeywordFilters(input.filters, input.search, scopeFilter);
+type KeywordsPageInput = {
+  projectId: string;
+  domain: string;
+  scope?: ResearchScope;
+  locationCode: number;
+  languageCode: string;
+  page: number;
+  pageSize: number;
+  sortMode: DomainKeywordsSortMode;
+  sortOrder: DomainKeywordsSortOrder;
+  filters: DomainKeywordsFilters;
+  search?: string;
+};
 
-  const cacheKey = await buildCacheKey("domain:keywords-page", {
-    organizationId: billingCustomer.organizationId,
+/** The page's cache key, which its saved results are stored under too. */
+export function keywordsPageKey(
+  input: KeywordsPageInput,
+  organizationId: string,
+) {
+  const target = parseResearchTargetOrThrow(input.domain, input.scope);
+  return buildCacheKey("domain:keywords-page", {
+    organizationId,
     projectId: input.projectId,
     domain: target.hostname,
     scope: target.scope,
@@ -126,27 +116,22 @@ export async function getKeywordsPage(
     filters: input.filters,
     search: input.search,
   });
+}
 
-  // With freshAfter (the app), a saved page is served until Refresh.
-  const savedAs = {
-    projectId: input.projectId,
-    kind: "keywords" as const,
-    domain: target.hostname,
-    requestKey: cacheKey,
-  };
-  const saved = domainKeywordsPageResultSchema.safeParse(
-    await readSavedDomainResult(input.projectId, cacheKey, input.freshAfter),
-  );
-  if (saved.success) return saved.data;
+export async function getKeywordsPage(
+  input: KeywordsPageInput,
+  billingCustomer: BillingCustomerContext,
+): Promise<DomainKeywordsPageResult> {
+  const target = parseResearchTargetOrThrow(input.domain, input.scope);
+  const scopeFilter = buildRankedKeywordsScopeFilter(target);
+  const offset = (input.page - 1) * input.pageSize;
+  const orderBy = buildOrderBy(input.sortMode, input.sortOrder);
+  const filters = buildKeywordFilters(input.filters, input.search, scopeFilter);
 
-  const cachedRaw = await getCached(cacheKey, {
-    allowStale: input.freshAfter !== undefined,
-  });
+  const cacheKey = await keywordsPageKey(input, billingCustomer.organizationId);
+  const cachedRaw = await getCached(cacheKey);
   const cached = domainKeywordsPageResultSchema.safeParse(cachedRaw);
-  if (cached.success && isFresh(cached.data.fetchedAt, input.freshAfter)) {
-    // Fetched before results were saved: save it now so it outlives the cache.
-    if (input.freshAfter !== undefined)
-      await saveDomainResult(savedAs, cached.data);
+  if (cached.success) {
     return cached.data;
   }
 
@@ -187,7 +172,6 @@ export async function getKeywordsPage(
     fetchedAt: new Date().toISOString(),
   };
 
-  await saveDomainResult(savedAs, result);
   // waitUntil, not void: workerd cancels unregistered pending I/O once the
   // response is sent, so a fire-and-forget put never persists the cache.
   waitUntil(
