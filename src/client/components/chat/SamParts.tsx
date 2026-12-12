@@ -167,6 +167,32 @@ export function AnalysisCard({
   );
 }
 
+/**
+ * Tools that change the project but buy nothing: their ask names the change
+ * and says no credits are used. Each one's description in the app says "Uses
+ * no credits".
+ */
+const NO_CREDIT_ASKS: Record<string, string> = {
+  save_report: "Save this report?",
+  save_site_audit_report: "Save this site audit report?",
+  build_action_plan: "Update your action plan?",
+  delete_report: "Delete this report?",
+  set_report_sharing: "Change who can see this report?",
+  save_report_template: "Save this report template?",
+  delete_report_template: "Delete this report template?",
+  update_project_context: "Update your project notes?",
+  save_keywords: "Save these keywords?",
+  remove_saved_keywords: "Remove these saved keywords?",
+  remove_rank_tracking_keywords: "Stop tracking these keywords?",
+  pin_rank_tracking_keywords: "Pin these keywords?",
+  update_ai_research_keywords: "Update your prompt research keywords?",
+  submit_indexnow_urls: "Tell search engines these pages changed?",
+  set_search_console_site: "Use this Search Console property?",
+  set_google_analytics_property: "Use this Google Analytics property?",
+  delete_site_audit: "Delete this site audit?",
+  create_project: "Create this project?",
+};
+
 // What the go-ahead costs, in the design's words where it names them.
 function approvalCost(toolName: string): string {
   if (toolName.includes("site_audit"))
@@ -179,6 +205,7 @@ function approvalCost(toolName: string): string {
 const runAskSchema = z.object({
   plan: z.string().optional(),
   estimate: z.string().optional(),
+  usesCredits: z.boolean().optional(),
 });
 
 export function ApprovalAsk({
@@ -190,6 +217,7 @@ export function ApprovalAsk({
 }) {
   if (!isToolUIPart(part) || part.state !== "approval-requested") return null;
   const toolName = part.type.replace(/^tool-/, "");
+  const noCreditAsk = NO_CREDIT_ASKS[toolName.replace(/^app_/, "")];
   // SAM's one ask for the run (confirm_credits): its plan and rough cost.
   const runAsk =
     toolName === "confirm_credits" ? runAskSchema.safeParse(part.input) : null;
@@ -201,10 +229,17 @@ export function ApprovalAsk({
             <p>{runAsk.data.plan}</p>
           ) : null}
           <p className="text-muted-foreground">
-            {runAsk.success && runAsk.data.estimate
-              ? `This analysis will use credits, roughly ${runAsk.data.estimate}.`
-              : "This analysis will use credits."}
+            {runAsk.success && runAsk.data.usesCredits === false
+              ? "No credits used."
+              : runAsk.success && runAsk.data.estimate
+                ? `This analysis will use credits, roughly ${runAsk.data.estimate}.`
+                : "This analysis will use credits."}
           </p>
+        </>
+      ) : noCreditAsk ? (
+        <>
+          <p>{noCreditAsk}</p>
+          <p className="text-muted-foreground">No credits used.</p>
         </>
       ) : (
         <>
