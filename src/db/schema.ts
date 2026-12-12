@@ -118,6 +118,7 @@ export const {
   dashboardCardPositions,
   dashboardStepDismissals,
   dashboardSetupProgress,
+  actionPlanSteps,
   backlinkSnapshots,
   domainResults,
   dataRefreshClaims,

@@ -653,6 +653,20 @@ export const dashboardStepDismissals = pgTable(
   ],
 );
 
+// The Action plan steps a project marked done, by the step's stable key.
+// The plan itself is a saved result (domain_results, kind action_plan).
+export const actionPlanSteps = pgTable(
+  "action_plan_steps",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    stepKey: text("step_key").notNull(),
+    doneAt: text("done_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.stepKey] })],
+);
+
 // Where each person is in a project's Get started page, so they come back to
 // the same step. Skips are dashboard_step_dismissals rows for the same person
 // and project; which cards are ready is derived from the tools' stored results.

@@ -81,7 +81,12 @@ export function useAnalyzeWithSam(card: string) {
     );
   }, [returnSearch, card, projectId, router]);
 
-  if (!projectId) return { button: null, insight: null, ask: () => {} };
+  if (!projectId)
+    return {
+      button: null,
+      insight: null,
+      ask: (_subject: string, _question?: string) => {},
+    };
   return {
     // Everyone chooses what SAM looks at first; without the add-on, Ask
     // shows the pitch. Outside the app shell there is only the button.
@@ -109,7 +114,8 @@ export function useAnalyzeWithSam(card: string) {
         onClose={() => setAsked(null)}
       />
     ) : null,
-    ask: (subject: string) => ask(subject),
+    /** Opens SAM on `subject`, asking `question` when given. */
+    ask: (subject: string, question?: string) => ask(subject, question ?? null),
   };
 }
 

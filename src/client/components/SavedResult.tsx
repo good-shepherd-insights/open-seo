@@ -23,7 +23,7 @@ export function refreshHeaders({ queryKey }: { queryKey: QueryKey }) {
 }
 
 /** Re-runs the shown queries under these keys as a Refresh. */
-function useRefresh(queryKeys: QueryKey[]) {
+export function useRefresh(queryKeys: QueryKey[]) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {

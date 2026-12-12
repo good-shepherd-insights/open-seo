@@ -1,0 +1,43 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { ActionPlanService } from "@/server/features/action-plan/ActionPlanService";
+import { savedResult } from "@/server/features/saved-results/savedResult";
+import { requireProjectContext } from "@/serverFunctions/middleware";
+
+const projectInput = z.object({ projectId: z.string().min(1) });
+
+/**
+ * The project's Action plan: the saved one, or a new one built from the
+ * project's own answers and saved tool results. Update plan builds it again.
+ * Building it reads stored data and Search Console only: nothing is billed.
+ */
+export const getActionPlan = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(projectInput)
+  .handler(({ context }) =>
+    savedResult({
+      kind: "action_plan",
+      context,
+      target: context.project.domain ?? "",
+      request: { projectId: context.projectId },
+      fetch: () => ActionPlanService.buildPlan(context.project),
+    }),
+  );
+
+export const getActionPlanDone = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(projectInput)
+  .handler(({ context }) => ActionPlanService.listDone(context.projectId));
+
+export const setActionPlanStepDone = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    projectInput.extend({
+      stepKey: z.string().min(1).max(300),
+      done: z.boolean(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    await ActionPlanService.setDone(context.projectId, data.stepKey, data.done);
+    return { ok: true };
+  });

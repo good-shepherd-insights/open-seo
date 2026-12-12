@@ -536,6 +536,26 @@ const EXACT: Record<string, SamQuestion[]> = {
     q("What content would get me cited?", "Page ideas for these prompts"),
   ],
 
+  // Action plan
+  "Action plan goal": [
+    q("Is this the right goal for me?", "Checks it against your results"),
+    q("What would change the plan most?", "The answers that matter most"),
+    q("Explain the plan in plain words", "What each step is for"),
+    q("How long until I see results?", "What to expect, step by step"),
+  ],
+  "Action plan: where you stand": [
+    q("Where am I furthest behind?", "The gap that costs you most"),
+    q("Explain these numbers", "What each row means for your business"),
+    q("How do I catch up with competitors?", "The quickest gains first"),
+    q("What should I check again?", "Tools whose results are old"),
+  ],
+  "Action plan: what can wait": [
+    q("Should any of these come first?", "Checks them against the steps"),
+    q("Which is quickest to do?", "The one that takes the least time"),
+    q("Explain why these can wait", "What each one would change"),
+    q("Can SAM do any of these for me?", "What SAM can draft or check"),
+  ],
+
   // Project context
   "Business context": BUSINESS_CONTEXT,
   "Custom sections": BUSINESS_CONTEXT,
@@ -567,6 +587,15 @@ const EXACT: Record<string, SamQuestion[]> = {
 
 /** Template labels: `Site audit: Speed`, `Keyword: running shoes`. */
 const PREFIXES: [string, SamQuestion[]][] = [
+  [
+    "Action plan step ",
+    [
+      q("Walk me through this step", "Exactly what to do, in order"),
+      q("Do this step for me", "What SAM can draft or check now"),
+      q("Why is this step here?", "The results behind it"),
+      q("How will I know it worked?", "What to watch on your dashboard"),
+    ],
+  ],
   ["Site audit: ", SITE_AUDIT_SECTION],
   ["Backlinks overview: ", BACKLINKS_OVERVIEW],
   ["Backlinks table for ", BACKLINK_TABLE],
