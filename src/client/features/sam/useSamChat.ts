@@ -4,7 +4,22 @@ import { DefaultChatTransport, isToolUIPart, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef } from "react";
 import { findLast } from "remeda";
 import { toast } from "sonner";
+import {
+  reportsQueryKey,
+  reportTemplatesQueryKey,
+} from "@/client/features/reports/shared";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
+
+/** SAM's tools that change the Reports or Templates tables. */
+const REPORT_WRITES = new Set([
+  "app_save_report",
+  "app_save_site_audit_report",
+  "app_build_action_plan",
+  "app_delete_report",
+  "app_set_report_sharing",
+  "app_save_report_template",
+  "app_delete_report_template",
+]);
 
 async function fetchHistory(sessionId: string): Promise<UIMessage[]> {
   const response = await fetch(`/api/sam/chat/${sessionId}/history`);
@@ -129,6 +144,37 @@ export function useSamChat(projectId: string, sessionId: string) {
     await syncFromServer();
     return true;
   };
+
+  // A report or template SAM saved shows in its table at once. Calls already
+  // in the history when the chat opened were seen before.
+  const seenCallsRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const finished = chat.messages.flatMap((message) =>
+      message.parts.flatMap((part) =>
+        isToolUIPart(part) && part.state === "output-available"
+          ? [{ id: part.toolCallId, tool: part.type.replace(/^tool-/, "") }]
+          : [],
+      ),
+    );
+    if (!seenCallsRef.current) {
+      seenCallsRef.current = new Set(finished.map((call) => call.id));
+      return;
+    }
+    const seen = seenCallsRef.current;
+    for (const call of finished) {
+      if (seen.has(call.id)) continue;
+      seen.add(call.id);
+      if (REPORT_WRITES.has(call.tool)) {
+        // Reports list templates by name, so both refresh either way.
+        void queryClient.invalidateQueries({
+          queryKey: reportsQueryKey(projectId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: reportTemplatesQueryKey(projectId),
+        });
+      }
+    }
+  }, [chat.messages, projectId, queryClient]);
 
   // When a reply settles: pick up the chat's new title, and SAM's message ids.
   const wasBusyRef = useRef(false);
