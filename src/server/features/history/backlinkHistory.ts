@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { uniqueBy } from "remeda";
 import { insertRows } from "@/db/runBatch";
 import {
   backlinkHistory,
@@ -136,26 +137,29 @@ export async function keepBacklinkHistory(
         ]
       : [];
   });
-  await insertRows(rows, (tx, chunk) =>
-    tx
-      .insert(backlinkHistory)
-      .values(chunk)
-      .onConflictDoUpdate({
-        target: [
-          backlinkHistory.projectId,
-          backlinkHistory.target,
-          backlinkHistory.month,
-        ],
-        set: {
-          rank: sql`excluded.rank`,
-          backlinks: sql`excluded.backlinks`,
-          referringDomains: sql`excluded.referring_domains`,
-          newBacklinks: sql`excluded.new_backlinks`,
-          lostBacklinks: sql`excluded.lost_backlinks`,
-          newReferringDomains: sql`excluded.new_referring_domains`,
-          lostReferringDomains: sql`excluded.lost_referring_domains`,
-          capturedAt: sql`excluded.captured_at`,
-        },
-      }),
+  // Postgres refuses an upsert that names one key twice; drop repeats first.
+  await insertRows(
+    uniqueBy(rows, (row) => row.month),
+    (tx, chunk) =>
+      tx
+        .insert(backlinkHistory)
+        .values(chunk)
+        .onConflictDoUpdate({
+          target: [
+            backlinkHistory.projectId,
+            backlinkHistory.target,
+            backlinkHistory.month,
+          ],
+          set: {
+            rank: sql`excluded.rank`,
+            backlinks: sql`excluded.backlinks`,
+            referringDomains: sql`excluded.referring_domains`,
+            newBacklinks: sql`excluded.new_backlinks`,
+            lostBacklinks: sql`excluded.lost_backlinks`,
+            newReferringDomains: sql`excluded.new_referring_domains`,
+            lostReferringDomains: sql`excluded.lost_referring_domains`,
+            capturedAt: sql`excluded.captured_at`,
+          },
+        }),
   );
 }

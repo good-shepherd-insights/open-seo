@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { sortBy } from "remeda";
+import { sortBy, uniqueBy } from "remeda";
 import { insertRows } from "@/db/runBatch";
 import {
   domainKeywordRankings,
@@ -153,7 +153,12 @@ async function keepKeywordMetrics(
         searchVolume: entry.searchVolume,
       })),
   );
-  await insertRows(months, (tx, chunk) =>
+  // Postgres refuses an upsert that names one key twice; drop repeats first.
+  const uniqueMonths = uniqueBy(
+    months,
+    (row) => `${row.keyword}\n${row.month}`,
+  );
+  await insertRows(uniqueMonths, (tx, chunk) =>
     tx
       .insert(keywordMonthlyVolumes)
       .values(chunk)

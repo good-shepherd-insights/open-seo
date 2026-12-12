@@ -9,7 +9,14 @@ import {
   sql,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { member, memberProjects, projects, samSessions } from "@/db/schema";
+import {
+  ga4Connections,
+  gscConnections,
+  member,
+  memberProjects,
+  projects,
+  samSessions,
+} from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 
 async function listProjects(organizationId: string) {
@@ -293,8 +300,7 @@ async function archiveProject(projectId: string, organizationId: string) {
 }
 
 // Deletes an archived project for its members: it leaves every list for
-// good, but the row and the data and history under it are kept (history
-// tables are what the API reads). Returns the ids of its chat sessions, whose
+// good, but the row and the data and history under it are kept. Returns the ids of its chat sessions, whose
 // transcripts live in Durable Objects, or null when no such archived project
 // exists. Deleting the account removes everything.
 async function deleteArchivedProject(
@@ -317,7 +323,14 @@ async function deleteArchivedProject(
       ),
     )
     .returning({ id: projects.id });
-  return row ? sessions : null;
+  if (!row) return null;
+  // The row no longer cascades them away: without its connections, the daily
+  // Google purge revokes and deletes grants no other project uses.
+  await Promise.all([
+    db.delete(gscConnections).where(eq(gscConnections.projectId, projectId)),
+    db.delete(ga4Connections).where(eq(ga4Connections.projectId, projectId)),
+  ]);
+  return sessions;
 }
 
 export const ProjectRepository = {

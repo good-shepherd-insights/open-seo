@@ -114,6 +114,12 @@ vi.mock("@/server/lib/dataforseo/backlinks", () => ({
   fetchBacklinksHistory: vi.fn(),
   BACKLINKS_DEFAULT_LIMIT: 100,
 }));
+vi.mock("@/server/features/history/backlinkHistory", () => ({
+  keepBacklinks: vi.fn(),
+  keepReferringDomains: vi.fn(),
+  keepBacklinkPages: vi.fn(),
+  keepBacklinkHistory: vi.fn(),
+}));
 vi.mock("@/server/lib/dataforseo/lighthouse", () => ({
   fetchLighthouseResult: vi.fn(),
 }));
@@ -138,7 +144,11 @@ import { withDataforseoSlots } from "@/server/lib/dataforseo/request-slots";
 import { dataforseoPricing } from "@/server/lib/dataforseo/pricing";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
-import { fetchBacklinksSummary } from "@/server/lib/dataforseo/backlinks";
+import {
+  fetchBacklinksRows,
+  fetchBacklinksSummary,
+} from "@/server/lib/dataforseo/backlinks";
+import { keepBacklinks } from "@/server/features/history/backlinkHistory";
 import { postSerpTask } from "@/server/lib/dataforseo/serp";
 import { postAiTrackingTasks } from "@/server/lib/dataforseo/ai-tracking";
 
@@ -196,6 +206,25 @@ describe("meterDataforseoCall", () => {
     expect(result).toEqual({ rank: 42 });
     expect(checkMock).not.toHaveBeenCalled();
     expect(finalizeMock).not.toHaveBeenCalled();
+  });
+
+  it("returns a paid result even when keeping its history fails", async () => {
+    isHostedServerAuthModeMock.mockResolvedValue(false);
+    vi.mocked(fetchBacklinksRows).mockResolvedValue({
+      data: { items: [], totalCount: 0 },
+      billing: { costUsd: RAW_COST, path: backlinksPath },
+    });
+    vi.mocked(keepBacklinks).mockRejectedValue(new Error("D1 down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const client = createDataforseoClient({
+      ...billingCustomer,
+      projectId: "proj_1",
+    });
+    const result = await client.backlinks.rows(backlinksInput);
+
+    expect(result).toEqual({ items: [], totalCount: 0 });
+    expect(keepBacklinks).toHaveBeenCalled();
   });
 
   it("never calls the provider when the hold is refused", async () => {

@@ -1,4 +1,14 @@
-import { and, count, desc, eq, gte, isNotNull, isNull, ne, sum } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  ne,
+  sum,
+} from "drizzle-orm";
 import { db } from "@/db";
 import { projects, reports } from "@/db/schema";
 import type { ReportMetadata } from "@/types/schemas/reports";
@@ -231,7 +241,8 @@ async function getSharedReportByToken(token: string): Promise<{
     })
     .from(reports)
     .innerJoin(projects, eq(projects.id, reports.projectId))
-    .where(eq(reports.shareToken, token))
+    // A deleted project's reports read as missing: it can't be restored.
+    .where(and(eq(reports.shareToken, token), isNull(projects.deletedAt)))
     .limit(1);
   if (!row) return null;
   const { archivedAt, ...report } = row;

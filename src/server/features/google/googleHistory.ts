@@ -27,7 +27,7 @@ type SyncTarget = { projectId: string; syncedThrough: string | null };
  * at most MAX_WINDOW_DAYS. The sync then records its end, so a long backfill
  * moves on each day even through stretches with no data.
  */
-export function syncWindow(
+function syncWindow(
   syncedThrough: string | null,
   backfillDays: number,
   now: Date,

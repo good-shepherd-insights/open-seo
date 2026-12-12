@@ -1,11 +1,11 @@
 import type { Client } from "@libsql/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type * as Ai from "./aiHistory";
-import type * as Backlink from "./backlinkHistory";
-import type * as Business from "./businessHistory";
-import type * as Keyword from "./keywordHistory";
-import type * as Serp from "./serpHistory";
-import type * as RunBatch from "@/db/runBatch";
+import * as ai from "./aiHistory";
+import * as backlink from "./backlinkHistory";
+import * as business from "./businessHistory";
+import * as keyword from "./keywordHistory";
+import * as serp from "./serpHistory";
+import * as runBatch from "@/db/runBatch";
 import { migratedSqlite } from "./sqliteTestDb";
 
 // The writers against a real SQLite database built from the migrations, so
@@ -18,7 +18,7 @@ const testDb = vi.hoisted(() => {
   const holder = { current: {} };
   const proxy = new Proxy(
     {},
-    { get: (_, key) => Reflect.get(holder.current, key) },
+    { get: (_, key): unknown => Reflect.get(holder.current, key) },
   );
   return { holder, proxy };
 });
@@ -26,25 +26,11 @@ vi.mock("@/db/d1/client", () => ({ d1Db: testDb.proxy }));
 vi.mock("@/db", () => ({ db: testDb.proxy }));
 
 let client: Client;
-let ai: typeof Ai;
-let backlink: typeof Backlink;
-let business: typeof Business;
-let keyword: typeof Keyword;
-let serp: typeof Serp;
-let runBatch: typeof RunBatch;
 
 beforeAll(async () => {
   const test = await migratedSqlite();
   client = test.client;
   testDb.holder.current = test.db;
-  [ai, backlink, business, keyword, serp, runBatch] = await Promise.all([
-    import("./aiHistory"),
-    import("./backlinkHistory"),
-    import("./businessHistory"),
-    import("./keywordHistory"),
-    import("./serpHistory"),
-    import("@/db/runBatch"),
-  ]);
 });
 
 afterAll(() => client.close());
