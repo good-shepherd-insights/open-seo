@@ -464,6 +464,25 @@ describe("taskPostBatch", () => {
     });
   });
 
+  it("refuses, without posting, the calls no credits cover", async () => {
+    setupHostedMode();
+    mockMonthlyBalance(2 * callEstimate);
+    vi.mocked(postSerpTask).mockResolvedValue(billed);
+
+    const client = createDataforseoClient(billingCustomer);
+    const settled = await client.serp.taskPostBatch([input, input, input]);
+
+    expect(settled.map((outcome) => outcome.status)).toEqual([
+      "fulfilled",
+      "fulfilled",
+      "rejected",
+    ]);
+    expect(settled[2]).toMatchObject({
+      reason: { code: "INSUFFICIENT_CREDITS" },
+    });
+    expect(postSerpTask).toHaveBeenCalledTimes(2);
+  });
+
   it("splits a batch across monthly and top-up when only both together cover it", async () => {
     setupHostedMode();
     // Monthly covers two calls, top-up one: neither covers all three.

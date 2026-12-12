@@ -176,16 +176,16 @@ function ArchivedProjects() {
       </ul>
       {deleting ? (
         <ConfirmDialog
-          title={`Permanently delete \u201c${deleting.name}\u201d?`}
-          confirmLabel="Delete permanently"
+          title={`Delete \u201c${deleting.name}\u201d?`}
+          confirmLabel="Delete project"
           destructive
           pending={deleteMutation.isPending}
           onClose={() => setDeleting(null)}
           onConfirm={() => deleteMutation.mutate(deleting.id)}
         >
-          This deletes the project and all of its data: audits, rank tracking,
-          saved keywords, reports, AI visibility, and chats. It can&apos;t be
-          undone.
+          The project leaves your workspace and its chats are deleted. This
+          can&apos;t be undone. Its audits, rankings, keywords, reports and
+          other history are kept on file.
         </ConfirmDialog>
       ) : null}
     </section>

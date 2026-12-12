@@ -102,6 +102,7 @@ export async function meterDataforseoCalls<T>(
     Promise.allSettled(
       executes.map(async (execute, index) => {
         if (refusedCalls.includes(index)) {
+          throw new AppError("INSUFFICIENT_CREDITS");
         }
         try {
           const result = await execute();
