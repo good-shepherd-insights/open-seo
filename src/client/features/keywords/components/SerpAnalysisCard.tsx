@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
+import type { QueryKey } from "@tanstack/react-query";
 import { createColumnHelper } from "@tanstack/react-table";
 import { ExternalLink, Globe } from "lucide-react";
 import { ErrorState } from "@/client/components/ErrorState";
@@ -12,6 +13,7 @@ import { exportRows } from "@/client/lib/exportRows";
 import type { SerpResultItem } from "@/types/keywords";
 import { safeHttpUrl } from "@/shared/safe-url";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
+import { SavedRefresh, savedLabel } from "@/client/components/SavedResult";
 
 const columnHelper = createColumnHelper<SerpResultItem>();
 
@@ -71,7 +73,7 @@ export function SerpAnalysisCard({
   page,
   pageSize,
   onPageChange,
-  stamp,
+  saved,
 }: {
   items: SerpResultItem[];
   keyword?: string | null;
@@ -89,8 +91,8 @@ export function SerpAnalysisCard({
   page: number;
   pageSize: number;
   onPageChange: (p: number) => void;
-  /** When the results were fetched, and their Refresh. */
-  stamp?: ReactNode;
+  /** When the results were fetched, and the queries their Refresh re-runs. */
+  saved?: { savedAt: string; queryKeys: QueryKey[] } | null;
 }) {
   const totalPages = Math.ceil(items.length / pageSize);
   const pageItems = useMemo(
@@ -134,7 +136,9 @@ export function SerpAnalysisCard({
             actions={
               hasItems ? (
                 <>
-                  {stamp}
+                  {saved ? (
+                    <SavedRefresh queryKeys={saved.queryKeys} compact />
+                  ) : null}
                   {analyze.button}
                   <ExportMenu
                     actions={["sheets", "csv"]}
@@ -170,8 +174,9 @@ export function SerpAnalysisCard({
                 ) : null}
               </h3>
               {hasItems ? (
-                <span className="text-xs text-muted-foreground">
+                <span className="truncate text-xs text-muted-foreground">
                   {items.length} organic results
+                  {saved ? ` · ${savedLabel(saved.savedAt)}` : null}
                 </span>
               ) : loading ? (
                 <span className="text-xs text-muted-foreground" role="status">

@@ -360,13 +360,13 @@ function KeywordDetailPanel({ controller }: Props) {
           page={controller.serpPage}
           pageSize={controller.SERP_PAGE_SIZE}
           onPageChange={controller.setSerpPage}
-          stamp={
-            controller.serpSavedAt ? (
-              <SavedStamp
-                savedAt={controller.serpSavedAt}
-                queryKeys={[controller.serpQueryKey]}
-              />
-            ) : null
+          saved={
+            controller.serpSavedAt
+              ? {
+                  savedAt: controller.serpSavedAt,
+                  queryKeys: [controller.serpQueryKey],
+                }
+              : null
           }
         />
       </div>

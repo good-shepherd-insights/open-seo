@@ -59,23 +59,42 @@ export function SavedStamp({
   savedAt: string;
   queryKeys: QueryKey[];
 }) {
+  return (
+    <span className="flex shrink-0 items-center gap-1">
+      <span className="text-sm whitespace-nowrap text-muted-foreground">
+        {savedLabel(savedAt)}
+      </span>
+      <SavedRefresh queryKeys={queryKeys} />
+    </span>
+  );
+}
+
+/** "Updated <when>", for a header's meta line. */
+export function savedLabel(savedAt: string) {
+  return `Updated ${formatRelativeTimestamp(savedAt)}`;
+}
+
+/** The Refresh alone, for headers that show the time in their meta line. */
+export function SavedRefresh({
+  queryKeys,
+  compact,
+}: {
+  queryKeys: QueryKey[];
+  /** Sized to sit beside small toolbar buttons. */
+  compact?: boolean;
+}) {
   const refresh = useRefresh(queryKeys);
   return (
-    <span className="flex items-center gap-1">
-      <span className="text-sm text-muted-foreground">
-        Updated {formatRelativeTimestamp(savedAt)}
-      </span>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-11"
-        aria-label="Refresh data"
-        title="Refresh data"
-        disabled={refresh.isPending}
-        onClick={() => refresh.mutate()}
-      >
-        <RefreshCw className={refresh.isPending ? "animate-spin" : ""} />
-      </Button>
-    </span>
+    <Button
+      variant="ghost"
+      size={compact ? "icon-sm" : "icon"}
+      className={compact ? undefined : "size-11"}
+      aria-label="Refresh data"
+      title="Refresh data"
+      disabled={refresh.isPending}
+      onClick={() => refresh.mutate()}
+    >
+      <RefreshCw className={refresh.isPending ? "animate-spin" : ""} />
+    </Button>
   );
 }

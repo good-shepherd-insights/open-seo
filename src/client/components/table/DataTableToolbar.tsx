@@ -92,13 +92,13 @@ export function DataTableToolbar({
   const { actions, insight } = useTableSam(sam, ownActions);
   return (
     <>
-      {/* Actions stay in the top-right corner: the title side wraps instead. */}
-      <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-2.5">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      {/* The title keeps room to read; actions wrap, then drop below it. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
+        <div className="flex min-w-[min(100%,14rem)] flex-1 flex-wrap items-center gap-2">
           {children}
         </div>
         {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             {actions}
           </div>
         ) : null}
