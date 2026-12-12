@@ -1,16 +1,6 @@
 import { sort } from "remeda";
 import { z } from "zod";
-import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { DashboardCacheService } from "./DashboardCacheService";
-import {
-  createDataforseoClient,
-  normalizeBacklinksTarget,
-} from "@/server/lib/dataforseo";
-import { mapBacklinksRows } from "@/server/features/backlinks/services/backlinksRowMappers";
-import {
-  referringDomainItemSchema,
-  backlinksItemSchema,
-} from "@/server/lib/dataforseo/backlinks";
 import {
   GscService,
   isExpectedGrantFailure,
@@ -39,137 +29,6 @@ const queriesSchema = z.object({
   endDate: z.string(),
   baselineStartDate: z.string(),
 });
-
-type BacklinksKind = "new" | "lost" | "all";
-
-// Each cached dashboard result, shared by the paid load and the stored read.
-const backlinksEntry = (
-  input: { domain: string; kind: BacklinksKind },
-  organizationId: string,
-) => ({
-  namespace: "dashboard:links:v2",
-  organizationId,
-  params: input,
-  schema: z.array(backlinksItemSchema),
-});
-
-const newDomainsEntry = (target: string, organizationId: string) => ({
-  namespace: "dashboard:new-domains:v2",
-  organizationId,
-  params: { target },
-  schema: z.array(referringDomainItemSchema),
-});
-
-const newDomainRows = (rows: z.infer<typeof referringDomainItemSchema>[]) =>
-  rows.map((row) => ({
-    domain: row.domain ?? null,
-    backlinks: row.backlinks ?? null,
-    firstSeen: row.first_seen ?? null,
-  }));
-
-async function getBacklinks(
-  input: { domain: string; kind: BacklinksKind },
-  billingCustomer: BillingCustomerContext,
-) {
-  const result = await DashboardCacheService.readThrough({
-    ...backlinksEntry(input, billingCustomer.organizationId),
-    maxAgeMs: 86400_000,
-    load: async () => {
-      const target = normalizeBacklinksTarget(input.domain, {
-        scope: "subdomains",
-      });
-      const from = new Date(Date.now() - 7 * 86400_000)
-        .toISOString()
-        .slice(0, 10);
-      const response = await createDataforseoClient(
-        billingCustomer,
-      ).backlinks.rows({
-        target: target.apiTarget,
-        includeSubdomains: true,
-        limit: 25,
-        mode: "one_per_domain",
-        status: input.kind === "lost" ? "lost" : "live",
-        orderBy: [input.kind === "lost" ? "last_seen,desc" : "first_seen,desc"],
-        filters:
-          input.kind === "all"
-            ? undefined
-            : [
-                [
-                  input.kind === "lost" ? "last_seen" : "first_seen",
-                  ">=",
-                  `${from} 00:00:00 +00:00`,
-                ],
-              ],
-      });
-      return response.items;
-    },
-  });
-  return { ...result, value: mapBacklinksRows(result.value) };
-}
-
-async function getKeywords(projectId: string, organizationId: string) {
-  const { startDate, endDate } = resolveDateRange({
-    dateRange: "last_28_days",
-  });
-  const connection = await GscConnectionRepository.getByProjectId(projectId);
-  if (!connection)
-    return {
-      value: { connected: false, rows: [], startDate, endDate },
-      fetchedAt: new Date().toISOString(),
-      stale: false,
-      refreshError: null,
-    };
-  return DashboardCacheService.readThrough({
-    namespace: DashboardCacheService.gscNamespace(projectId, "keywords"),
-    organizationId,
-    params: {
-      projectId,
-      siteUrl: connection.siteUrl,
-      accountId: connection.gscAccountId,
-      updatedAt: connection.updatedAt,
-    },
-    schema: z.object({
-      connected: z.boolean(),
-      rows: z.array(querySchema),
-      startDate: z.string(),
-      endDate: z.string(),
-    }),
-    maxAgeMs: 86400_000,
-    shouldCache: (value) => value.connected,
-    load: async () => {
-      try {
-        const result = await GscService.getPerformance({
-          projectId,
-          startDate,
-          endDate,
-          dimensions: ["query"],
-          rowLimit: 25000,
-          dataState: "final",
-        });
-        return {
-          connected: true,
-          rows: result.rows
-            .filter((row) => row.keys?.[0])
-            .map((row) => ({
-              query: row.keys![0],
-              clicks: row.clicks,
-              impressions: row.impressions,
-              position: row.position ?? 0,
-            })),
-          startDate,
-          endDate,
-        };
-      } catch (error) {
-        if (
-          error instanceof GscNotConnectedError ||
-          isExpectedGrantFailure(error)
-        )
-          return { connected: false, rows: [], startDate, endDate };
-        throw error;
-      }
-    },
-  });
-}
 
 async function getEmergingQueries(projectId: string, organizationId: string) {
   const { startDate, endDate } = resolveDateRange({ dateRange: "last_7_days" });
@@ -317,33 +176,6 @@ async function getEmergingQueries(projectId: string, organizationId: string) {
  * the new referring domains, or null where none was ever fetched. Reads the
  * cache only, so it never calls DataForSEO or uses credits.
  */
-async function getStoredBacklinks(domain: string, organizationId: string) {
-  const target = normalizeBacklinksTarget(domain, {
-    scope: "subdomains",
-  }).apiTarget;
-  const table = async (kind: BacklinksKind) => {
-    const stored = await DashboardCacheService.readCached(
-      backlinksEntry({ domain, kind }, organizationId),
-    );
-    return stored && { ...stored, value: mapBacklinksRows(stored.value) };
-  };
-  const [newLinks, lost, all, domains] = await Promise.all([
-    table("new"),
-    table("lost"),
-    table("all"),
-    DashboardCacheService.readCached(newDomainsEntry(target, organizationId)),
-  ]);
-  return {
-    newLinks,
-    lost,
-    all,
-    newDomains: domains && { ...domains, value: newDomainRows(domains.value) },
-  };
-}
-
 export const DashboardSiteService = {
-  getStoredBacklinks,
-  getKeywords,
-  getBacklinks,
   getEmergingQueries,
 };

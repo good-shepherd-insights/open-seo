@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DashboardSiteService } from "@/server/features/dashboard/services/DashboardSiteService";
+import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
 import {
@@ -12,60 +13,33 @@ import {
   formatMcpTable,
   positionCell,
   sectionTableBudget,
-  truncatedCell,
   type McpTableColumn,
 } from "@/server/mcp/table";
 
 const inputSchema = { projectId: projectIdSchema } as const;
 type Args = z.infer<z.ZodObject<typeof inputSchema>>;
 
-type Stored = Awaited<
-  ReturnType<typeof DashboardSiteService.getStoredBacklinks>
+type Backlinks = NonNullable<
+  Awaited<ReturnType<typeof DashboardToolRunService.getLatestRuns>>["backlinks"]
 >;
-type LinkRow = NonNullable<Stored["all"]>["value"][number];
-type DomainRow = NonNullable<Stored["newDomains"]>["value"][number];
-
-const LINK_COLUMNS: McpTableColumn<LinkRow>[] = [
-  { header: "from", value: (row) => row.urlFrom, format: truncatedCell(80) },
-  { header: "to", value: (row) => row.urlTo, format: truncatedCell(80) },
-  { header: "anchor", value: (row) => row.anchor, format: truncatedCell(40) },
-  { header: "dofollow", value: (row) => row.isDofollow },
-  { header: "domain rank", value: (row) => row.domainFromRank },
-  { header: "first seen", value: (row) => row.firstSeen },
-  { header: "last seen", value: (row) => row.lastSeen },
-];
+type DomainRow = Backlinks["rows"][number];
 
 const DOMAIN_COLUMNS: McpTableColumn<DomainRow>[] = [
-  { header: "domain", value: (row) => row.domain },
+  { header: "referring domain", value: (row) => row.label },
   { header: "backlinks", value: (row) => row.backlinks },
-  { header: "first seen", value: (row) => row.firstSeen },
+  { header: "rank", value: (row) => row.rank },
+  { header: "spam score", value: (row) => row.spamScore },
 ];
-
-const storedSection = <T>(
-  title: string,
-  stored: { value: T[]; fetchedAt: string } | null,
-  columns: McpTableColumn<T>[],
-) =>
-  !stored
-    ? null
-    : `${title}, checked ${stored.fetchedAt} (${stored.value.length}):\n${
-        stored.value.length === 0
-          ? "None."
-          : formatMcpTable(stored.value, columns, sectionTableBudget(4))
-      }`;
 
 export const getDashboardBacklinksTool = {
   name: "get_dashboard_backlinks",
   config: {
     title: "Get dashboard backlinks",
     description:
-      "Read the backlinks the project's dashboard last stored for its website: the New backlinks card (referring domains first seen in the past week) and the New, Lost and Active backlinks tables (up to 25 links each), each with fetchedAt, when it was checked. Stored results only: uses no credits and never runs a new check, so results can be old; a table never checked is null. For a fresh or fuller backlink profile, use get_backlinks_profile, which uses credits.",
+      "Read the latest Backlinks result saved for the project's own website, as the dashboard's Backlinks card shows it: rank, backlinks, referring domains and spam score, and the top referring domains, with savedAt, when it was fetched. Stored results only: uses no credits and never runs a new check, so results can be old; null when Backlinks was never run for the site. For a fresh or fuller backlink profile, use get_backlinks_profile, which uses credits.",
     inputSchema,
     outputSchema: z.looseObject({
-      newDomains: looseObjectOutputSchema.nullable(),
-      newLinks: looseObjectOutputSchema.nullable(),
-      lost: looseObjectOutputSchema.nullable(),
-      all: looseObjectOutputSchema.nullable(),
+      backlinks: looseObjectOutputSchema.nullable(),
       ...optionalMetaOutputSchema,
     }),
     annotations: {
@@ -81,26 +55,29 @@ export const getDashboardBacklinksTool = {
       `/p/${args.projectId}`,
     );
     const domain = context.project.domain;
-    const stored = domain
-      ? await DashboardSiteService.getStoredBacklinks(
-          domain,
-          context.billing.organizationId,
-        )
-      : { newDomains: null, newLinks: null, lost: null, all: null };
-    const sections = [
-      storedSection("New referring domains", stored.newDomains, DOMAIN_COLUMNS),
-      storedSection("New backlinks", stored.newLinks, LINK_COLUMNS),
-      storedSection("Lost backlinks", stored.lost, LINK_COLUMNS),
-      storedSection("Active backlinks", stored.all, LINK_COLUMNS),
-    ].filter((section) => section !== null);
+    const backlinks = domain
+      ? (await DashboardToolRunService.getLatestRuns(args.projectId, domain))
+          .backlinks
+      : null;
+    const counts = backlinks?.snapshot;
     return mcpResponse({
       text: !domain
         ? "This project has no website yet, so no backlinks were checked. Add the website in the project's settings."
-        : sections.length === 0
-          ? "No backlinks checked yet. Open Backlinks on the dashboard to run a check."
-          : `Stored dashboard backlinks for ${domain}.\n\n${sections.join("\n\n")}`,
+        : !backlinks
+          ? "No Backlinks result is saved for this website yet. Open Backlinks to run one; it uses credits."
+          : [
+              `Latest saved Backlinks result for ${backlinks.target}, fetched ${backlinks.ranAt}.`,
+              counts
+                ? `Rank ${counts.rank ?? "—"}, ${counts.backlinks ?? "—"} backlinks, ${counts.referringDomains ?? "—"} referring domains, spam score ${counts.backlinksSpamScore ?? "—"}.`
+                : null,
+              backlinks.rows.length
+                ? `Top referring domains:\n${formatMcpTable(backlinks.rows, DOMAIN_COLUMNS, sectionTableBudget(1))}`
+                : "No referring domains saved.",
+            ]
+              .filter(Boolean)
+              .join("\n\n"),
       meta,
-      structuredContent: stored,
+      structuredContent: { backlinks },
     });
   }),
 };

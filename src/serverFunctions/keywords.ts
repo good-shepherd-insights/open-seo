@@ -18,7 +18,6 @@ import { KeywordResearchService } from "@/server/features/keywords/services/Keyw
 import { KeywordSuggestionService } from "@/server/features/keywords/services/KeywordSuggestionService";
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
 import { requireProjectContext } from "@/serverFunctions/middleware";
-import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
 import { savedResult } from "@/server/features/saved-results/savedResult";
 import { resolveMarket } from "@/shared/keyword-locations";
 
@@ -53,13 +52,11 @@ export const researchKeywords = createServerFn({ method: "POST" })
       context,
       target: input.keywords.join(", "),
       request: cacheKey,
+      market: input,
       fetch: () => KeywordResearchService.research(input, context),
       keep: (result) => result.rows.length > 0,
     });
-    await Promise.all([
-      recordResearchStep(context.projectId, "keywords"),
-      DashboardToolRunService.recordKeywordResearch(input, result.rows),
-    ]);
+    await recordResearchStep(context.projectId, "keywords");
     return result;
   });
 

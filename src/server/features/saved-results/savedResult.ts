@@ -23,6 +23,12 @@ export async function savedResult<T extends object>(input: {
   fetch: () => Promise<T>;
   /** False for a result that must not be kept, such as "not connected". */
   keep?: (result: T) => boolean;
+  /** The market sent, when `request` is a ready key that doesn't show it. */
+  market?: {
+    locationCode: number;
+    locationName?: string | null;
+    languageCode: string;
+  };
 }): Promise<T & { savedAt: string }> {
   const { projectId, organizationId } = input.context;
   const requestKey =
@@ -65,7 +71,7 @@ export async function savedResult<T extends object>(input: {
     payload: result,
     fetchedAt: savedAt,
     market: {
-      ...sentMarket(input.request),
+      ...sentMarket(input.market ?? input.request),
       // Null when the result came from the cache, not a new DataForSEO call.
       reportedLocationCode: market?.locationCode ?? null,
       reportedLocationName: market?.locationName ?? null,
@@ -77,9 +83,11 @@ export async function savedResult<T extends object>(input: {
 }
 
 /** The location and language a request named, when it named them. */
-function sentMarket(request: Record<string, unknown> | string) {
-  const read = (key: string) =>
-    typeof request === "object" ? request[key] : undefined;
+function sentMarket(request: object | string) {
+  const read = (key: string): unknown =>
+    typeof request === "object"
+      ? Object.getOwnPropertyDescriptor(request, key)?.value
+      : undefined;
   const code = read("locationCode");
   const name = read("locationName");
   const language = read("languageCode");

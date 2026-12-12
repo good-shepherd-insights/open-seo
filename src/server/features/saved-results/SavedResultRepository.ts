@@ -66,4 +66,25 @@ async function listAll(projectId: string, requestKey: string) {
   return rows.map((row): unknown => JSON.parse(row.payload));
 }
 
-export const SavedResultRepository = { save, getNewest, listAll };
+/** A project's stored results of one kind, newest first, with their market. */
+async function listByKind(projectId: string, kind: string) {
+  const rows = await db
+    .select({
+      target: savedResults.domain,
+      payload: savedResults.payload,
+      fetchedAt: savedResults.fetchedAt,
+      locationCode: savedResults.locationCode,
+      locationName: savedResults.locationName,
+    })
+    .from(savedResults)
+    .where(
+      and(eq(savedResults.projectId, projectId), eq(savedResults.kind, kind)),
+    )
+    .orderBy(desc(savedResults.fetchedAt));
+  return rows.map((row) => ({
+    ...row,
+    payload: JSON.parse(row.payload) as unknown,
+  }));
+}
+
+export const SavedResultRepository = { save, getNewest, listAll, listByKind };

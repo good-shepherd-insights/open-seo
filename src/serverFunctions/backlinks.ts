@@ -75,10 +75,6 @@ export const getBacklinksReferringDomains = createServerFn({
           WEB_SPAM_OPTIONS,
         ),
     });
-    await DashboardToolRunService.recordTopReferringDomains(
-      { ...data, projectId: context.projectId },
-      page.rows,
-    );
     return page;
   });
 

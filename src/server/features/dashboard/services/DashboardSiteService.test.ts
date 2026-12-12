@@ -3,13 +3,6 @@ import { DashboardSiteService } from "./DashboardSiteService";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { GscConnectionRepository } from "@/server/features/gsc/repositories/GscConnectionRepository";
 
-const providers = vi.hoisted(() => ({ domains: vi.fn(), links: vi.fn() }));
-vi.mock("@/server/lib/dataforseo", async () => ({
-  ...(await import("@/server/lib/dataforseoBacklinksTarget")),
-  createDataforseoClient: () => ({
-    backlinks: { referringDomains: providers.domains, rows: providers.links },
-  }),
-}));
 vi.mock("@/server/features/gsc/repositories/GscConnectionRepository", () => ({
   GscConnectionRepository: { getByProjectId: vi.fn() },
 }));
@@ -34,8 +27,6 @@ const performanceBase = {
 };
 
 beforeEach(() => {
-  providers.domains.mockResolvedValue({ items: [] });
-  providers.links.mockResolvedValue({ items: [] });
   vi.mocked(GscConnectionRepository.getByProjectId).mockResolvedValue({
     id: "connection",
     projectId: "project",
@@ -130,17 +121,4 @@ it("finds new queries beyond Google's default first page", async () => {
   expect(result.value.rows.map((item) => item.query)).toEqual([
     "new zero-click query",
   ]);
-});
-
-it("lists the site's Search Console keywords with Google's position, without a provider request", async () => {
-  vi.mocked(GscService.getPerformance).mockResolvedValue({
-    ...performanceBase,
-    rows: [row("existing keyword", 123)],
-  });
-  const result = await DashboardSiteService.getKeywords("project", "org");
-  expect(result.value.rows).toEqual([
-    { query: "existing keyword", clicks: 0, impressions: 123, position: 12 },
-  ]);
-  expect(providers.domains).not.toHaveBeenCalled();
-  expect(providers.links).not.toHaveBeenCalled();
 });

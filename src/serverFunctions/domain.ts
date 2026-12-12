@@ -9,7 +9,6 @@ import {
 import { DomainService } from "@/server/features/domain/services/DomainService";
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
 import { resolveLabsMarket } from "@/shared/keyword-locations";
-import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
 import { savedResult } from "@/server/features/saved-results/savedResult";
 import { overviewRequestKey } from "@/server/features/domain/services/DomainService";
 import { keywordsPageKey } from "@/server/features/domain/services/domainKeywordsPage";
@@ -51,6 +50,7 @@ export const getDomainOverview = createServerFn({ method: "POST" })
         locationCode: input.locationCode,
         languageCode: input.languageCode,
       }),
+      market: input,
       fetch: () => DomainService.getOverview(input, context),
       // A domain with no data now may have it later: fetch again next time.
       keep: (result) => result.hasData,
@@ -60,10 +60,7 @@ export const getDomainOverview = createServerFn({ method: "POST" })
       scope: target.scope,
       displayTarget: target.display,
     };
-    await Promise.all([
-      recordResearchStep(context.projectId, "competitor"),
-      DashboardToolRunService.recordDomainOverview(input, overview),
-    ]);
+    await recordResearchStep(context.projectId, "competitor");
     return overview;
   });
 
@@ -96,15 +93,14 @@ export const getDomainKeywordsPage = createServerFn({ method: "POST" })
       return fixtures.getFixtureKeywordsPage(input);
     }
 
-    const page = await savedResult({
+    return savedResult({
       kind: "keywords",
       context,
       target: input.domain,
       request: await keywordsPageKey(input, context.organizationId),
+      market: input,
       fetch: () => DomainService.getKeywordsPage(input, context),
     });
-    await DashboardToolRunService.recordDomainTopKeywords(input, page.keywords);
-    return page;
   });
 
 export const getDomainPagesPage = createServerFn({ method: "POST" })

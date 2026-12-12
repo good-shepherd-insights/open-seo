@@ -1,106 +1,237 @@
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { sortBy } from "remeda";
+import { z } from "zod";
 import { db } from "@/db";
-import { runBatch } from "@/db/runBatch";
-import { backlinkSnapshots, toolRunRows, toolRuns } from "@/db/schema";
+import { backlinkSnapshots } from "@/db/schema";
+import { SavedResultRepository } from "@/server/features/saved-results/SavedResultRepository";
 
-export type ToolRunTool = (typeof toolRuns.$inferSelect)["tool"];
-type ToolRunFields = Omit<
-  typeof toolRuns.$inferInsert,
-  "id" | "projectId" | "tool" | "target" | "ranAt"
->;
-export type ToolRunRowInput = Omit<
-  typeof toolRunRows.$inferInsert,
-  "runId" | "position"
->;
+export type ToolRunTool = "keyword_research" | "domain_overview" | "backlinks";
 
-/**
- * Records a tool run for the project: creates or refreshes the run for this
- * tool and target, and replaces its top rows when `rows` is given. With
- * `latestOnly`, the tool's runs for other targets are dropped, so the project
- * keeps one run of that tool.
- */
-async function recordRun(input: {
-  projectId: string;
+/** One of a run's top rows: a keyword, or a referring domain for backlinks. */
+export type ToolRunRow = {
+  label: string;
+  searchVolume: number | null;
+  cpc: number | null;
+  keywordDifficulty: number | null;
+  intent: string | null;
+  rank: number | null;
+  traffic: number | null;
+  backlinks: number | null;
+  spamScore: number | null;
+};
+
+export type ToolRun = {
   tool: ToolRunTool;
   target: string;
-  fields?: ToolRunFields;
-  rows?: ToolRunRowInput[];
-  latestOnly?: boolean;
-}) {
-  const ranAt = new Date().toISOString();
-  const [run] = await db
-    .insert(toolRuns)
-    .values({
-      id: crypto.randomUUID(),
-      projectId: input.projectId,
-      tool: input.tool,
-      target: input.target,
-      ranAt,
-      ...input.fields,
-    })
-    .onConflictDoUpdate({
-      target: [toolRuns.projectId, toolRuns.tool, toolRuns.target],
-      set: { ranAt, ...input.fields },
-    })
-    .returning({ id: toolRuns.id });
-  const rows = input.rows;
-  // D1 rejects an empty batch.
-  if (!run || (!input.latestOnly && !rows)) return;
-  await runBatch((tx) => [
-    ...(input.latestOnly
-      ? [
-          tx
-            .delete(toolRuns)
-            .where(
-              and(
-                eq(toolRuns.projectId, input.projectId),
-                eq(toolRuns.tool, input.tool),
-                ne(toolRuns.id, run.id),
-              ),
-            ),
-        ]
-      : []),
-    ...(rows
-      ? [
-          tx.delete(toolRunRows).where(eq(toolRunRows.runId, run.id)),
-          ...(rows.length
-            ? [
-                tx.insert(toolRunRows).values(
-                  rows.map((row, position) => ({
-                    ...row,
-                    runId: run.id,
-                    position,
-                  })),
-                ),
-              ]
-            : []),
-        ]
-      : []),
-  ]);
+  scope: string | null;
+  locationCode: number | null;
+  locationName: string | null;
+  resultCount: number | null;
+  organicTraffic: number | null;
+  organicKeywords: number | null;
+  ranAt: string;
+  rows: ToolRunRow[];
+};
+
+// The dashboard shows the top rows of each tool's latest run.
+const TOP_ROWS = 5;
+
+const hostKey = (domain: string) =>
+  domain
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/.*$/, "");
+
+const emptyRow: ToolRunRow = {
+  label: "",
+  searchVolume: null,
+  cpc: null,
+  keywordDifficulty: null,
+  intent: null,
+  rank: null,
+  traffic: null,
+  backlinks: null,
+  spamScore: null,
+};
+
+const num = z
+  .number()
+  .nullish()
+  .transform((value) => value ?? null);
+
+const researchPayload = z.object({
+  rows: z.array(
+    z.object({
+      keyword: z.string(),
+      searchVolume: num,
+      cpc: num,
+      keywordDifficulty: num,
+      intent: z
+        .string()
+        .nullish()
+        .transform((value) => value ?? null),
+    }),
+  ),
+});
+const overviewPayload = z.object({
+  organicTraffic: num,
+  organicKeywords: num,
+});
+const keywordsPagePayload = z.object({
+  page: z.number().optional(),
+  keywords: z.array(
+    z.object({
+      keyword: z.string(),
+      position: num,
+      searchVolume: num,
+      traffic: num,
+    }),
+  ),
+});
+const backlinksPayload = z.object({
+  displayTarget: z.string().optional(),
+  scope: z.string().nullish(),
+});
+const referringPayload = z.object({
+  page: z.number().optional(),
+  rows: z.array(
+    z.object({
+      domain: z.string().nullish(),
+      backlinks: num,
+      rank: num,
+      spamScore: num,
+    }),
+  ),
+});
+
+type Stored = Awaited<ReturnType<typeof SavedResultRepository.listByKind>>;
+
+/** The newest stored result per target that parses, newest first. */
+function newestPerTarget<T>(rows: Stored, schema: z.ZodType<T>) {
+  const seen = new Set<string>();
+  return rows.flatMap((row) => {
+    const key = hostKey(row.target);
+    const parsed = schema.safeParse(row.payload);
+    if (seen.has(key) || !parsed.success) return [];
+    seen.add(key);
+    return [{ ...row, data: parsed.data }];
+  });
 }
 
-/** The project's runs of one tool, newest first, each with its top rows. */
+/** The newest first page of a list for this target, if one is stored. */
+function firstPageFor<T extends { page?: number }>(
+  rows: Stored,
+  schema: z.ZodType<T>,
+  target: string,
+) {
+  for (const row of rows) {
+    if (hostKey(row.target) !== hostKey(target)) continue;
+    const parsed = schema.safeParse(row.payload);
+    if (parsed.success && (parsed.data.page ?? 1) === 1) return parsed.data;
+  }
+  return null;
+}
+
+/**
+ * The project's runs of one tool, newest first, each with its top rows. Read
+ * from the results the tool pages saved, so the dashboard and the tools agree.
+ */
 async function listRuns(projectId: string, tool: ToolRunTool) {
-  const runs = await db
-    .select()
-    .from(toolRuns)
-    .where(and(eq(toolRuns.projectId, projectId), eq(toolRuns.tool, tool)))
-    .orderBy(desc(toolRuns.ranAt));
-  if (!runs.length) return [];
-  const rows = await db
-    .select()
-    .from(toolRunRows)
-    .where(
-      inArray(
-        toolRunRows.runId,
-        runs.map((run) => run.id),
-      ),
-    )
-    .orderBy(asc(toolRunRows.position));
-  return runs.map((run) => ({
-    ...run,
-    rows: rows.filter((row) => row.runId === run.id),
-  }));
+  const list = (kind: string) =>
+    SavedResultRepository.listByKind(projectId, kind);
+  if (tool === "keyword_research") {
+    return newestPerTarget(await list("keyword_research"), researchPayload).map(
+      (row): ToolRun => ({
+        tool,
+        target: row.target,
+        scope: null,
+        locationCode: row.locationCode,
+        locationName: row.locationName,
+        resultCount: row.data.rows.length,
+        organicTraffic: null,
+        organicKeywords: null,
+        ranAt: row.fetchedAt,
+        rows: sortBy(row.data.rows, [
+          (entry) => entry.searchVolume ?? -1,
+          "desc",
+        ])
+          .slice(0, TOP_ROWS)
+          .map((entry) => ({
+            ...emptyRow,
+            label: entry.keyword,
+            searchVolume: entry.searchVolume,
+            cpc: entry.cpc,
+            keywordDifficulty: entry.keywordDifficulty,
+            intent: entry.intent,
+          })),
+      }),
+    );
+  }
+  if (tool === "domain_overview") {
+    const [overviews, keywordPages] = await Promise.all([
+      list("overview"),
+      list("keywords"),
+    ]);
+    return newestPerTarget(overviews, overviewPayload).map((row): ToolRun => {
+      const page = firstPageFor(keywordPages, keywordsPagePayload, row.target);
+      return {
+        tool,
+        target: row.target,
+        scope: null,
+        locationCode: row.locationCode,
+        locationName: row.locationName,
+        resultCount: null,
+        organicTraffic: row.data.organicTraffic,
+        organicKeywords: row.data.organicKeywords,
+        ranAt: row.fetchedAt,
+        rows: page
+          ? sortBy(page.keywords, [(entry) => entry.traffic ?? -1, "desc"])
+              .slice(0, TOP_ROWS)
+              .map((entry) => ({
+                ...emptyRow,
+                label: entry.keyword,
+                rank: entry.position,
+                searchVolume: entry.searchVolume,
+                traffic: entry.traffic,
+              }))
+          : [],
+      };
+    });
+  }
+  const [overviews, referring] = await Promise.all([
+    list("backlinks_overview"),
+    list("referring_domains"),
+  ]);
+  return newestPerTarget(overviews, backlinksPayload).map((row): ToolRun => {
+    const page = firstPageFor(referring, referringPayload, row.target);
+    return {
+      tool,
+      target: row.data.displayTarget ?? row.target,
+      scope: row.data.scope ?? null,
+      locationCode: null,
+      locationName: null,
+      resultCount: null,
+      organicTraffic: null,
+      organicKeywords: null,
+      ranAt: row.fetchedAt,
+      rows: page
+        ? sortBy(
+            page.rows.filter((entry) => entry.domain),
+            [(entry) => entry.backlinks ?? -1, "desc"],
+          )
+            .slice(0, TOP_ROWS)
+            .map((entry) => ({
+              ...emptyRow,
+              label: entry.domain ?? "",
+              backlinks: entry.backlinks,
+              rank: entry.rank,
+              spamScore: entry.spamScore,
+            }))
+        : [],
+    };
+  });
 }
 
 async function saveBacklinkSnapshot(
@@ -147,7 +278,6 @@ async function listBacklinkSnapshots(projectId: string, domain: string) {
 
 export const ToolRunRepository = {
   listBacklinkSnapshots,
-  recordRun,
   listRuns,
   saveBacklinkSnapshot,
   getLatestBacklinkSnapshot,

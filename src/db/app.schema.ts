@@ -596,61 +596,6 @@ export const backlinkSnapshots = sqliteTable(
   ],
 );
 
-// The latest run of a research tool from the app, per project, so the Overview
-// dashboard can show it later without buying it again. One row per tool and
-// target; keyword research keeps only its latest seed.
-export const toolRuns = sqliteTable(
-  "tool_runs",
-  {
-    id: text("id").primaryKey(),
-    projectId: text("project_id")
-      .notNull()
-      .references(() => projects.id, { onDelete: "cascade" }),
-    tool: text("tool", {
-      enum: ["keyword_research", "domain_overview", "backlinks"],
-    }).notNull(),
-    // The seed keyword, or the domain looked up.
-    target: text("target").notNull(),
-    scope: text("scope"),
-    locationCode: integer("location_code"),
-    locationName: text("location_name"),
-    resultCount: integer("result_count"),
-    organicTraffic: integer("organic_traffic"),
-    organicKeywords: integer("organic_keywords"),
-    ranAt: text("ran_at").notNull(),
-  },
-  (table) => [
-    uniqueIndex("tool_runs_project_tool_target_idx").on(
-      table.projectId,
-      table.tool,
-      table.target,
-    ),
-  ],
-);
-
-// The top rows of a tool run: keywords for keyword research and domain
-// overview, referring domains for backlinks.
-export const toolRunRows = sqliteTable(
-  "tool_run_rows",
-  {
-    runId: text("run_id")
-      .notNull()
-      .references(() => toolRuns.id, { onDelete: "cascade" }),
-    position: integer("position").notNull(),
-    label: text("label").notNull(),
-    searchVolume: integer("search_volume"),
-    cpc: real("cpc"),
-    keywordDifficulty: integer("keyword_difficulty"),
-    intent: text("intent"),
-    // The SERP position for a keyword, the domain rank for a referring domain.
-    rank: integer("rank"),
-    traffic: integer("traffic"),
-    backlinks: integer("backlinks"),
-    spamScore: real("spam_score"),
-  },
-  (table) => [primaryKey({ columns: [table.runId, table.position] })],
-);
-
 // Every provider result the app fetched (Domain overview, Keyword research,
 // Backlinks, SERP, AI search and the rest), dated. Reopening a lookup serves
 // the newest one, so it is never bought again until the user refreshes it;

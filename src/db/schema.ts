@@ -119,8 +119,6 @@ export const {
   dashboardStepDismissals,
   dashboardSetupProgress,
   backlinkSnapshots,
-  toolRuns,
-  toolRunRows,
   domainResults,
   dataRefreshClaims,
   crawlerCredentials,
