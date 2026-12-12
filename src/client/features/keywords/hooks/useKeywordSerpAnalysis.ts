@@ -144,6 +144,7 @@ export function useKeywordSerpAnalysis(
     SERP_PAGE_SIZE,
     serpResults,
     serpSavedAt: serpQuery.data?.savedAt,
+    serpSavedArea: serpQuery.data?.savedArea,
     serpQueryKey: snapshotKey,
     activeSerpKeyword,
     serpLoading,

@@ -360,11 +360,7 @@ function KeywordDetailPanel({ controller }: Props) {
           page={controller.serpPage}
           pageSize={controller.SERP_PAGE_SIZE}
           onPageChange={controller.setSerpPage}
-          area={
-            controller.locationName
-              ? areaLabel(controller.locationName)
-              : LOCATIONS[controller.lastSearchLocationCode]
-          }
+          area={serpArea(controller)}
           saved={
             controller.serpSavedAt
               ? {
@@ -377,4 +373,12 @@ function KeywordDetailPanel({ controller }: Props) {
       </div>
     </div>
   );
+}
+
+/** Where the shown SERP is from: the saved result's area, else the search's. */
+function serpArea(controller: Props["controller"]) {
+  const saved = controller.serpSavedArea;
+  const name = saved?.locationName ?? controller.locationName;
+  if (name) return areaLabel(name);
+  return LOCATIONS[saved?.locationCode ?? controller.lastSearchLocationCode];
 }

@@ -29,20 +29,25 @@ const APP_OPENS_WITHIN_MS = 15_000;
  * The one list of agents: each one's own way to add our MCP server, and where
  * it stands for the signed-in person.
  */
+/** What Disconnect clears, and the name it confirms with. */
+type Disconnecting = { name: string; grantIds: string[]; recordIds: string[] };
+
 export function ConnectAgents() {
   const [opened, setOpened] = useState<{ name: string; at: number } | null>(
     null,
   );
-  const [disconnecting, setDisconnecting] = useState<AgentStatus | null>(null);
-  const { statuses } = useAgentStatuses({
+  const [disconnecting, setDisconnecting] = useState<Disconnecting | null>(
+    null,
+  );
+  const { statuses, others } = useAgentStatuses({
     // Someone is adding one now: notice when they come back signed in.
     refetchInterval: opened === null ? false : 3_000,
   });
   const queryClient = useQueryClient();
   const disconnect = useMutation({
-    mutationFn: (status: AgentStatus) =>
+    mutationFn: (target: Disconnecting) =>
       disconnectAgent({
-        data: { grantIds: status.grantIds, recordIds: status.recordIds },
+        data: { grantIds: target.grantIds, recordIds: target.recordIds },
       }),
     onSuccess: () => {
       captureClientEvent("mcp:connection_revoked", { kind: "oauth" });
@@ -97,14 +102,50 @@ export function ConnectAgents() {
                   open ? { name: status.agent.name, at: Date.now() } : null,
                 )
               }
-              onDisconnect={() => setDisconnecting(status)}
+              onDisconnect={() =>
+                setDisconnecting({
+                  name: status.agent.name,
+                  grantIds: status.grantIds,
+                  recordIds: status.recordIds,
+                })
+              }
             />
           ))}
         </ul>
+        {others.length ? (
+          <div className="mt-6 flex flex-col gap-2">
+            <h3 className="text-sm font-medium">Other connected agents</h3>
+            <ul>
+              {others.map((connection) => (
+                <li
+                  key={connection.id}
+                  className="flex min-h-11 items-center justify-between gap-3 border-t border-border py-2"
+                >
+                  <span className="min-w-0 truncate">
+                    {connection.clientName}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setDisconnecting({
+                        name: connection.clientName,
+                        grantIds: [connection.id],
+                        recordIds: [],
+                      })
+                    }
+                  >
+                    Disconnect
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </CardContent>
       {disconnecting ? (
         <ConfirmDialog
-          title={`Disconnect ${disconnecting.agent.name}?`}
+          title={`Disconnect ${disconnecting.name}?`}
           confirmLabel="Disconnect"
           destructive
           pending={disconnect.isPending}

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { areaLabel } from "@/client/features/keywords/page/KeywordAreaField";
+import { PageHeader } from "@/client/components/PageHeader";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Play, X } from "lucide-react";
@@ -178,15 +180,17 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
     );
   return (
     <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 pt-8 pb-18 text-[15px]">
-      <div>
-        <h1 className="text-[26px] leading-tight font-medium tracking-[-0.02em]">
-          Competitors
-        </h1>
-        <p className="mt-1 text-muted-foreground">
-          {you ? `${you.domain} next to the sites` : "The sites"} you compete
-          with. Every number is the latest one saved; nothing runs on its own.
-        </p>
-      </div>
+      <PageHeader
+        title="Competitors"
+        sam="Competitors page"
+        description={
+          <>
+            {you ? `${you.domain} next to the sites` : "The sites"} you compete
+            with{market.name ? ` in ${market.name}` : ""}. Every number is the
+            latest one saved; nothing runs on its own.
+          </>
+        }
+      />
 
       <CardShell title="Your competitors" sam="Competitors">
         <div className="flex flex-col gap-5">
@@ -424,7 +428,11 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
         />
       </CardShell>
 
-      <CardShell title="Keyword gaps" sam="Keyword gaps">
+      <CardShell
+        title="Keyword gaps"
+        sam="Keyword gaps"
+        meta={market.name ? `Searches in ${market.name}` : undefined}
+      >
         {you && rivals.length ? (
           <KeywordGaps
             projectId={projectId}
@@ -714,7 +722,7 @@ function Rankings({
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
         Google position on {rankings.device}
-        {rankings.location ? `, ${rankings.location}` : ""}
+        {rankings.location ? `, ${areaLabel(rankings.location)}` : ""}
         {rankings.checkedAt
           ? `, checked ${formatRunDay(rankings.checkedAt)}`
           : ""}

@@ -29,7 +29,7 @@ export async function savedResult<T extends object>(input: {
     locationName?: string | null;
     languageCode: string;
   };
-}): Promise<T & { savedAt: string }> {
+}): Promise<T & { savedAt: string; savedArea: SavedArea }> {
   const { projectId, organizationId } = input.context;
   const requestKey =
     typeof input.request === "string"
@@ -50,7 +50,11 @@ export async function savedResult<T extends object>(input: {
       return null;
     });
     // shortcut: a saved payload is trusted as T; give a kind a schema if its result's shape changes.
-    if (saved) return withDate(saved.payload as T, saved.fetchedAt);
+    if (saved)
+      return withDate(saved.payload as T, saved.fetchedAt, {
+        locationCode: saved.locationCode,
+        locationName: saved.locationName,
+      });
   }
 
   const startedAt = new Date().toISOString();
@@ -61,7 +65,12 @@ export async function savedResult<T extends object>(input: {
     "fetchedAt" in result && typeof result.fetchedAt === "string"
       ? result.fetchedAt
       : startedAt;
-  if (input.keep?.(result) === false) return withDate(result, savedAt);
+  const sent = sentMarket(input.market ?? input.request);
+  const area = {
+    locationCode: sent.locationCode,
+    locationName: sent.locationName,
+  };
+  if (input.keep?.(result) === false) return withDate(result, savedAt, area);
   // The result is paid for and in hand: a failed write must not fail it.
   await SavedResultRepository.save({
     projectId,
@@ -71,7 +80,7 @@ export async function savedResult<T extends object>(input: {
     payload: result,
     fetchedAt: savedAt,
     market: {
-      ...sentMarket(input.market ?? input.request),
+      ...sent,
       // Null when the result came from the cache, not a new DataForSEO call.
       reportedLocationCode: market?.locationCode ?? null,
       reportedLocationName: market?.locationName ?? null,
@@ -79,7 +88,7 @@ export async function savedResult<T extends object>(input: {
   }).catch((error: unknown) => {
     console.error("saved-result.write failed:", error);
   });
-  return withDate(result, savedAt);
+  return withDate(result, savedAt, area);
 }
 
 /** The location and language a request named, when it named them. */
@@ -98,8 +107,15 @@ function sentMarket(request: object | string) {
   };
 }
 
-function withDate<T extends object>(result: T, savedAt: string) {
-  return { ...result, savedAt };
+/** Where a saved result is for; null for results that name no place. */
+type SavedArea = { locationCode: number | null; locationName: string | null };
+
+function withDate<T extends object>(
+  result: T,
+  savedAt: string,
+  savedArea: SavedArea,
+) {
+  return { ...result, savedAt, savedArea };
 }
 
 /**

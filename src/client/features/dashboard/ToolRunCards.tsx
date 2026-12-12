@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { areaLabel } from "@/client/features/keywords/page/KeywordAreaField";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Gauge, Link2, Play, Search, Users } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
@@ -105,7 +106,9 @@ export function KeywordResearchCard({
           parts={[
             `Last run ${formatRunDay(run.ranAt)}`,
             `“${run.target}”`,
-            run.locationName ?? countryName(run.locationCode),
+            run.locationName
+              ? areaLabel(run.locationName)
+              : countryName(run.locationCode),
             run.resultCount == null
               ? null
               : `${formatNumber(run.resultCount)} keywords`,

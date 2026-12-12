@@ -44,7 +44,11 @@ export function useAgentStatuses(options?: {
   const statuses = query.data
     ? agentStatuses(agents, query.data)
     : agents.map((agent) => noStatus(agent));
-  return { query, statuses };
+  // Connected clients that aren't in the list, such as other MCP clients.
+  const others = (query.data?.connections ?? []).filter(
+    (connection) => !agents.some((agent) => agent.matches(connection)),
+  );
+  return { query, statuses, others };
 }
 
 function noStatus(agent: Agent): AgentStatus {

@@ -36,6 +36,8 @@ async function getNewest(projectId: string, requestKeys: string[]) {
     .select({
       payload: savedResults.payload,
       fetchedAt: savedResults.fetchedAt,
+      locationCode: savedResults.locationCode,
+      locationName: savedResults.locationName,
     })
     .from(savedResults)
     .where(
@@ -46,9 +48,7 @@ async function getNewest(projectId: string, requestKeys: string[]) {
     )
     .orderBy(desc(savedResults.fetchedAt))
     .limit(1);
-  return row
-    ? { payload: JSON.parse(row.payload) as unknown, fetchedAt: row.fetchedAt }
-    : null;
+  return row ? { ...row, payload: JSON.parse(row.payload) as unknown } : null;
 }
 
 /** Every stored result of this request, oldest first. */

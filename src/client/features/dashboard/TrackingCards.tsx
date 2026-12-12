@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { areaLabel } from "@/client/features/keywords/page/KeywordAreaField";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Bookmark, MapPin, TrendingUp } from "lucide-react";
 import { sortBy } from "remeda";
@@ -161,7 +162,9 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
                       parts={[
                         `Last check ${formatRunDay(checkedAt)}`,
                         config.domain,
-                        config.locationName ?? LOCATIONS[config.locationCode],
+                        config.locationName
+                          ? areaLabel(config.locationName)
+                          : LOCATIONS[config.locationCode],
                         DEVICE_LABELS[config.devices],
                         `${formatNumber(ranked.length)} keywords`,
                       ]}
