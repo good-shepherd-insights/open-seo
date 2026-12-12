@@ -1,4 +1,12 @@
-import { sqliteTable, text, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { organization } from "./better-auth-schema";
 import { projects } from "./app.schema";
@@ -40,5 +48,29 @@ export const gscConnections = sqliteTable(
     // One selected property per project in v1; switching replaces the row.
     uniqueIndex("gsc_connections_project_idx").on(table.projectId),
     index("gsc_connections_organization_idx").on(table.organizationId),
+  ],
+);
+
+// Search Console clicks per day, page and query, kept by the daily collector
+// (googleHistory.ts) so history outlives Google's 16 months.
+export const gscDaily = sqliteTable(
+  "gsc_daily",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    page: text("page").notNull(),
+    query: text("query").notNull(),
+    clicks: integer("clicks").notNull(),
+    impressions: integer("impressions").notNull(),
+    ctr: real("ctr").notNull(),
+    position: real("position").notNull(),
+    fetchedAt: text("fetched_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.projectId, table.date, table.page, table.query],
+    }),
   ],
 );

@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  doublePrecision,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { organization } from "./better-auth-schema";
 import { projects } from "./app.schema";
 
@@ -39,5 +47,29 @@ export const gscConnections = pgTable(
     // One selected property per project in v1; switching replaces the row.
     uniqueIndex("gsc_connections_project_idx").on(table.projectId),
     index("gsc_connections_organization_idx").on(table.organizationId),
+  ],
+);
+
+// Search Console clicks per day, page and query, kept by the daily collector
+// (googleHistory.ts) so history outlives Google's 16 months.
+export const gscDaily = pgTable(
+  "gsc_daily",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    page: text("page").notNull(),
+    query: text("query").notNull(),
+    clicks: integer("clicks").notNull(),
+    impressions: integer("impressions").notNull(),
+    ctr: doublePrecision("ctr").notNull(),
+    position: doublePrecision("position").notNull(),
+    fetchedAt: text("fetched_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.projectId, table.date, table.page, table.query],
+    }),
   ],
 );

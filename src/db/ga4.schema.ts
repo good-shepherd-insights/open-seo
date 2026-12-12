@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { index, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { projects } from "./app.schema";
 import { organization } from "./better-auth-schema";
 
@@ -37,5 +45,26 @@ export const ga4Connections = sqliteTable(
       table.connectedByUserId,
       table.ga4AccountId,
     ),
+  ],
+);
+
+// Organic Google Analytics traffic per day and landing page, kept by the
+// daily collector (googleHistory.ts).
+export const ga4Daily = sqliteTable(
+  "ga4_daily",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    landingPage: text("landing_page").notNull(),
+    sessions: integer("sessions").notNull(),
+    activeUsers: integer("active_users").notNull(),
+    engagedSessions: integer("engaged_sessions").notNull(),
+    keyEvents: real("key_events").notNull(),
+    fetchedAt: text("fetched_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.date, table.landingPage] }),
   ],
 );

@@ -250,6 +250,17 @@ export default {
           console.error("[cron] Google data cleanup failed:", err);
         }
 
+        // Keeps each connected project's Search Console and Analytics
+        // numbers per day, so their history stays in Waypoint.
+        try {
+          const { syncGoogleHistory } =
+            await import("@/server/features/google/googleHistory");
+          const synced = await withPgClient(() => syncGoogleHistory());
+          console.log("[google-history] daily sync", synced);
+        } catch (err) {
+          console.error("[cron] Google history sync failed:", err);
+        }
+
         // Self-serve account deletions whose 14-day wait is over.
         try {
           const { AccountDeletionService } =

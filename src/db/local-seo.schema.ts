@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -196,5 +197,33 @@ export const localRankResults = sqliteTable(
     ),
     // Deleting a scan's businesses cascades through this column.
     index("local_rank_results_business_idx").on(t.businessId),
+  ],
+);
+
+// Every Google review seen for a business, one row per review. Kept from each
+// reviews fetch; first_seen_at and last_seen_at date it, the rest is its
+// latest text, rating and owner reply.
+export const businessReviews = sqliteTable(
+  "business_reviews",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    reviewId: text("review_id").notNull(),
+    cid: text("cid"),
+    placeId: text("place_id"),
+    businessTitle: text("business_title"),
+    rating: real("rating"),
+    text: text("text"),
+    author: text("author"),
+    publishedAt: text("published_at"),
+    ownerAnswer: text("owner_answer"),
+    ownerAnsweredAt: text("owner_answered_at"),
+    firstSeenAt: text("first_seen_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.reviewId] }),
+    index("business_reviews_cid_idx").on(t.projectId, t.cid),
   ],
 );

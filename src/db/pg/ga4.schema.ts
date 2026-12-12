@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  doublePrecision,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { projects } from "./app.schema";
 import { organization } from "./better-auth-schema";
 
@@ -33,5 +41,26 @@ export const ga4Connections = pgTable(
       table.connectedByUserId,
       table.ga4AccountId,
     ),
+  ],
+);
+
+// Organic Google Analytics traffic per day and landing page, kept by the
+// daily collector (googleHistory.ts).
+export const ga4Daily = pgTable(
+  "ga4_daily",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    landingPage: text("landing_page").notNull(),
+    sessions: integer("sessions").notNull(),
+    activeUsers: integer("active_users").notNull(),
+    engagedSessions: integer("engaged_sessions").notNull(),
+    keyEvents: doublePrecision("key_events").notNull(),
+    fetchedAt: text("fetched_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.date, table.landingPage] }),
   ],
 );

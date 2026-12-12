@@ -34,6 +34,7 @@ import {
   optionalMetaOutputSchema,
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
+import { keepBusinessReviews } from "@/server/features/local-seo/repositories/businessReviewQueries";
 import {
   languageCodeSchema,
   locationCodeSchema,
@@ -449,6 +450,37 @@ export const getBusinessReviewsTool = {
           place_id: outcome.result.place_id ?? null,
         }
       : null;
+
+    const seenAt = new Date().toISOString();
+    const rating = (row: unknown) => {
+      const value = readPath(row, "rating", "value");
+      return typeof value === "number" ? value : null;
+    };
+    await keepBusinessReviews(
+      reviews.flatMap((row) => {
+        const reviewId = readString(row, "review_id");
+        if (!reviewId) return [];
+        return [
+          {
+            projectId: args.projectId,
+            reviewId,
+            cid: readString(outcome.result, "cid"),
+            placeId: readString(outcome.result, "place_id"),
+            businessTitle: readString(outcome.result, "title"),
+            rating: rating(row),
+            text:
+              readString(row, "review_text") ??
+              readString(row, "original_review_text"),
+            author: readString(row, "profile_name"),
+            publishedAt: readString(row, "timestamp"),
+            ownerAnswer: readString(row, "owner_answer"),
+            ownerAnsweredAt: readString(row, "owner_timestamp"),
+            firstSeenAt: seenAt,
+            lastSeenAt: seenAt,
+          },
+        ];
+      }),
+    );
 
     const header = `Collected ${reviews.length} reviews${typeof totals?.reviews_count === "number" ? ` of ${totals.reviews_count} total` : ""}.`;
     return mcpResponse({
