@@ -3,11 +3,9 @@ import { day, fullDay } from "@/server/features/reports/blocks/format";
 import { plain, readPlan } from "@/server/features/reports/blocks/sources/plan";
 import {
   empty,
-  notConnected,
   type ReportContext,
   type Resolved,
 } from "@/server/features/reports/blocks/types";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import type { ReportBlock } from "@/shared/report-blocks";
 
 /*
@@ -72,17 +70,4 @@ export async function sourcesList(block: ReportBlock): Promise<Resolved> {
       </ul>
     ),
   };
-}
-
-/**
- * Maryland data comes from the Maryland Insights API, which needs the
- * MI_API_KEY setting. Without it the blocks stay out of the report.
- */
-export async function marylandData(): Promise<Resolved> {
-  const key = await getOptionalEnvValue("MI_API_KEY");
-  return notConnected(
-    key
-      ? "Maryland data blocks are not drawn yet."
-      : "Maryland data isn't connected for this workspace yet.",
-  );
 }
