@@ -10,6 +10,13 @@ async function save(input: {
   requestKey: string;
   payload: unknown;
   fetchedAt: string;
+  market: {
+    locationCode: number | null;
+    locationName: string | null;
+    languageCode: string | null;
+    reportedLocationCode: number | null;
+    reportedLocationName: string | null;
+  };
 }) {
   await db.insert(savedResults).values({
     id: crypto.randomUUID(),
@@ -19,6 +26,7 @@ async function save(input: {
     requestKey: input.requestKey,
     payload: JSON.stringify(input.payload),
     fetchedAt: input.fetchedAt,
+    ...input.market,
   });
 }
 

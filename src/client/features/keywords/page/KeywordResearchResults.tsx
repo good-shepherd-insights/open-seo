@@ -360,6 +360,11 @@ function KeywordDetailPanel({ controller }: Props) {
           page={controller.serpPage}
           pageSize={controller.SERP_PAGE_SIZE}
           onPageChange={controller.setSerpPage}
+          area={
+            controller.locationName
+              ? areaLabel(controller.locationName)
+              : LOCATIONS[controller.lastSearchLocationCode]
+          }
           saved={
             controller.serpSavedAt
               ? {

@@ -73,6 +73,7 @@ export function SerpAnalysisCard({
   page,
   pageSize,
   onPageChange,
+  area,
   saved,
 }: {
   items: SerpResultItem[];
@@ -91,6 +92,8 @@ export function SerpAnalysisCard({
   page: number;
   pageSize: number;
   onPageChange: (p: number) => void;
+  /** The place the results are for, such as "Maryland". */
+  area?: string;
   /** When the results were fetched, and the queries their Refresh re-runs. */
   saved?: { savedAt: string; queryKeys: QueryKey[] } | null;
 }) {
@@ -175,8 +178,13 @@ export function SerpAnalysisCard({
               </h3>
               {hasItems ? (
                 <span className="truncate text-xs text-muted-foreground">
-                  {items.length} organic results
-                  {saved ? ` · ${savedLabel(saved.savedAt)}` : null}
+                  {[
+                    `${items.length} organic results`,
+                    area,
+                    saved ? savedLabel(saved.savedAt) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               ) : loading ? (
                 <span className="text-xs text-muted-foreground" role="status">

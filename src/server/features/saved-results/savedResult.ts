@@ -1,6 +1,7 @@
 import { getRequest } from "@tanstack/react-start/server";
 import { SavedResultRepository } from "@/server/features/saved-results/SavedResultRepository";
 import { buildCacheKey, skipCacheWrittenBefore } from "@/server/lib/r2-cache";
+import { watchReportedMarket } from "@/server/lib/dataforseo/reported-market";
 import { REFRESH_HEADER } from "@/shared/saved-results";
 
 /**
@@ -47,9 +48,9 @@ export async function savedResult<T extends object>(input: {
   }
 
   const startedAt = new Date().toISOString();
-  const result = refresh
-    ? await skipCacheWrittenBefore(startedAt, input.fetch)
-    : await input.fetch();
+  const { result, market } = await watchReportedMarket(() =>
+    refresh ? skipCacheWrittenBefore(startedAt, input.fetch) : input.fetch(),
+  );
   const savedAt =
     "fetchedAt" in result && typeof result.fetchedAt === "string"
       ? result.fetchedAt
@@ -63,10 +64,30 @@ export async function savedResult<T extends object>(input: {
     requestKey,
     payload: result,
     fetchedAt: savedAt,
+    market: {
+      ...sentMarket(input.request),
+      // Null when the result came from the cache, not a new DataForSEO call.
+      reportedLocationCode: market?.locationCode ?? null,
+      reportedLocationName: market?.locationName ?? null,
+    },
   }).catch((error: unknown) => {
     console.error("saved-result.write failed:", error);
   });
   return withDate(result, savedAt);
+}
+
+/** The location and language a request named, when it named them. */
+function sentMarket(request: Record<string, unknown> | string) {
+  const read = (key: string) =>
+    typeof request === "object" ? request[key] : undefined;
+  const code = read("locationCode");
+  const name = read("locationName");
+  const language = read("languageCode");
+  return {
+    locationCode: typeof code === "number" ? code : null,
+    locationName: typeof name === "string" && name ? name : null,
+    languageCode: typeof language === "string" && language ? language : null,
+  };
 }
 
 function withDate<T extends object>(result: T, savedAt: string) {

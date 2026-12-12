@@ -654,6 +654,12 @@ export const domainResults = pgTable(
     domain: text("domain").notNull(),
     requestKey: text("request_key").notNull(),
     payload: text("payload").notNull(),
+    // The market the request sent, and the one DataForSEO reported back.
+    locationCode: integer("location_code"),
+    locationName: text("location_name"),
+    languageCode: text("language_code"),
+    reportedLocationCode: integer("reported_location_code"),
+    reportedLocationName: text("reported_location_name"),
     fetchedAt: timestampColumn("fetched_at").notNull(),
   },
   (table) => [
