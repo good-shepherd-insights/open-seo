@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import {
   queryOptions,
   useMutation,
@@ -22,8 +22,14 @@ import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import {
   getActionPlan,
   getActionPlanDone,
+  prepareActionPlanShare,
   setActionPlanStepDone,
 } from "@/serverFunctions/actionPlan";
+import { getReport } from "@/serverFunctions/reports";
+import {
+  reportQueryKey,
+  ShareReportModal,
+} from "@/client/features/reports/shared";
 import { ActionPlanPdf } from "./ActionPlanPdf";
 import type {
   ActionPlan,
@@ -196,6 +202,26 @@ function PlanView({ projectId }: { projectId: string }) {
   const pdf = usePrintDocument(() =>
     planQuery.data ? <ActionPlanPdf plan={planQuery.data} /> : null,
   );
+  // Share opens the Reports Share dialog on the plan's report, written from
+  // the latest plan when the dialog opens.
+  const [shareReportId, setShareReportId] = useState<string | null>(null);
+  const shareReport = useQuery({
+    queryKey: reportQueryKey(projectId, shareReportId ?? ""),
+    queryFn: () =>
+      getReport({ data: { projectId, reportId: shareReportId ?? "" } }),
+    enabled: shareReportId !== null,
+  });
+  const prepareShare = useMutation({
+    mutationFn: () => prepareActionPlanShare({ data: { projectId } }),
+    onSuccess: (report) => {
+      queryClient.setQueryData(reportQueryKey(projectId, report.id), {
+        ...report,
+        createdByName: null,
+        templateName: null,
+      });
+      setShareReportId(report.id);
+    },
+  });
   const setDone = useMutation({
     mutationFn: (input: { stepKey: string; done: boolean }) =>
       setActionPlanStepDone({ data: { projectId, ...input } }),
@@ -261,6 +287,13 @@ function PlanView({ projectId }: { projectId: string }) {
             <Button variant="outline" onClick={pdf.print}>
               Download PDF
             </Button>
+            <Button
+              variant="outline"
+              pending={prepareShare.isPending}
+              onClick={() => prepareShare.mutate()}
+            >
+              Share
+            </Button>
             {nextStep >= 0 ? (
               <Button
                 nativeButton={false}
@@ -272,6 +305,12 @@ function PlanView({ projectId }: { projectId: string }) {
           </>
         }
       />
+      {shareReportId && shareReport.data ? (
+        <ShareReportModal
+          report={shareReport.data}
+          onClose={() => setShareReportId(null)}
+        />
+      ) : null}
       {update.isError ? (
         <QueryError
           cause={update.error}

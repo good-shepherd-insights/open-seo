@@ -14,7 +14,7 @@ import {
  * it; the person saves it as a PDF there. Sheet styles are scoped to .wp-doc
  * and are the same on screen and on paper.
  */
-const STYLES = `
+export const PRINT_DOCUMENT_CSS = `
 .wp-print-root{display:none}
 @media print{
   @page{size:letter;margin:0}
@@ -60,7 +60,7 @@ const STYLES = `
 
 /** The document's page styles, once per page that shows a document. */
 export function PrintDocumentStyles() {
-  return <style>{STYLES}</style>;
+  return <style>{PRINT_DOCUMENT_CSS}</style>;
 }
 
 /** One Letter page of a document. */

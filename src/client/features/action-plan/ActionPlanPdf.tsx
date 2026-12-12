@@ -60,12 +60,15 @@ function StepNumber({ n }: { n: number }) {
 
 /**
  * The Action plan on two US Letter pages: the print copy of the plan page,
- * with no buttons and no Analyze with SAM.
+ * with no buttons and no Analyze with SAM. `flat` is the public share page:
+ * the same content in one column, with one header and one footer.
  */
 export function ActionPlanPdf({
   plan,
+  flat = false,
 }: {
   plan: ActionPlan & { savedAt: string };
+  flat?: boolean;
 }) {
   const { business } = plan;
   const references = plan.steps.flatMap((step) =>
@@ -80,7 +83,9 @@ export function ActionPlanPdf({
       <span>
         Action plan · {business.name}
         <br />
-        {formatDay(plan.savedAt)} · Page {page} of 2
+        {flat
+          ? `Updated ${formatDay(plan.savedAt)}`
+          : `${formatDay(plan.savedAt)} · Page ${page} of 2`}
       </span>
     </div>
   );
@@ -200,14 +205,15 @@ export function ActionPlanPdf({
               </tbody>
             </table>
             <p className="cap">
-              Why each step matters and what it should change: page 2.
+              Why each step matters and what it should change:{" "}
+              {flat ? "below" : "page 2"}.
             </p>
           </section>
         ) : null}
-        {foot}
+        {flat ? null : foot}
       </Sheet>
       <Sheet>
-        {head(2)}
+        {flat ? null : head(2)}
         {plan.steps.length ? (
           <section className="sec">
             <h2>Step by step</h2>
