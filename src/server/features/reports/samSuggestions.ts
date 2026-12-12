@@ -109,8 +109,8 @@ async function suggest(
         : "Monthly rankings update",
       reason: `Rank tracking checked ${plural(checked, "keyword")} for ${rank.domain} on ${day(rank.completedAt)}.`,
       prompt: report
-        ? `Make a report of my rankings from my latest rank tracking check (${rank.domain}, ${day(rank.completedAt)}): what moved, what to do next. Save it to Reports.`
-        : "Make a report template for a monthly rankings update: rankings first, what moved and why, then next steps.",
+        ? `Make a report of my rankings from my latest rank tracking check (${rank.domain}, ${day(rank.completedAt)}): what moved, what to do next. Use a block template (list_report_templates, or save one with save_report_template), then get_block_report_data and make_block_report.`
+        : "Make a report template for a monthly rankings update: rankings first, what moved and why, then next steps. Lay it out as report blocks (list_report_blocks) and save it with save_report_template.",
     });
   }
   if (audit?.completedAt) {
@@ -124,8 +124,8 @@ async function suggest(
         ? `From your ${day(audit.completedAt)} audit of ${plural(audit.pagesCrawled, "page")}, in plain words.`
         : `Turns your ${day(audit.completedAt)} site audit into plain words: what’s broken, why it matters, what to fix first.`,
       prompt: report
-        ? `Make a plain-words site audit summary for a client from my latest site audit (${day(audit.completedAt)}): what’s broken, why it matters, what to fix first. Save it to Reports.`
-        : "Make a report template for a site audit summary for a client who isn’t technical: what’s broken, why it matters, what to fix first.",
+        ? `Make a plain-words site audit summary for a client from my latest site audit (${day(audit.completedAt)}): what’s broken, why it matters, what to fix first. Use a block template (list_report_templates, or save one with save_report_template), then get_block_report_data and make_block_report.`
+        : "Make a report template for a site audit summary for a client who isn’t technical: what’s broken, why it matters, what to fix first. Lay it out as report blocks (list_report_blocks) and save it with save_report_template.",
     });
   }
   if (local) {
@@ -138,8 +138,8 @@ async function suggest(
         ? `Your ${day(local.completedAt)} check of ${plural(searches, "search", "searches")} around ${local.address || local.title}.`
         : `Your ${plural(searches, "tracked Google Maps search", "tracked Google Maps searches")}, with the change since your last check.`,
       prompt: report
-        ? `Make a report of my Google Maps visibility from my latest Local SEO check (${local.title}, ${day(local.completedAt)}). Save it to Reports.`
-        : "Make a report template for a Google Maps check-in: each tracked search, where I show, and the change since the last check.",
+        ? `Make a report of my Google Maps visibility from my latest Local SEO check (${local.title}, ${day(local.completedAt)}). Use a block template (list_report_templates, or save one with save_report_template), then get_block_report_data and make_block_report.`
+        : "Make a report template for a Google Maps check-in: each tracked search, where I show, and the change since the last check. Lay it out as report blocks (list_report_blocks) and save it with save_report_template.",
     });
   }
   if (plan) {
@@ -150,8 +150,8 @@ async function suggest(
       title: "Action plan check-in",
       reason: `${doneCount} of your ${plural(plan.steps, "action plan step")} done, and what moved in your numbers since ${day(plan.savedAt)}.`,
       prompt: report
-        ? "Make an action plan check-in report: which steps are done, what moved in my numbers since the plan was made, and the next step. Save it to Reports."
-        : "Make a report template for an action plan check-in: steps done, what moved in the numbers since, and the next step.",
+        ? "Make an action plan check-in report: which steps are done, what moved in my numbers since the plan was made, and the next step. Use a block template (list_report_templates, or save one with save_report_template), then get_block_report_data and make_block_report."
+        : "Make a report template for an action plan check-in: steps done, what moved in the numbers since, and the next step. Lay it out as report blocks (list_report_blocks) and save it with save_report_template.",
     });
   }
   if (ai?.completedAt) {
@@ -163,8 +163,8 @@ async function suggest(
         : "AI visibility update",
       reason: `Your ${day(ai.completedAt)} AI visibility check read ${plural(ai.observations.length, "answer")}.`,
       prompt: report
-        ? `Make a report of how AI assistants mention my business from my latest AI visibility check (${day(ai.completedAt)}). Save it to Reports.`
-        : "Make a report template for an AI visibility update: where AI assistants mention my business, who they mention instead, and what to do.",
+        ? `Make a report of how AI assistants mention my business from my latest AI visibility check (${day(ai.completedAt)}). Use a block template (list_report_templates, or save one with save_report_template), then get_block_report_data and make_block_report.`
+        : "Make a report template for an AI visibility update: where AI assistants mention my business, who they mention instead, and what to do. Lay it out as report blocks (list_report_blocks) and save it with save_report_template.",
     });
   }
 

@@ -36,7 +36,7 @@ const COPY = {
     placeholder:
       "e.g. A one-page summary of this month’s Google Maps rankings for my office manager",
     button: "Create report",
-    note: "SAM reads this project’s saved results, writes the report and saves it below. It asks before anything that costs credits.",
+    note: "SAM picks a template, fills its blocks from this project’s saved results, writes the words and saves the report below. It asks before anything that costs credits.",
   },
   template: {
     card: "Make a template with SAM",
@@ -44,7 +44,7 @@ const COPY = {
     placeholder:
       "e.g. A monthly update for my clients: rankings first, then what we fixed, in a friendly tone, signed by me",
     button: "Create template",
-    note: "SAM writes the brief: who it’s for, the sections in order, how it sounds and the sign-off. You can edit it before saving.",
+    note: "SAM lays out the blocks in page order: numbers, charts, tables and the text it writes. You can move, change or remove any block after.",
   },
 } as const;
 
@@ -65,16 +65,16 @@ function promptFor(
     const base = start.from === "report"
       ? `Make a report starting from my last report, “${start.title}” (report ${start.id}): keep its layout and bring it up to date with the latest data.`
       : start.from === "template"
-        ? `Make a report that follows my report template “${start.name}” (template ${start.id}), and pass its id as templateId.`
-        : "Make a report.";
-    return `${base}${ask ? ` ${ask}` : ""} Save it to Reports.`;
+        ? `Make a report from my report template “${start.name}” (template ${start.id}).`
+        : "Make a report from the report template that fits best, or save a new block template first if none fits.";
+    return `${base}${ask ? ` ${ask}` : ""} Use get_block_report_data, then make_block_report.`;
   }
   const base = start.from === "report"
     ? `Make a report template based on my last report, “${start.title}” (report ${start.id}).`
     : start.from === "template"
       ? `Make a new report template starting from my template “${start.name}” (template ${start.id}).`
       : "Make a report template.";
-  return `${base}${ask ? ` ${ask}` : ""} Save it with save_report_template.`;
+  return `${base}${ask ? ` ${ask}` : ""} Read list_report_blocks, then save it with save_report_template as an ordered list of blocks.`;
 }
 
 /**

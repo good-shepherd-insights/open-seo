@@ -179,6 +179,7 @@ const NO_CREDIT_ASKS: Record<string, string> = {
   delete_report: "Delete this report?",
   set_report_sharing: "Change who can see this report?",
   save_report_template: "Save this report template?",
+  make_block_report: "Make this report?",
   delete_report_template: "Delete this report template?",
   update_project_context: "Update your project notes?",
   save_keywords: "Save these keywords?",

@@ -18,6 +18,7 @@ const REPORT_WRITES = new Set([
   "app_delete_report",
   "app_set_report_sharing",
   "app_save_report_template",
+  "app_make_block_report",
   "app_delete_report_template",
 ]);
 
