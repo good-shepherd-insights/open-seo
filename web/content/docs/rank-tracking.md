@@ -7,7 +7,7 @@ Rank tracking checks where your site ranks in Google's results for each keyword 
 
 ## Set up a tracker
 
-1. Open **Rank Tracking** in the project sidebar, under My Site.
+1. Open **Rank Tracking** in the project sidebar, under Site Tools.
 2. Click **Add Domain**.
 3. Fill in the form:
    - **Target Domain:** the site whose rankings you want.
