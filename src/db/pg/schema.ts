@@ -13,3 +13,4 @@ export * from "./ai-visibility.schema";
 export * from "./local-seo.schema";
 export * from "./embeds.schema";
 export * from "./every-app-transfer.schema";
+export * from "./history.schema";

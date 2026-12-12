@@ -8,6 +8,7 @@ import {
 } from "@/server/lib/dataforseo";
 import { serpSnapshotItemSchema } from "@/server/lib/dataforseo/serp";
 import { AppError } from "@/server/lib/errors";
+import { keepSerp } from "@/server/features/history/providerHistory";
 import {
   getCachedStrict,
   isRefreshing,
@@ -69,10 +70,15 @@ async function collectSearch(
   receiptKey: string,
   deadline: number,
   once: boolean,
+  keep: (items: SerpLiveItem[]) => Promise<void>,
 ): Promise<SerpReadOutcome> {
   const outcome = await pollSearch(taskId, deadline, once);
   if (outcome.status === "pending") return { status: "processing" };
   if (outcome.status === "completed" && outcome.items.length > 0) {
+    // Paid for already: a failed history write must not fail the search.
+    await keep(outcome.items).catch((error: unknown) => {
+      console.error("history.write failed:", error);
+    });
     await setCached(
       receiptKey,
       { items: outcome.items },
@@ -139,6 +145,10 @@ export async function readSerps(
   return Promise.all(
     requests.map(async (request, index): Promise<SerpReadOutcome> => {
       const receipt = receipts[index];
+      const keep = async (items: SerpLiveItem[]) => {
+        if (billing.projectId)
+          await keepSerp(billing.projectId, request.query, items);
+      };
       if (receipt && "items" in receipt) {
         return { status: "completed", items: receipt.items };
       }
@@ -151,6 +161,7 @@ export async function readSerps(
           request.receiptKey,
           deadline,
           true,
+          keep,
         );
       }
       const outcome = posted[toPost.indexOf(request)];
@@ -167,7 +178,13 @@ export async function readSerps(
         console.error("serp-reads.receipt-write failed:", error);
       });
       if (request.query.finalUrls) return { status: "processing" };
-      return collectSearch(outcome.value, request.receiptKey, deadline, false);
+      return collectSearch(
+        outcome.value,
+        request.receiptKey,
+        deadline,
+        false,
+        keep,
+      );
     }),
   );
 }

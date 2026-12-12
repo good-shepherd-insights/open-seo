@@ -8,7 +8,8 @@ import { REFRESH_HEADER } from "@/shared/saved-results";
  * Every result the app fetches goes through here, from its server function.
  * It opens the newest saved copy of the request, however old; only the app's
  * Refresh fetches again. Each fetch is kept with its date, as history.
- * Agent tool results are kept the same way by keepToolResult.ts.
+ * Agents call the services directly and keep the cache's expiry; their
+ * results are kept as typed history by the DataForSEO client (features/history).
  */
 export async function savedResult<T extends object>(input: {
   kind: string;

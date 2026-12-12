@@ -31,7 +31,7 @@ function syncWindow(latest: string | null, backfillDays: number, now: Date) {
 
 async function syncGsc(projectId: string, now: Date) {
   const window = syncWindow(
-    await GoogleHistoryRepository.latestDate("gsc", projectId),
+    await GoogleHistoryRepository.latestGscDate(projectId),
     GSC_BACKFILL_DAYS,
     now,
   );
@@ -66,7 +66,7 @@ async function syncGsc(projectId: string, now: Date) {
 
 async function syncGa4(projectId: string, now: Date) {
   const window = syncWindow(
-    await GoogleHistoryRepository.latestDate("ga4", projectId),
+    await GoogleHistoryRepository.latestGa4Date(projectId),
     GA4_BACKFILL_DAYS,
     now,
   );
@@ -106,13 +106,11 @@ async function syncGa4(projectId: string, now: Date) {
 export async function syncGoogleHistory(now = new Date()) {
   const deadline = Date.now() + TIME_BUDGET_MS;
   const result = { synced: 0, failed: 0, deferred: 0 };
-  for (const [source, sync] of [
-    ["gsc", syncGsc],
-    ["ga4", syncGa4],
+  for (const [source, list, sync] of [
+    ["gsc", GoogleHistoryRepository.listGscProjects, syncGsc],
+    ["ga4", GoogleHistoryRepository.listGa4Projects, syncGa4],
   ] as const) {
-    for (const projectId of await GoogleHistoryRepository.listConnectedProjects(
-      source,
-    )) {
+    for (const projectId of await list()) {
       // shortcut: projects past the budget wait for tomorrow in the same order; rotate the start if backfills often run over.
       if (Date.now() > deadline) {
         result.deferred += 1;

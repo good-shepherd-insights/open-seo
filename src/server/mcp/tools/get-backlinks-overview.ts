@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
+import { DashboardToolRunService } from "@/server/features/dashboard/services/DashboardToolRunService";
 import { DATAFORSEO_QUOTES as quote } from "@/server/mcp/tools/dataforseo-cost-quotes";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
@@ -127,6 +128,11 @@ export const getBacklinksOverviewTool = {
             spamOptions,
           ),
     ]);
+    // The same dated summary row the app keeps (backlink_snapshots).
+    await DashboardToolRunService.recordBacklinksOverview(
+      args.projectId,
+      overview.overview,
+    );
     const topDomains = refDomains?.rows ?? [];
     const summary = overview.overview.summary;
     const { displayTarget, scope } = overview.overview;

@@ -35,6 +35,7 @@ import {
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { keepBusinessReviews } from "@/server/features/local-seo/repositories/businessReviewQueries";
+import { keepBusinessPosts } from "@/server/features/history/providerHistory";
 import {
   languageCodeSchema,
   locationCodeSchema,
@@ -480,7 +481,10 @@ export const getBusinessReviewsTool = {
           },
         ];
       }),
-    );
+    ).catch((error: unknown) => {
+      // History only: the reviews are paid for, so a failed write must not fail them.
+      console.error("history.write failed:", error);
+    });
 
     const header = `Collected ${reviews.length} reviews${typeof totals?.reviews_count === "number" ? ` of ${totals.reviews_count} total` : ""}.`;
     return mcpResponse({
@@ -625,6 +629,14 @@ export const getBusinessUpdatesTool = {
     const updates = resultItems(outcome.result).map((row) =>
       pickRowFields(row, BUSINESS_UPDATE_ROW_FIELDS),
     );
+    // History only: the posts are paid for, so a failed write must not fail them.
+    await keepBusinessPosts(
+      args.projectId,
+      readString(outcome.result, "cid"),
+      updates,
+    ).catch((error: unknown) => {
+      console.error("history.write failed:", error);
+    });
     const header = `Collected ${updates.length} Google Business posts.`;
     return mcpResponse({
       text:

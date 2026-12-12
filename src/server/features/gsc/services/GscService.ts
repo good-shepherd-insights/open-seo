@@ -19,6 +19,7 @@ import {
   GscNotConnectedError,
   GscTokenError,
 } from "@/server/lib/gscErrors";
+import { keepUrlInspections } from "@/server/features/history/providerHistory";
 export { GscNotConnectedError } from "@/server/lib/gscErrors";
 import {
   buildSearchAnalyticsRequest,
@@ -327,6 +328,10 @@ async function inspectUrls(input: {
     }
   };
   await Promise.all(Array.from({ length: INSPECT_CONCURRENCY }, worker));
+  // History only: a failed write must not fail the inspections.
+  await keepUrlInspections(input.projectId, results).catch((error: unknown) => {
+    console.error("history.write failed:", error);
+  });
   return {
     siteUrl: connection.siteUrl,
     connectedBy: connection.connectedAccountEmail,

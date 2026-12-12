@@ -24,7 +24,6 @@ import {
   GUEST_SIGN_UP_NOTE,
 } from "@/server/mcp/urls";
 import { BILLING_ROUTE } from "@/shared/billing";
-import { keepToolResult } from "@/server/features/saved-results/keepToolResult";
 
 type ToolHandler<TArgs> = (
   args: TArgs,
@@ -243,13 +242,6 @@ export function instrumentMcpToolHandler<TArgs>(
       // path after the first call.
       if (succeeded) {
         const auth = context.auth;
-        // Agent fetches join the project's saved history; a failed write must
-        // not fail a result that is already paid for.
-        await keepToolResult(toolName, args, structured, auth).catch(
-          (error: unknown) => {
-            console.error("saved-result.tool-write failed:", error);
-          },
-        );
         if (auth.clientId) {
           await recordExternalMcpToolCall(auth);
           // "Last used" on the agent list at /ai.

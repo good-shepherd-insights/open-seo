@@ -69,6 +69,20 @@ import {
 } from "@/server/lib/dataforseo/request-slots";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { AppError } from "@/server/lib/errors";
+import {
+  keepAdsKeywords,
+  keepAiMentions,
+  keepBacklinks,
+  keepBusinessProfiles,
+  keepBusinessQuestions,
+  keepDomainOverview,
+  keepLabsKeywords,
+  keepLocalSerp,
+  keepRankedKeywords,
+  keepReferringDomains,
+  keepRelatedKeywords,
+  keepTopPages,
+} from "@/server/features/history/providerHistory";
 
 /**
  * Wraps a section fetcher with billing metering. Each entry on the client is
@@ -88,14 +102,23 @@ function meter<I, T>(
   fetcher: (input: I) => Promise<DataforseoApiResponse<T>>,
   estimateRawUsd: (input: I) => number,
   defaultFeature: CreditFeature,
+  /** Keeps the result in its history table (features/history). */
+  keep?: (projectId: string, input: I, data: T) => Promise<void>,
 ): (input: I & { creditFeature?: CreditFeature }) => Promise<T> {
-  return (input) =>
-    meterDataforseoCall(
+  return async (input) => {
+    const data = await meterDataforseoCall(
       customer,
       () => fetcher(input),
       creditsForProviderUsd(estimateRawUsd(input)),
       input.creditFeature ?? defaultFeature,
     );
+    // The result is paid for: a failed history write must not fail it.
+    if (keep && customer.projectId)
+      await keep(customer.projectId, input, data).catch((error: unknown) => {
+        console.error("history.write failed:", error);
+      });
+    return data;
+  };
 }
 
 export function createDataforseoClient(customer: BillingCustomerContext) {
@@ -106,18 +129,21 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchBusinessListingsSearch,
         dataforseoPricing.business.businessListings,
         "local_seo",
+        keepBusinessProfiles,
       ),
       questionsAnswers: meter(
         customer,
         fetchQuestionsAnswers,
         dataforseoPricing.business.questionsAnswers,
         "local_seo",
+        keepBusinessQuestions,
       ),
       myBusinessInfo: meter(
         customer,
         fetchMyBusinessInfo,
         dataforseoPricing.business.myBusinessInfo,
         "local_seo",
+        keepBusinessProfiles,
       ),
       // task_post is where DataForSEO charges; collection runs unmetered
       // through fetchBusinessDataTaskResult (see index.ts).
@@ -146,12 +172,14 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchBacklinksRows,
         dataforseoPricing.backlinks.rows,
         "backlinks",
+        keepBacklinks,
       ),
       referringDomains: meter(
         customer,
         fetchReferringDomains,
         dataforseoPricing.backlinks.referringDomains,
         "backlinks",
+        keepReferringDomains,
       ),
       domainPages: meter(
         customer,
@@ -172,18 +200,21 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchRelatedKeywords,
         dataforseoPricing.keywords.related,
         "keyword_research",
+        keepRelatedKeywords,
       ),
       suggestions: meter(
         customer,
         fetchKeywordSuggestions,
         dataforseoPricing.keywords.suggestions,
         "keyword_research",
+        keepLabsKeywords,
       ),
       ideas: meter(
         customer,
         fetchKeywordIdeas,
         dataforseoPricing.keywords.ideas,
         "keyword_research",
+        keepLabsKeywords,
       ),
       // Google Ads endpoints for countries Labs doesn't support.
       adsIdeas: meter(
@@ -191,12 +222,14 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchAdsKeywordIdeas,
         dataforseoPricing.keywords.adsIdeas,
         "keyword_research",
+        keepAdsKeywords,
       ),
       adsSearchVolume: meter(
         customer,
         fetchAdsSearchVolume,
         dataforseoPricing.keywords.adsSearchVolume,
         "keyword_research",
+        keepAdsKeywords,
       ),
     },
     domain: {
@@ -205,18 +238,21 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchDomainRankOverview,
         dataforseoPricing.domain.rankOverview,
         "domain_overview",
+        keepDomainOverview,
       ),
       rankedKeywords: meter(
         customer,
         fetchRankedKeywords,
         dataforseoPricing.domain.rankedKeywords,
         "domain_overview",
+        keepRankedKeywords,
       ),
       relevantPages: meter(
         customer,
         fetchRelevantPages,
         dataforseoPricing.domain.relevantPages,
         "domain_overview",
+        keepTopPages,
       ),
     },
     serp: {
@@ -255,6 +291,7 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchLocalSerp,
         dataforseoPricing.serp.local,
         "local_seo",
+        keepLocalSerp,
       ),
       // Live Maps searches for a Local SEO check, one per grid point; one
       // credit hold covers the batch.
@@ -285,6 +322,7 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchKeywordOverview,
         dataforseoPricing.labs.keywordOverview,
         "rank_tracking",
+        keepLabsKeywords,
       ),
       serpCompetitors: meter(
         customer,
@@ -313,6 +351,7 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchLlmAggregatedMetrics,
         dataforseoPricing.aiSearch.aggregatedMetrics,
         "ai_citations",
+        keepAiMentions,
       ),
       topPages: meter(
         customer,

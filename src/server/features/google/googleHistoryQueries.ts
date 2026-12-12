@@ -9,24 +9,40 @@ import {
   projects,
 } from "@/db/schema";
 
-/** Live projects with a Search Console or Analytics property connected. */
-async function listConnectedProjects(source: "gsc" | "ga4") {
-  const connections = source === "gsc" ? gscConnections : ga4Connections;
+/** Live projects with a Search Console property connected. */
+async function listGscProjects() {
   const rows = await db
-    .select({ projectId: connections.projectId })
-    .from(connections)
-    .innerJoin(projects, eq(projects.id, connections.projectId))
+    .select({ projectId: gscConnections.projectId })
+    .from(gscConnections)
+    .innerJoin(projects, eq(projects.id, gscConnections.projectId))
+    .where(isNull(projects.archivedAt));
+  return rows.map((row) => row.projectId);
+}
+
+/** Live projects with an Analytics property connected. */
+async function listGa4Projects() {
+  const rows = await db
+    .select({ projectId: ga4Connections.projectId })
+    .from(ga4Connections)
+    .innerJoin(projects, eq(projects.id, ga4Connections.projectId))
     .where(isNull(projects.archivedAt));
   return rows.map((row) => row.projectId);
 }
 
 /** The newest day already kept for a project, or null before the first sync. */
-async function latestDate(source: "gsc" | "ga4", projectId: string) {
-  const table = source === "gsc" ? gscDaily : ga4Daily;
+async function latestGscDate(projectId: string) {
   const [row] = await db
-    .select({ date: max(table.date) })
-    .from(table)
-    .where(eq(table.projectId, projectId));
+    .select({ date: max(gscDaily.date) })
+    .from(gscDaily)
+    .where(eq(gscDaily.projectId, projectId));
+  return row?.date ?? null;
+}
+
+async function latestGa4Date(projectId: string) {
+  const [row] = await db
+    .select({ date: max(ga4Daily.date) })
+    .from(ga4Daily)
+    .where(eq(ga4Daily.projectId, projectId));
   return row?.date ?? null;
 }
 
@@ -73,8 +89,10 @@ async function keepGa4Rows(rows: (typeof ga4Daily.$inferInsert)[]) {
 }
 
 export const GoogleHistoryRepository = {
-  listConnectedProjects,
-  latestDate,
+  listGscProjects,
+  listGa4Projects,
+  latestGscDate,
+  latestGa4Date,
   keepGscRows,
   keepGa4Rows,
 };

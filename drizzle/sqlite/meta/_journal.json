@@ -645,6 +645,13 @@
       "when": 1797077569261,
       "tag": "0091_google_history_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "6",
+      "when": 1797078548169,
+      "tag": "0092_typed_history",
+      "breakpoints": true
     }
   ]
 }
