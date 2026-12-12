@@ -3,6 +3,7 @@ import {
   Card,
   CardAction,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
@@ -18,6 +19,7 @@ export function CardShell({
   icon,
   titleInfo,
   action,
+  meta,
   sam,
   children,
 }: {
@@ -25,6 +27,8 @@ export function CardShell({
   icon?: ReactNode;
   titleInfo?: ReactNode;
   action?: ReactNode;
+  /** One line under the title: what the data is for, and when it was saved. */
+  meta?: ReactNode;
   /** Offers "Analyze with SAM" for this card, under this name. */
   sam?: string;
   children: ReactNode;
@@ -39,6 +43,9 @@ export function CardShell({
           <h2 className="leading-tight">{title}</h2>
           {titleInfo}
         </CardTitle>
+        {meta ? (
+          <CardDescription className="min-w-0 truncate">{meta}</CardDescription>
+        ) : null}
         {action || (sam && analyze.button) ? (
           <CardAction className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 self-center">
             {sam ? analyze.button : null}

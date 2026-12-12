@@ -1,4 +1,8 @@
-import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
+import {
+  refreshHeaders,
+  SavedRefresh,
+  savedLabel,
+} from "@/client/components/SavedResult";
 import { GoogleSearchConsoleLogo } from "@/client/features/integrations/GoogleProductLogos";
 import { ArrowUpRight, Globe, LoaderCircle, ScanSearch } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
@@ -21,6 +25,7 @@ import { DateRangeSelect } from "@/client/features/search-performance/SearchPerf
 import {
   cardTableClass,
   formatRunDay,
+  gscPropertyLabel,
   LastRunLine,
   moreDetailsClass,
   openToolClass,
@@ -102,12 +107,18 @@ export function GscCard({
           triggerClassName="border-transparent bg-transparent pl-2 pr-1.5 font-normal text-muted-foreground hover:bg-foreground/5"
         />
       }
+      meta={[
+        siteUrl ? gscPropertyLabel(siteUrl) : null,
+        report?.connected ? savedLabel(report.savedAt) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
       action={
         <>
           {report?.connected ? (
-            <SavedStamp
-              savedAt={report.savedAt}
+            <SavedRefresh
               queryKeys={[["dashboardGscReport", projectId]]}
+              compact
             />
           ) : null}
           <Link

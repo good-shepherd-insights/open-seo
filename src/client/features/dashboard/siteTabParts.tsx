@@ -1,7 +1,5 @@
-import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { safeHttpUrl } from "@/shared/safe-url";
 export function Freshness({
   stale,
   refreshError,
@@ -23,28 +21,5 @@ export function Freshness({
         </Link>
       ) : null}
     </p>
-  );
-}
-
-export function ExternalPage({
-  url,
-  label,
-}: {
-  url: string | null;
-  label?: string | null;
-}) {
-  const href = safeHttpUrl(url);
-  return href ? (
-    <a
-      className="block max-w-80 truncate text-primary hover:underline"
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={url ?? undefined}
-    >
-      {label || url}
-    </a>
-  ) : (
-    <span>{label || "—"}</span>
   );
 }

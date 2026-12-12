@@ -18,6 +18,14 @@ export const openToolClass = cn(
 );
 
 /** Supporting text beside a card title. */
+/** "sc-domain:example.com" → "example.com"; "https://example.com/blog/" → "example.com/blog". */
+export function gscPropertyLabel(siteUrl: string) {
+  return siteUrl
+    .replace(/^sc-domain:/, "")
+    .replace(/^https?:\/\//, "")
+    .replace(/\/$/, "");
+}
+
 export const cardMetaClass = "text-sm font-normal text-muted-foreground";
 
 /** Card tables share the title's edges, and their rows aren't clickable. */

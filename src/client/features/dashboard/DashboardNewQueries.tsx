@@ -1,7 +1,11 @@
-import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
+import {
+  refreshHeaders,
+  SavedRefresh,
+  savedLabel,
+} from "@/client/components/SavedResult";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Tag } from "lucide-react";
+import { ArrowUpRight, Search, Tag } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
@@ -17,7 +21,7 @@ import {
 } from "@/client/components/ui/table";
 import { getDashboardEmergingQueries } from "@/serverFunctions/dashboard";
 import { Freshness } from "./siteTabParts";
-import { cardTableClass, moreDetailsClass } from "./cardParts";
+import { cardTableClass, gscPropertyLabel, openToolClass } from "./cardParts";
 
 export function DashboardNewQueries({
   projectId,
@@ -54,16 +58,29 @@ export function DashboardNewQueries({
             title="New keywords"
             sam="New keywords"
             icon={<Tag className="size-5" />}
+            meta={[
+              siteUrl ? gscPropertyLabel(siteUrl) : null,
+              "Last week vs the 4 before",
+              savedLabel(data.savedAt),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             action={
-              <Link
-                to="/p/$projectId"
-                params={{ projectId }}
-                search={{ tab: "keywords" }}
-                className={moreDetailsClass}
-                aria-label="View all new keywords"
-              >
-                View all
-              </Link>
+              <>
+                <SavedRefresh
+                  queryKeys={[["dashboardEmergingQueries", projectId]]}
+                  compact
+                />
+                <Link
+                  to="/p/$projectId/search-performance"
+                  params={{ projectId }}
+                  className={openToolClass}
+                  aria-label="Open GSC Insights"
+                  title="Open GSC Insights"
+                >
+                  <ArrowUpRight />
+                </Link>
+              </>
             }
           >
             <div className="-mt-2 mb-3 flex flex-wrap items-center justify-between gap-x-4">
@@ -73,10 +90,6 @@ export function DashboardNewQueries({
                 previous four weeks.
               </p>
               <Freshness {...data} />
-              <SavedStamp
-                savedAt={data.savedAt}
-                queryKeys={[["dashboardEmergingQueries", projectId]]}
-              />
             </div>
             {data.value.rows.length ? (
               <Table className={cardTableClass}>

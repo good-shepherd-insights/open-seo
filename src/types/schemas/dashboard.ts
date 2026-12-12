@@ -56,9 +56,6 @@ export const dashboardSiteTabSchema = z.enum([
 export const dashboardSearchSchema = z.object({
   tab: dashboardSiteTabSchema.optional().catch(undefined),
 });
-export const dashboardBacklinksInputSchema = dashboardProjectInputSchema.extend(
-  { kind: z.enum(["new", "lost", "all"]).default("new") },
-);
 
 // The Get started page's steps, in order. Each fills one or more Overview cards.
 export const dashboardSetupStepIdSchema = z.enum([

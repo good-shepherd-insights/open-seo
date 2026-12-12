@@ -1,18 +1,10 @@
 import { AuditStatus } from "@/shared/audit-status";
 import { Link } from "@tanstack/react-router";
-import { Link2, Settings } from "lucide-react";
-import { EmptyState } from "@/client/components/EmptyState";
+import { Settings } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
-import {
-  DashboardTabList,
-  DashboardTabPanel,
-  DashboardTabs,
-  DashboardTabTrigger,
-} from "@/client/design/dashboard/DashboardTabs";
 import { GetStartedPanel } from "@/client/design/get-started/GetStartedPanel";
+import { useSetupProgress } from "@/client/design/get-started/useSetupProgress";
 import { useProjectAnswersPending } from "@/client/design/dashboard/useProjectAnswers";
-import { DashboardKeywords } from "./DashboardKeywords";
-import { DashboardBacklinks } from "./DashboardBacklinks";
 import { DashboardNewQueries } from "./DashboardNewQueries";
 import { OverviewCardGrid, type OverviewCard } from "./OverviewCardGrid";
 import {
@@ -28,11 +20,7 @@ import {
 } from "./TrackingCards";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useQuery } from "@tanstack/react-query";
-import { isAgentConnected } from "./dashboardSteps";
-import {
-  DashboardAgentPromptCard,
-  DashboardAgentStrip,
-} from "./DashboardAgentCard";
+import { DashboardAgentStrip } from "./DashboardAgentCard";
 import {
   AuditHealthCard,
   GscCard,
@@ -72,6 +60,9 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   });
 
   const answersPending = useProjectAnswersPending(projectId);
+  const setup = useSetupProgress(projectId);
+  const setupLoaded = setup.loaded;
+  const setupOpen = setup.loaded && Boolean(setup.nextOpen);
   const activation = activationQuery.data;
   const overview = overviewQuery.data;
 
@@ -166,7 +157,13 @@ export function DashboardPage({ projectId }: { projectId: string }) {
       ? [
           {
             key: "ga4" as const,
-            node: <Ga4Card projectId={projectId} connected={ga4Connected} />,
+            node: (
+              <Ga4Card
+                projectId={projectId}
+                connected={ga4Connected}
+                propertyName={activation.ga4.propertyDisplayName}
+              />
+            ),
           },
         ]
       : []),
@@ -186,13 +183,6 @@ export function DashboardPage({ projectId }: { projectId: string }) {
       : []),
     { key: "savedKeywords", node: <SavedKeywordsCard projectId={projectId} /> },
   ];
-  const agentConnected = isAgentConnected(activation);
-  // An agent is connected, but no one in the organization has used the app
-  // from one yet.
-  const agentNeverUsed =
-    activation.mcp.authorizedAt !== null &&
-    activation.mcp.firstToolCallAt === null;
-
   return (
     <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-5">
@@ -214,19 +204,14 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           }
         />
 
-        {/* The agent cards are separate from the checklist's agent step:
-            skipping the step leaves the cards, and dismissing the cards leaves
-            the step. */}
-        {usesBetterAuthClient() && !activation.mcp.cardDismissed ? (
-          agentConnected && agentNeverUsed ? (
-            <DashboardAgentPromptCard
-              projectId={projectId}
-              domain={activation.domain}
-            />
-          ) : (
-            // Hides itself once this person has a working agent.
-            <DashboardAgentStrip projectId={projectId} />
-          )
+        {/* One banner at most: setup while it's unfinished, then the agent strip. */}
+        {setupOpen ? (
+          <GetStartedPanel projectId={projectId} />
+        ) : setupLoaded &&
+          usesBetterAuthClient() &&
+          !activation.mcp.cardDismissed ? (
+          // Hides itself once this person has a working agent.
+          <DashboardAgentStrip projectId={projectId} />
         ) : null}
 
         <WorkspaceMergeBanner />
@@ -258,72 +243,13 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           />
         ) : null}
 
-        <GetStartedPanel projectId={projectId} />
-
         <p className="text-sm text-muted-foreground">
           Each card shows the latest results from the last time you used that
           tool. Nothing runs on its own. Drag a card by its handle to arrange
           your dashboard.
         </p>
 
-        <DashboardTabs>
-          <DashboardTabList label="Your website dashboard">
-            {(
-              [
-                ["overview", "Overview"],
-                ["keywords", "Keywords"],
-                ["backlinks", "Backlinks"],
-              ] as const
-            ).map(([value, label]) => (
-              <DashboardTabTrigger key={value} value={value}>
-                {label}
-              </DashboardTabTrigger>
-            ))}
-          </DashboardTabList>
-
-          {/* Panels load on first open, so paid detail queries run only then. */}
-          <DashboardTabPanel value="overview">
-            <OverviewCardGrid projectId={projectId} cards={cards} />
-          </DashboardTabPanel>
-
-          <DashboardTabPanel value="keywords">
-            <DashboardKeywords
-              key={`${projectId}:${activation.domain}`}
-              projectId={projectId}
-              connected={gscConnected}
-              siteUrl={activation.gsc.siteUrl}
-            />
-          </DashboardTabPanel>
-          <DashboardTabPanel value="backlinks">
-            {activation.domain ? (
-              <DashboardBacklinks
-                key={activation.domain}
-                projectId={projectId}
-                domain={activation.domain}
-              />
-            ) : (
-              <EmptyState
-                variant="card"
-                icon={Link2}
-                title="See who links to your website"
-                description="Add your website to track new and lost backlinks and the sites sending them."
-                action={
-                  <Button
-                    nativeButton={false}
-                    render={
-                      <Link
-                        to="/p/$projectId/settings"
-                        params={{ projectId }}
-                      />
-                    }
-                  >
-                    Add your website
-                  </Button>
-                }
-              />
-            )}
-          </DashboardTabPanel>
-        </DashboardTabs>
+        <OverviewCardGrid projectId={projectId} cards={cards} />
       </div>
     </div>
   );

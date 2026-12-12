@@ -417,7 +417,11 @@ export function stepContent({
         main: <GoogleConnectionCard provider="ga4" projectId={projectId} />,
         added: ready.ga4 ? (
           <AddedToDashboard projectId={projectId}>
-            <Ga4Card projectId={projectId} connected />
+            <Ga4Card
+              projectId={projectId}
+              connected
+              propertyName={activation.ga4.propertyDisplayName}
+            />
           </AddedToDashboard>
         ) : null,
       };
