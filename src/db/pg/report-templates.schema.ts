@@ -18,6 +18,9 @@ export const reportTemplates = pgTable(
     name: text("name").notNull(),
     description: text("description").notNull(),
     instructions: text("instructions").notNull(),
+    // JSON: the ordered block list (src/shared/report-blocks.ts). Null on a
+    // template saved before blocks; the service fills it from the instructions.
+    blocks: text("blocks"),
     createdBy: text("created_by").notNull(),
     createdByUserId: text("created_by_user_id").notNull(),
     createdAt: text("created_at").notNull().default(isoNow),

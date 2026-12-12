@@ -1,3 +1,5 @@
+import type { ReportBlock } from "@/shared/report-blocks";
+
 // Shared vocabulary for report templates. The caps are enforced in
 // ReportTemplateService with actionable copy; Zod at each boundary validates
 // shape only.
@@ -19,6 +21,8 @@ export type ReportTemplate = {
   name: string;
   description: string;
   instructions: string;
+  /** The ordered block list. */
+  blocks: ReportBlock[];
   createdBy: string;
   createdByUserId: string;
   createdAt: string;

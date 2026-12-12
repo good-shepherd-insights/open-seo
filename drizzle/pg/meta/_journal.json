@@ -470,6 +470,13 @@
       "when": 1797043299735,
       "tag": "0066_agent_connections_revoked_at",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797046665516,
+      "tag": "0067_report_template_blocks",
+      "breakpoints": true
     }
   ]
 }

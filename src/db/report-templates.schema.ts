@@ -22,6 +22,9 @@ export const reportTemplates = sqliteTable(
     description: text("description").notNull(),
     // Markdown: audience, sections in order, tone, sign-off, accent color.
     instructions: text("instructions").notNull(),
+    // JSON: the ordered block list (src/shared/report-blocks.ts). Null on a
+    // template saved before blocks; the service fills it from the instructions.
+    blocks: text("blocks"),
     // Same two-column attribution as reports; see reports.schema.ts.
     createdBy: text("created_by").notNull(),
     createdByUserId: text("created_by_user_id").notNull(),

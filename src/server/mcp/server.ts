@@ -133,6 +133,11 @@ import {
   listReportTemplatesTool,
   saveReportTemplateTool,
 } from "@/server/mcp/tools/report-template-tools";
+import {
+  getBlockReportDataTool,
+  listReportBlocksTool,
+  makeBlockReportTool,
+} from "@/server/mcp/tools/block-report-tools";
 import { getSuggestedKeywordsTool } from "@/server/mcp/tools/get-suggested-keywords";
 import { researchKeywordsTool } from "@/server/mcp/tools/research-keywords";
 import { saveKeywordsTool } from "@/server/mcp/tools/save-keywords";
@@ -398,6 +403,9 @@ export function registerOpenSeoTools(
   register(deleteReportTool);
   register(listReportTemplatesTool);
   register(saveReportTemplateTool);
+  register(listReportBlocksTool);
+  register(getBlockReportDataTool);
+  register(makeBlockReportTool);
   register(deleteReportTemplateTool);
 }
 
