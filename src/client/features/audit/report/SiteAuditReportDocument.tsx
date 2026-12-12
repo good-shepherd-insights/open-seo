@@ -396,12 +396,16 @@ export function SiteAuditReportDocument({
           <Tile
             label="Issues found"
             value={totalIssues.toLocaleString("en-US")}
-            sub={SEVERITIES.map((s) => (
-              <em key={s}>
-                <i className="dot" style={{ background: SEVC[s] }} />
-                {instances[s]} {SEVL[s].toLowerCase()}
-              </em>
-            ))}
+            sub={
+              <span className="pr">
+                {SEVERITIES.map((s) => (
+                  <em key={s} title={SEVL[s]}>
+                    <i className="dot" style={{ background: SEVC[s] }} />
+                    {instances[s].toLocaleString("en-US")}
+                  </em>
+                ))}
+              </span>
+            }
           />
           {phoneScore !== null ? (
             <Tile

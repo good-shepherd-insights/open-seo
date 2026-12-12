@@ -39,7 +39,7 @@ const STYLES = `
 .wp-doc .kp.k4{grid-template-columns:repeat(4,1fr)}
 .wp-doc .tile{padding:12px 14px;border:1px solid #e2e4e8;border-radius:10px;display:flex;flex-direction:column;gap:2px}
 .wp-doc .tile .l{font-size:12px;color:#666}.wp-doc .tile .v{font-size:28px;line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.wp-doc .tile .v small{font-size:14px;font-weight:500;color:#666;letter-spacing:0}.wp-doc .tile .s{font-size:12px;color:#444;display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px}.wp-doc .tile .s em{font-style:normal;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.wp-doc .tile .v small{font-size:14px;font-weight:500;color:#666;letter-spacing:0}.wp-doc .tile .s{font-size:12px;color:#444;display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px}.wp-doc .tile .s em{font-style:normal;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.wp-doc .tile .s .pr{display:flex;flex-wrap:nowrap;align-items:center;gap:10px}
 .wp-doc .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
 .wp-doc .sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
 .wp-doc .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444}.wp-doc .lg span{display:inline-flex;align-items:center;gap:5px}
