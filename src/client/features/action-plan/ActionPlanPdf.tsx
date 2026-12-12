@@ -7,13 +7,15 @@ import {
 } from "@/shared/branding";
 import type { ActionPlan, ActionPlanStatus } from "@/shared/action-plan";
 
-// Neutral or amber only: the plan's starting point, never a score.
-const STATUS: Record<ActionPlanStatus, { label: string; className: string }> = {
-  room: { label: "Room to grow", className: "mut" },
-  close: { label: "Close", className: "wrn" },
-  fix: { label: "Quick fix", className: "wrn" },
-  opportunity: { label: "Opportunity", className: "mut" },
+// A dot per area in darker print shades: green is close, amber has room, coral is first to fix.
+const STATUS: Record<ActionPlanStatus, { label: string; color: string }> = {
+  close: { label: "Close to competitors", color: "#1d7a3e" },
+  room: { label: "Room to grow", color: "#a86a00" },
+  opportunity: { label: "Room to grow", color: "#a86a00" },
+  fix: { label: "Fix first", color: "#c0492f" },
 };
+
+const STATUS_LEGEND: ActionPlanStatus[] = ["close", "room", "fix"];
 
 const plain = (text: string) => text.replace(/\*\*/g, "");
 
@@ -122,6 +124,17 @@ export function ActionPlanPdf({
             <p className="cap">
               Your starting point. This is where the plan begins, not a score.
             </p>
+            <div className="lg">
+              {STATUS_LEGEND.map((status) => (
+                <span key={status}>
+                  <i
+                    className="dot"
+                    style={{ background: STATUS[status].color }}
+                  />
+                  {STATUS[status].label}
+                </span>
+              ))}
+            </div>
             <div className="kp">
               {plan.standing.map((row) => (
                 <div key={row.key} className="tile">
@@ -129,14 +142,24 @@ export function ActionPlanPdf({
                     <span className="v" style={{ fontSize: 24 }}>
                       {headline(row.text) ?? "–"}
                     </span>
-                    <span
-                      className={STATUS[row.status].className}
-                      style={{ fontSize: 12, fontWeight: 600 }}
-                    >
-                      {STATUS[row.status].label}
-                    </span>
                   </div>
-                  <span style={{ fontSize: 13 }}>{row.label}</span>
+                  <span
+                    style={{
+                      fontSize: 13,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <i
+                      className="dot"
+                      style={{ background: STATUS[row.status].color }}
+                    />
+                    {row.label}
+                    <span className="sr-only">
+                      , {STATUS[row.status].label}
+                    </span>
+                  </span>
                   <span className="l">{row.source}</span>
                 </div>
               ))}

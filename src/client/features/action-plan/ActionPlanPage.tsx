@@ -80,13 +80,27 @@ const TOOL_ROUTES = {
   context: "/p/$projectId/context",
 } as const satisfies Record<ActionPlanTool, string>;
 
-const STATUS: Record<ActionPlanStatus, { label: string; className: string }> = {
-  // Neutral or amber only: where the plan begins, not a score.
-  room: { label: "Room to grow", className: "text-muted-foreground" },
-  close: { label: "Close", className: "text-warning" },
-  fix: { label: "Quick fix", className: "text-warning" },
-  opportunity: { label: "Opportunity", className: "text-muted-foreground" },
+// A dot per area, never a score: green is close, amber has room, coral is first to fix.
+const STATUS: Record<ActionPlanStatus, { label: string; dot: string }> = {
+  close: { label: "Close to competitors", dot: "bg-success" },
+  room: { label: "Room to grow", dot: "bg-warning" },
+  opportunity: { label: "Room to grow", dot: "bg-warning" },
+  fix: { label: "Fix first", dot: "bg-chart-2" },
 };
+
+const STATUS_LEGEND: ActionPlanStatus[] = ["close", "room", "fix"];
+
+function StatusDot({ status }: { status: ActionPlanStatus }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-block size-2 shrink-0 rounded-full",
+        STATUS[status].dot,
+      )}
+    />
+  );
+}
 
 const formatDay = (iso: string | null | undefined) =>
   iso
@@ -378,6 +392,14 @@ function StandingCard({ plan }: { plan: ActionPlan }) {
         {nextToCompetitors(plan.business.competitors.length)}. This is where the
         plan begins, not a score.
       </p>
+      <p className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {STATUS_LEGEND.map((status) => (
+          <span key={status} className="inline-flex items-center gap-1.5">
+            <StatusDot status={status} />
+            {STATUS[status].label}
+          </span>
+        ))}
+      </p>
       <table className="w-full border-collapse text-sm">
         <tbody>
           {plan.standing.map((row) => (
@@ -386,15 +408,11 @@ function StandingCard({ plan }: { plan: ActionPlan }) {
                 scope="row"
                 className="w-44 border-t border-border py-3.5 pr-4 text-left align-top font-medium"
               >
-                {row.label}
-                <span
-                  className={cn(
-                    "mt-0.5 block text-xs font-medium",
-                    STATUS[row.status].className,
-                  )}
-                >
-                  {STATUS[row.status].label}
+                <span className="inline-flex items-center gap-2">
+                  <StatusDot status={row.status} />
+                  {row.label}
                 </span>
+                <span className="sr-only">, {STATUS[row.status].label}</span>
               </th>
               <td className="border-t border-border py-3.5 align-top leading-relaxed text-muted-foreground">
                 <Rich text={row.text} />
