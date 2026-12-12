@@ -57,7 +57,7 @@ export const TEXT_QUESTIONS: TextQuestion[] = [
   ),
   prose(
     "current_goal",
-    "What you’re pushing for right now, and by when.",
+    "Pick all that apply.",
     "e.g. Double organic signups by Q4.",
   ),
   {

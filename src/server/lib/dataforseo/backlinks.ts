@@ -6,7 +6,7 @@ import {
 import { createDataforseoBillingClassifier } from "@/server/lib/dataforseoBillingClassification";
 import { AppError } from "@/server/lib/errors";
 import { dataforseoPost } from "@/server/lib/dataforseo/core";
-import { insufficientCredits, serviceUnavailable } from "@/shared/errors";
+import { serviceUnavailable } from "@/shared/errors";
 import {
   assertOk,
   buildTaskBilling,

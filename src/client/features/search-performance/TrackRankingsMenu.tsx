@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { areaLabel } from "@/client/features/keywords/page/KeywordAreaField";
 import { Link } from "@tanstack/react-router";
 import { LineChart } from "lucide-react";
 import { toast } from "sonner";
@@ -109,9 +110,9 @@ export function TrackRankingsMenu({
               >
                 <span className="truncate">
                   {config.domain} ·{" "}
-                  {config.locationName ??
-                    LOCATIONS[config.locationCode] ??
-                    config.locationCode}
+                  {config.locationName
+                    ? areaLabel(config.locationName)
+                    : (LOCATIONS[config.locationCode] ?? config.locationCode)}
                 </span>
               </DropdownMenuItem>
             ))}

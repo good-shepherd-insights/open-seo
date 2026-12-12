@@ -33,7 +33,7 @@ const customer = {
   userEmail: "user@example.com",
   organizationId: "org",
 };
-// 100 pages hold 128 credits: twice every page rendering on Cloudflare.
+// 100 pages hold 350 credits: twice every page rendering on Cloudflare.
 const lockFor100Pages = () =>
   lockRenderingCredits({ customer, auditId: "audit", maxPages: 100 });
 const monthlyLock = {
@@ -67,7 +67,7 @@ beforeEach(() => {
 
 describe("rendering estimate", () => {
   it("ranges from every page on Cloudflare to every page on Context", () => {
-    expect(estimateRenderingCredits(100)).toEqual({ low: 64, high: 384 });
+    expect(estimateRenderingCredits(100)).toEqual({ low: 175, high: 490 });
   });
 });
 
@@ -84,7 +84,7 @@ describe("rendering credit lock", () => {
       locks.map((lock) => [lock.featureId, lock.estimatedCredits]),
     ).toEqual([
       ["usage_credits", 100],
-      ["topup_credits", 28],
+      ["topup_credits", 250],
     ]);
     const ttlMs = mocks.holdCredits.mock.calls[0][0].ttlMs ?? 0;
     expect(ttlMs).toBeGreaterThan(60 * 60_000);
@@ -94,11 +94,11 @@ describe("rendering credit lock", () => {
   it("refuses before holding anything when both balances together fall short", async () => {
     mocks.getUsageCreditsRemaining.mockResolvedValue({
       monthlyRemaining: 100,
-      topupRemaining: 27,
+      topupRemaining: 249,
     });
     const error = await lockFor100Pages().catch((reason: unknown) => reason);
     expect(error).toMatchObject({ code: "INSUFFICIENT_CREDITS" });
-    expect(String(error)).toContain("needs $0.13 of credits");
+    expect(String(error)).toContain("needs $0.35 of credits");
     expect(mocks.holdCredits).not.toHaveBeenCalled();
     expect(mocks.sendCreditsExhaustedEvent).toHaveBeenCalledWith(customer);
   });
@@ -132,7 +132,7 @@ describe("rendering settlement", () => {
   const locks = [monthlyLock, topupLock];
 
   it("confirms the credits used from the monthly hold and releases the rest", async () => {
-    // 10 Cloudflare attempts and 2 Context credits cost $0.01: 13 credits.
+    // 10 Cloudflare attempts and 2 Context credits cost $0.0068: 24 credits.
     await settleRenderingLocks({
       customer,
       auditId: "audit",
@@ -145,7 +145,7 @@ describe("rendering settlement", () => {
         credits,
       ]),
     ).toEqual([
-      ["monthly", 13],
+      ["monthly", 24],
       ["topup", 0],
     ]);
   });
@@ -160,7 +160,7 @@ describe("rendering settlement", () => {
       customer,
       auditId: "audit",
       locks,
-      usage: { cloudflareAttempts: 200, contextCredits: 200 },
+      usage: { cloudflareAttempts: 200, contextCredits: 300 },
     });
     expect(mocks.finalizeHold).toHaveBeenLastCalledWith(
       topupLock,

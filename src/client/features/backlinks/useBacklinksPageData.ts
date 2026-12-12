@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useQuery, type QueryKey } from "@tanstack/react-query";
+import { refreshHeaders } from "@/client/components/SavedResult";
 import type {
   BacklinksPageProps,
   BacklinksSearchState,
@@ -29,6 +30,7 @@ import {
 } from "./backlinksFilterTypes";
 import type { BacklinksFiltersState } from "./useBacklinksFilters";
 import { toScopeSearchParam } from "@/shared/researchScope";
+import { hidesSpam } from "@/client/features/backlinks/backlinksPageUtils";
 
 type UseBacklinksPageDataArgs = {
   projectId: string;
@@ -105,7 +107,11 @@ export function useBacklinksPageData({
     queryKey: ["backlinksOverview", ...baseQueryKeyParts],
     enabled: targetReady,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
-    queryFn: () => getBacklinksOverview({ data: { projectId, target, scope } }),
+    queryFn: (ctx) =>
+      getBacklinksOverview({
+        headers: refreshHeaders(ctx),
+        data: { projectId, target, scope },
+      }),
   });
 
   const rowsSort = toSort(
@@ -121,7 +127,7 @@ export function useBacklinksPageData({
   const rowsFilterError = backlinksFilterBudgetError(
     filters.backlinks.values,
     scope,
-    !searchState.includeSpam,
+    hidesSpam(searchState.includeSpam),
   );
   const rowsQuery = useQuery({
     queryKey: [
@@ -133,22 +139,23 @@ export function useBacklinksPageData({
       rowsSort.order,
       rowsFilters,
       rowsMode,
-      searchState.includeSpam ?? false,
+      hidesSpam(searchState.includeSpam),
     ],
     enabled: targetReady && tab === "backlinks" && !rowsFilterError,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     // Over-budget filters never run the query, so no rows (and no export) may
     // stand in for them.
     placeholderData: rowsFilterError ? undefined : keepSameTarget,
-    queryFn: () =>
+    queryFn: (ctx) =>
       getBacklinksRows({
+        headers: refreshHeaders(ctx),
         data: {
           ...pageInputBase,
           sortField: rowsSort.field,
           sortOrder: rowsSort.order,
           filters: rowsFilters,
           mode: rowsMode,
-          hideSpam: !searchState.includeSpam,
+          hideSpam: hidesSpam(searchState.includeSpam),
         },
       }),
   });
@@ -176,8 +183,9 @@ export function useBacklinksPageData({
     enabled: targetReady && tab === "domains",
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     placeholderData: keepSameTarget,
-    queryFn: () =>
+    queryFn: (ctx) =>
       getBacklinksReferringDomains({
+        headers: refreshHeaders(ctx),
         data: {
           ...pageInputBase,
           sortField: domainsSort.field,
@@ -210,8 +218,9 @@ export function useBacklinksPageData({
     enabled: targetReady && tab === "pages",
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     placeholderData: keepSameTarget,
-    queryFn: () =>
+    queryFn: (ctx) =>
       getBacklinksTopPages({
+        headers: refreshHeaders(ctx),
         data: {
           ...pageInputBase,
           sortField: pagesSort.field,

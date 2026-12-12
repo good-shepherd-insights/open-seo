@@ -1,3 +1,4 @@
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -109,8 +110,9 @@ export function BrandLookupPage({
       competitorKey,
       initialScope ?? "",
     ],
-    queryFn: () =>
+    queryFn: (ctx) =>
       lookupBrand({
+        headers: refreshHeaders(ctx),
         data: {
           projectId,
           query: trimmedInitialQuery,

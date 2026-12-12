@@ -18,6 +18,7 @@ import { FreePlanAlert } from "./FreePlanAlert";
 import { RankRunAlerts } from "./RankRunAlerts";
 import { ScheduledChecksPausedAlert } from "./ScheduledChecksPausedAlert";
 import { RankTrackingDetailHeader } from "./RankTrackingDetailHeader";
+import { LocationSwitcher } from "./LocationSwitcher";
 import { RankTrackingOverview } from "./RankTrackingOverview";
 import { RankTrackingTable } from "./RankTrackingTable";
 import {
@@ -84,13 +85,17 @@ export function RankTrackingDomainDetail({
   projectId,
   search,
   onSearchChange,
+  activeConfigs,
   onEdit,
+  onAddLocation,
 }: {
   config: RankTrackingConfig;
   projectId: string;
   search: RankTrackingDetailSearch;
   onSearchChange: (update: Partial<RankTrackingDetailSearch>) => void;
-  onEdit: () => void;
+  activeConfigs: RankTrackingConfig[];
+  onEdit: (keywordCount: number) => void;
+  onAddLocation: (keywordCount: number) => void;
 }) {
   const planStatus = useHostedPlanGate();
   const queryClient = useQueryClient();
@@ -267,8 +272,17 @@ export function RankTrackingDomainDetail({
           }
           comparePeriod={comparePeriod}
           onComparePeriodChange={(compare) => onSearchChange({ compare })}
-          onEdit={onEdit}
+          onEdit={() => onEdit(trackedKeywordCount)}
           onToggleAddKeywords={() => setShowAddKeywords((c) => !c)}
+          locationSwitcher={
+            <LocationSwitcher
+              config={config}
+              activeConfigs={activeConfigs}
+              projectId={projectId}
+              search={search}
+              onAddLocation={() => onAddLocation(trackedKeywordCount)}
+            />
+          }
         />
 
         {showAddKeywords && (

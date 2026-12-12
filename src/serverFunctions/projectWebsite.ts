@@ -12,7 +12,12 @@ export const researchProjectWebsite = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(researchProjectWebsiteSchema)
   .handler(({ data, context }) =>
-    ProjectWebsiteService.research(context.projectId, data.website, context),
+    ProjectWebsiteService.research(
+      context.projectId,
+      data.website,
+      context,
+      data.flow,
+    ),
   );
 export const saveProjectWebsiteSetup = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

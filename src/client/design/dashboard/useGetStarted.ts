@@ -46,23 +46,3 @@ export function useDismissStep(projectId: string) {
     },
   });
 }
-
-const skippedKey = (projectId: string) => `getStarted:skipped:${projectId}`;
-
-export function readSkipped(projectId: string): string[] {
-  try {
-    return (localStorage.getItem(skippedKey(projectId)) ?? "")
-      .split(",")
-      .filter(Boolean);
-  } catch {
-    return [];
-  }
-}
-
-export function writeSkipped(projectId: string, skipped: string[]) {
-  try {
-    localStorage.setItem(skippedKey(projectId), skipped.join(","));
-  } catch {
-    // Without storage the skip holds until the page reloads.
-  }
-}

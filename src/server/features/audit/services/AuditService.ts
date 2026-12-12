@@ -27,10 +27,8 @@ import { AppError } from "@/server/lib/errors";
 import {
   auditAlreadyRunning,
   auditCapacityReached,
-  auditConfigInvalid,
   auditNotFound,
   auditPageLimitExceeded,
-  forbidden,
   notFound,
   paymentRequired,
   projectStopAudit,
@@ -47,6 +45,12 @@ import { reconcileRunningAudit } from "@/server/features/audit/services/auditRec
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { startWorkflow } from "@/server/lib/startWorkflow";
 import { findExcludingPath } from "@/shared/audit-exclude-paths";
+import {
+  AUDIT_SCOPE_SUBFOLDER_PATH_ERROR,
+  defaultAuditCrawlScope,
+  extractAuditPathPrefix,
+  type AuditCrawlScope,
+} from "@/shared/audit-scope";
 
 // Free accounts keep bounded audit capacity; rendering reserves usage credits.
 async function resolveAuditLimitTier(
@@ -66,6 +70,7 @@ async function startAudit(input: {
   billingCustomer: BillingCustomerContext;
   projectId: string;
   startUrl: string;
+  scope?: AuditCrawlScope;
   maxPages?: number;
   lighthouseStrategy?: LighthouseStrategy;
   limitTier: AuditLimitTier;
@@ -99,6 +104,12 @@ async function startAudit(input: {
   // The site itself is first contacted by the workflow's first step
   // (resolveAuditStart), so starting an audit never waits on a slow site.
   const startUrl = await normalizeAndValidateStartUrl(input.startUrl);
+  const scope = input.scope ?? defaultAuditCrawlScope(startUrl);
+  const pathPrefix =
+    scope === "subfolder" ? extractAuditPathPrefix(startUrl) : null;
+  if (scope === "subfolder" && !pathPrefix) {
+    throw new AppError("VALIDATION_ERROR", AUDIT_SCOPE_SUBFOLDER_PATH_ERROR);
+  }
   const excludePaths = Array.from(new Set(input.excludePaths));
   const excludingPath = findExcludingPath(excludePaths, startUrl);
   if (excludingPath) {
@@ -119,6 +130,7 @@ async function startAudit(input: {
     renderJavaScript,
     crawlerCredentialId: credential?.id,
     ...(excludePaths.length > 0 && { excludePaths }),
+    ...(pathPrefix && { pathPrefix }),
   };
 
   await AuditRepository.createAudit({
@@ -198,7 +210,7 @@ async function startAudit(input: {
   }
 
   await markOnboardingMilestone(input.billingCustomer, "auditStarted");
-  return { auditId };
+  return { auditId, pathPrefix };
 }
 
 async function getStatus(auditId: string, projectId: string) {
@@ -216,6 +228,7 @@ async function getStatus(auditId: string, projectId: string) {
     }
   }
 
+  const parsedConfig = parseAuditConfig(audit.config);
   return {
     id: audit.id,
     startUrl: audit.startUrl,
@@ -226,7 +239,8 @@ async function getStatus(auditId: string, projectId: string) {
     lighthouseCompleted: audit.lighthouseCompleted,
     lighthouseFailed: audit.lighthouseFailed,
     currentPhase: audit.currentPhase,
-    excludePaths: parseAuditConfig(audit.config)?.excludePaths ?? [],
+    excludePaths: parsedConfig?.excludePaths ?? [],
+    pathPrefix: parsedConfig?.pathPrefix ?? null,
     errorCode: audit.errorCode,
     startedAt: audit.startedAt,
     completedAt: audit.completedAt,

@@ -1,7 +1,10 @@
 import { useCallback, useMemo } from "react";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import type { BacklinksPageProps } from "@/client/features/backlinks/backlinksPageTypes";
-import { buildSummaryStats } from "@/client/features/backlinks/backlinksPageUtils";
+import {
+  buildSummaryStats,
+  includeSpamParam,
+} from "@/client/features/backlinks/backlinksPageUtils";
 import { useBacklinksDomainExpansion } from "@/client/features/backlinks/useBacklinksDomainExpansion";
 import { useBacklinksFilters } from "@/client/features/backlinks/useBacklinksFilters";
 import {
@@ -149,7 +152,7 @@ export function useBacklinksScreen({
       updateSearch({ view, page: undefined }),
     onHideSpamChange: (hideSpam: boolean) =>
       updateSearch({
-        includeSpam: hideSpam ? undefined : true,
+        includeSpam: includeSpamParam(hideSpam),
         page: undefined,
       }),
   };

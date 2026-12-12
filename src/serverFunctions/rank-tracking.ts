@@ -1,20 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import {
-  insufficientCredits,
-  serviceUnavailable,
-  serviceTaskMissing,
-  urlInvalid,
-  domainInvalid,
-  crawlTargetBlocked,
-  forbidden,
-  notImplemented,
-  jsonRequired,
-  domainRequired,
-  unauthenticated,
-  notFound,
-  rateLimited,
-  authConfigMissing,
-} from "@/shared/errors";
+import { rankConfigNotFound } from "@/shared/errors";
 import { waitUntil } from "cloudflare:workers";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
@@ -76,7 +61,7 @@ async function requireConfig(configId: string, projectId: string) {
     projectId,
   });
   if (!config) {
-    throw new AppError(serviceUnavailable.code, serviceUnavailable.message);
+    throw new AppError(rankConfigNotFound.code, rankConfigNotFound.message);
   }
   return config;
 }
@@ -103,7 +88,11 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(createConfigSchema)
   .handler(async ({ data, context }) => {
-    const result = await RankTrackingService.createConfig({
+    const {
+      config: result,
+      copiedKeywords,
+      overLimit,
+    } = await RankTrackingService.createConfigWithCopiedKeywords({
       projectId: context.projectId,
       projectMarket: context.project,
       domain: data.domain,
@@ -114,15 +103,33 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       serpDepth: data.serpDepth,
       scheduleInterval: data.scheduleInterval,
       scheduleTime: data.scheduleTime,
+      copyKeywordsFrom: data.copyKeywordsFromConfigId
+        ? {
+            configId: data.copyKeywordsFromConfigId,
+            organizationId: context.organizationId,
+          }
+        : undefined,
     });
 
-    // Re-adding an archived domain keeps its keywords, and the keyword step
-    // then adds nothing new — so this is the only place its check can start.
-    await runAutoCheck({
+    // Re-adding an archived domain or copying keywords from another location
+    // leaves the keyword step with nothing new to add, so start its check here.
+    const autoCheck = await runAutoCheck({
       configId: result.id,
       projectId: context.projectId,
       billingCustomer: context,
     });
+
+    if (copiedKeywords > 0) {
+      try {
+        await RankTrackingService.refreshKeywordMetrics(
+          result.id,
+          context.projectId,
+          context,
+        );
+      } catch (err) {
+        logAutoActionFailure("auto-metrics-refresh", err);
+      }
+    }
 
     await markOnboardingMilestone(context, "rankTrackingSetUp");
     waitUntil(
@@ -138,7 +145,13 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       }),
     );
 
-    return result;
+    return {
+      ...result,
+      copiedKeywords,
+      overLimit,
+      checkScheduledSoon:
+        autoCheck?.ok === false && autoCheck.reason === "scheduled_soon",
+    };
   });
 
 export const updateRankTrackingConfig = createServerFn({ method: "POST" })

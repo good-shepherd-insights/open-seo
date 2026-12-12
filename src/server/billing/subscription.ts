@@ -9,6 +9,7 @@ import {
   applyBillingMarkupUsd,
   creditsForProviderUsd,
 } from "@/shared/billing";
+import type { AUTUMN_SAM_CREDITS_FEATURE_ID } from "@/shared/billing";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
 import { captureServerEvent } from "@/server/lib/posthog";
@@ -314,7 +315,8 @@ const HOLD_TTL_MS = 30 * 60_000;
 
 export type UsageCreditFeatureId =
   | typeof AUTUMN_SEO_DATA_BALANCE_FEATURE_ID
-  | typeof AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID;
+  | typeof AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID
+  | typeof AUTUMN_SAM_CREDITS_FEATURE_ID;
 
 export type UsageCreditHold = {
   lockId: string;

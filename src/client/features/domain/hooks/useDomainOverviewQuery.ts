@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { getDomainOverview } from "@/serverFunctions/domain";
 import type { ResearchScope } from "@/shared/researchScope";
@@ -22,8 +23,9 @@ export function useDomainOverviewQuery(input: Input) {
       input.scope,
       input.locationCode,
     ],
-    queryFn: () =>
+    queryFn: (ctx) =>
       getDomainOverview({
+        headers: refreshHeaders(ctx),
         data: {
           projectId: input.projectId,
           domain: trimmedDomain,

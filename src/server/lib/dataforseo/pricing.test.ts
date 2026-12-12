@@ -16,7 +16,7 @@ describe("dataforseoPricing", () => {
         includeClickstreamData: true,
       }),
       rawUsd: 0.144,
-      credits: 185,
+      credits: 504,
     },
     {
       name: "Labs research, default 150 rows",
@@ -26,55 +26,55 @@ describe("dataforseoPricing", () => {
         limit: 150,
       }),
       rawUsd: 0.03,
-      credits: 39,
+      credits: 105,
     },
     {
-      name: "merged SERP reads at the default depth (page 1)",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search at the default depth (page 1), poisoned-page check included",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
       }),
-      rawUsd: 0.0036,
-      credits: 5,
+      rawUsd: 0.0024,
+      credits: 9,
     },
     {
-      name: "merged SERP reads with final URLs (standard queue, half the rate)",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search with final URLs (standard queue, half the rate)",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
         finalUrls: true,
       }),
-      rawUsd: 0.0018,
-      credits: 3,
+      rawUsd: 0.0012,
+      credits: 5,
     },
     {
-      name: "merged SERP reads at depth 20",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search at depth 20",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
         depth: 20,
       }),
-      rawUsd: 0.0063,
-      credits: 9,
+      rawUsd: 0.0033,
+      credits: 12,
     },
     {
-      name: "merged SERP reads at depth 100",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search at depth 100",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
         depth: 100,
       }),
-      rawUsd: 0.0279,
-      credits: 36,
+      rawUsd: 0.0105,
+      credits: 37,
     },
     {
-      name: "merged SERP reads for a keyword with a search operator (billed 5x)",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search for a keyword with a search operator (billed 5x)",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "site:example.com seo",
         ...location,
       }),
-      rawUsd: 0.018,
-      credits: 24,
+      rawUsd: 0.012,
+      credits: 42,
     },
     {
       name: "Lighthouse run",
@@ -83,7 +83,7 @@ describe("dataforseoPricing", () => {
         strategy: "mobile",
       }),
       rawUsd: 0.005,
-      credits: 7,
+      credits: 18,
     },
     {
       name: "backlinks history over one year",
@@ -93,7 +93,7 @@ describe("dataforseoPricing", () => {
         dateTo: "2026-09-08",
       }),
       rawUsd: 0.024 + 365 * 0.000036,
-      credits: 48,
+      credits: 130,
     },
   ])("$name", ({ estimateUsd, rawUsd, credits }) => {
     expect(estimateUsd).toBeCloseTo(rawUsd, 10);

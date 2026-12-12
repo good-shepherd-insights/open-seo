@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { getDomainPagesPage } from "@/serverFunctions/domain";
 import { toPageSortMode } from "@/client/features/domain/utils";
 import type { ResearchScope } from "@/shared/researchScope";
@@ -37,8 +38,9 @@ export function useDomainPagesQuery(input: DomainPagesQueryInput) {
       input.sortOrder,
       input.appliedFilters,
     ],
-    queryFn: () =>
+    queryFn: (ctx) =>
       getDomainPagesPage({
+        headers: refreshHeaders(ctx),
         data: {
           projectId: input.projectId,
           domain: input.domain,

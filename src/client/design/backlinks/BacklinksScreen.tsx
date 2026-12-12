@@ -16,6 +16,7 @@ import {
 } from "@/shared/researchScope";
 import { BacklinksView } from "./BacklinksView";
 import { useBacklinksScreen } from "./useBacklinksScreen";
+import { hidesSpam } from "@/client/features/backlinks/backlinksPageUtils";
 
 type Screen = ReturnType<typeof useBacklinksScreen>;
 
@@ -157,7 +158,7 @@ function renderLinks(
       filters={screen.filters}
       sorting={screen.sorting}
       view={searchState.view}
-      hideSpam={!searchState.includeSpam}
+      hideSpam={hidesSpam(searchState.includeSpam)}
       onHideSpamChange={screen.onHideSpamChange}
       domainExpansion={screen.domainExpansion}
       isTabLoading={data.activeTabQuery.isPending && !filterError}

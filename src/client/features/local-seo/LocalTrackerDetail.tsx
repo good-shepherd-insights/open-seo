@@ -20,6 +20,7 @@ import { LocalKeywordsDialog } from "./LocalKeywordsDialog";
 import { LocalKeywordsTable, latestKeywordScan } from "./LocalKeywordsTable";
 import { useDistanceUnit } from "./useDistanceUnit";
 import type { LocalSeoSearch } from "@/types/schemas/local-seo-search";
+import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 
 type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
 
@@ -120,6 +121,7 @@ function TrackerContent({
   const historyAvailable =
     checks.filter((check) => !isLocalScanActive(check.status)).length >= 2;
   const history = historyAvailable && search.view === "history";
+  const analyze = useAnalyzeWithSam("Local rank tracker");
   return (
     <div className="space-y-3">
       <Card className="min-w-0 gap-0 py-0">
@@ -131,7 +133,8 @@ function TrackerContent({
               {localAreaLabel(tracker, unit)} · Mobile
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            {analyze.button}
             <Button
               size="sm"
               variant="outline"
@@ -161,6 +164,9 @@ function TrackerContent({
             </Button>
           </div>
         </div>
+        {analyze.insight ? (
+          <div className="px-4 pb-3">{analyze.insight}</div>
+        ) : null}
         {active && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-2 text-sm text-muted-foreground">
             <Spinner className="size-3.5 text-primary" />

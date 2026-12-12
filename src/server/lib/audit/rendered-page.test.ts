@@ -120,7 +120,7 @@ describe("rendered page providers", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("keeps the first 1 MiB of an oversized render, as the direct crawl does", async () => {
+  it("keeps the first MAX_HTML_BYTES of an oversized render, as the direct crawl does", async () => {
     const head = "<html><head><title>Big page</title></head><body>";
     browser.quickAction.mockResolvedValue(
       cloudflare(200, head + "x".repeat(MAX_HTML_BYTES)),
@@ -141,7 +141,7 @@ describe("rendered page providers", () => {
     async (response) => {
       browser.quickAction.mockResolvedValue(response);
       const { page, usage } = render({ browser });
-      await expect(page).rejects.toThrow("Unable to render");
+      await expect(page).rejects.toThrow("We couldn't load that page");
       expect(usage).toEqual({ cloudflareAttempts: 1, contextCredits: 0 });
     },
   );
@@ -164,7 +164,7 @@ describe("rendered page providers", () => {
       browser.quickAction.mockRejectedValue(new Error("Browser failed"));
       vi.spyOn(globalThis, "fetch").mockResolvedValue(context(overrides));
       const { page, usage } = render();
-      await expect(page).rejects.toThrow("Unable to render");
+      await expect(page).rejects.toThrow("We couldn't load that page");
       expect(usage.contextCredits).toBe(1);
     },
   );
@@ -177,7 +177,7 @@ describe("rendered page providers", () => {
       ),
     );
     const { page, usage } = render({ contextFetch });
-    await expect(page).rejects.toThrow("Unable to render");
+    await expect(page).rejects.toThrow("We couldn't load that page");
     expect(usage.contextCredits).toBe(1);
   });
 
@@ -191,7 +191,7 @@ describe("rendered page providers", () => {
         new Response("private provider payload", { status: 429 }),
       );
     const { page, usage } = render();
-    await expect(page).rejects.toThrow("Unable to render");
+    await expect(page).rejects.toThrow("We couldn't load that page");
     // A failure that reports no usage is not charged as a Context credit.
     expect(usage).toEqual({ cloudflareAttempts: 1, contextCredits: 0 });
     expect(browser.quickAction).toHaveBeenCalledTimes(1);
@@ -218,7 +218,7 @@ describe("rendered page providers", () => {
   ])("rejects unsafe target %s before calling a provider", async (target) => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
     await expect(render(undefined, target).page).rejects.toThrow(
-      "Invalid rendering target",
+      "We couldn't process that page",
     );
     expect(browser.quickAction).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();

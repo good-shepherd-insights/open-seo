@@ -155,11 +155,6 @@ export async function researchAiPrompts(
     },
   );
   const ownBrand = state.brands.find((brand) => brand.own);
-  const tracked = new Set(
-    state.prompts
-      .filter((prompt) => !prompt.archived)
-      .map((prompt) => normalizeAiSuggestion(prompt.text)),
-  );
   const prompts = mergeNearDuplicates(
     loaded.prompts.filter((item) => relevant.has(item.question)),
   ).map((group): AiResearchedPrompt => {
@@ -176,12 +171,35 @@ export async function researchAiPrompts(
       brandMentioned:
         !!ownBrand &&
         group.some((item) => aiPromptIsBranded(item.answer, ownBrand)),
-      tracked: group.some((item) =>
-        tracked.has(normalizeAiSuggestion(item.question)),
-      ),
+      tracked: false,
     };
   });
-  return { keyword: input.keyword, prompts };
+  return markTrackedPrompts(input.projectId, {
+    keyword: input.keyword,
+    prompts,
+  });
+}
+
+/** Marks the researched prompts the project tracks now, saved results too. */
+export async function markTrackedPrompts(
+  projectId: string,
+  result: AiPromptResearchResult,
+): Promise<AiPromptResearchResult> {
+  const state = await getTracker({ projectId });
+  const tracked = new Set(
+    state.prompts
+      .filter((prompt) => !prompt.archived)
+      .map((prompt) => normalizeAiSuggestion(prompt.text)),
+  );
+  return {
+    ...result,
+    prompts: result.prompts.map((prompt) => ({
+      ...prompt,
+      tracked: [prompt.text, ...prompt.variants].some((text) =>
+        tracked.has(normalizeAiSuggestion(text)),
+      ),
+    })),
+  };
 }
 
 async function loadPrompts(

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { refreshHeaders } from "@/client/components/SavedResult";
 import { useQuery } from "@tanstack/react-query";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -85,8 +86,12 @@ export function buildKeywordResearchQueryKey(
     : ["keywordResearch", "idle"];
 }
 
-export function keywordResearchQueryFn(request: KeywordResearchRequest) {
+export function keywordResearchQueryFn(
+  request: KeywordResearchRequest,
+  headers?: HeadersInit,
+) {
   return researchKeywords({
+    headers,
     data: {
       projectId: request.projectId,
       keywords: request.keywords,
@@ -146,12 +151,12 @@ export function useKeywordResearchData(
 
   const researchQuery = useQuery({
     queryKey,
-    queryFn: () => {
+    queryFn: (ctx) => {
       if (!request) {
         throw new Error("Keyword research query ran without request params");
       }
 
-      return keywordResearchQueryFn(request);
+      return keywordResearchQueryFn(request, refreshHeaders(ctx));
     },
     enabled: request !== null,
     staleTime: KEYWORD_RESEARCH_STALE_TIME_MS,
