@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExportMenu } from "@/client/components/ExportMenu";
@@ -127,6 +128,19 @@ export function AuditReport({
                 }}
               />
             </div>
+            <Button
+              variant="outline"
+              className="h-11 px-4"
+              nativeButton={false}
+              render={
+                <Link
+                  to="/p/$projectId/audit/report/$auditId"
+                  params={{ projectId, auditId: audit.id }}
+                />
+              }
+            >
+              Report
+            </Button>
             <Button pending={rerun.isPending} onClick={() => rerun.mutate()}>
               {rerun.isPending ? "Starting…" : "Run again"}
             </Button>

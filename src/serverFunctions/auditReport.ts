@@ -35,3 +35,10 @@ export const getAuditSpeedCauses = createServerFn({ method: "POST" })
   .handler(({ data, context }) =>
     AuditReportService.getSpeedCauses(data.auditId, context.projectId),
   );
+
+export const getAuditReportDocument = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(auditReportSchema)
+  .handler(({ data, context }) =>
+    AuditReportService.getDocument(data.auditId, context.projectId),
+  );

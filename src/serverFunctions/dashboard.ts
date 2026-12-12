@@ -88,19 +88,6 @@ export const dismissDashboardGa4Card = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-// Hides only the agent card, for this person on every project in the
-// workspace. The checklist's agent step stays.
-export const dismissDashboardAgentCard = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
-  .validator(dashboardProjectInputSchema)
-  .handler(async ({ context }) => {
-    await ActivationRepository.dismissAgentCard(
-      context.userId,
-      context.projectId,
-    );
-    return { ok: true as const };
-  });
-
 // Skips or restores a setup step for this person on every project in the
 // workspace.
 export const setDashboardStepDismissed = createServerFn({ method: "POST" })

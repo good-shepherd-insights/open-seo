@@ -537,6 +537,12 @@ const EXACT: Record<string, SamQuestion[]> = {
   ],
 
   // Action plan
+  "Your action plan": [
+    q("What should I do next?", "The next step and how to start it"),
+    q("Do the next step for me", "What SAM can draft or check now"),
+    q("Is the plan working?", "Your results since the plan was made"),
+    q("Explain the plan in plain words", "What each step is for"),
+  ],
   "Action plan goal": [
     q("Is this the right goal for me?", "Checks it against your results"),
     q("What would change the plan most?", "The answers that matter most"),
@@ -544,9 +550,9 @@ const EXACT: Record<string, SamQuestion[]> = {
     q("How long until I see results?", "What to expect, step by step"),
   ],
   "Action plan: where you stand": [
-    q("Where am I furthest behind?", "The gap that costs you most"),
+    q("Where is the most room to grow?", "The biggest opportunity first"),
     q("Explain these numbers", "What each row means for your business"),
-    q("How do I catch up with competitors?", "The quickest gains first"),
+    q("What are the quickest wins?", "Changes that pay off soonest"),
     q("What should I check again?", "Tools whose results are old"),
   ],
   "Action plan: what can wait": [

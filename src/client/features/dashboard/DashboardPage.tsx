@@ -20,7 +20,7 @@ import {
 } from "./TrackingCards";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useQuery } from "@tanstack/react-query";
-import { DashboardAgentStrip } from "./DashboardAgentCard";
+import { ActionPlanStrip } from "@/client/features/action-plan/ActionPlanStrip";
 import {
   AuditHealthCard,
   GscCard,
@@ -34,7 +34,6 @@ import {
   getDashboardToolRuns,
 } from "@/serverFunctions/dashboard";
 import { Skeleton } from "@/client/components/ui/skeleton";
-import { usesBetterAuthClient } from "@/lib/auth-mode";
 
 export function DashboardPage({ projectId }: { projectId: string }) {
   const activationQuery = useQuery({
@@ -204,14 +203,12 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           }
         />
 
-        {/* One banner at most: setup while it's unfinished, then the agent strip. */}
+        {/* One banner at most: Get started while it's unfinished, then the
+            Action plan it unlocks. */}
         {setupOpen ? (
           <GetStartedPanel projectId={projectId} />
-        ) : setupLoaded &&
-          usesBetterAuthClient() &&
-          !activation.mcp.cardDismissed ? (
-          // Hides itself once this person has a working agent.
-          <DashboardAgentStrip projectId={projectId} />
+        ) : setupLoaded ? (
+          <ActionPlanStrip projectId={projectId} />
         ) : null}
 
         <WorkspaceMergeBanner />

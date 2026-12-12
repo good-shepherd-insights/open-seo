@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { ActionPlanService } from "@/server/features/action-plan/ActionPlanService";
 import { savedResult } from "@/server/features/saved-results/savedResult";
+import { SavedResultRepository } from "@/server/features/saved-results/SavedResultRepository";
+import type { ActionPlan } from "@/shared/action-plan";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 
 const projectInput = z.object({ projectId: z.string().min(1) });
@@ -40,4 +42,22 @@ export const setActionPlanStepDone = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ActionPlanService.setDone(context.projectId, data.stepKey, data.done);
     return { ok: true };
+  });
+
+/**
+ * The saved plan only, for the dashboard: null until the plan page has made
+ * one. Never builds a plan, so opening the dashboard reads nothing new.
+ */
+export const getSavedActionPlan = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(projectInput)
+  .handler(async ({ context }) => {
+    const [newest] = await SavedResultRepository.listByKind(
+      context.projectId,
+      "action_plan",
+    );
+    if (!newest) return null;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- written only by ActionPlanService.buildPlan through savedResult
+    const plan = newest.payload as ActionPlan;
+    return { ...plan, savedAt: newest.fetchedAt };
   });

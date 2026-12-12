@@ -8,14 +8,8 @@ export type ActionPlanTool =
   | "integrations"
   | "context";
 
-/** How a row of "Where you stand today" reads. */
-export type ActionPlanStatus =
-  | "ahead"
-  | "close"
-  | "behind"
-  | "fix"
-  | "missing"
-  | "info";
+/** How a row of "Where you stand today" reads: a starting point, never a score. */
+export type ActionPlanStatus = "room" | "close" | "fix" | "opportunity";
 
 export type ActionPlanStanding = {
   key: string;

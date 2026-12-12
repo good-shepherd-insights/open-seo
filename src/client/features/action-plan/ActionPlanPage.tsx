@@ -16,6 +16,7 @@ import { refreshHeaders, useRefresh } from "@/client/components/SavedResult";
 import { SkeletonCard } from "@/client/components/SkeletonPresets";
 import { Button } from "@/client/components/ui/button";
 import { Checkbox } from "@/client/components/ui/checkbox";
+import { usePrintDocument } from "@/client/components/PrintDocument";
 import { useSetupProgress } from "@/client/design/get-started/useSetupProgress";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import {
@@ -23,6 +24,7 @@ import {
   getActionPlanDone,
   setActionPlanStepDone,
 } from "@/serverFunctions/actionPlan";
+import { ActionPlanPdf } from "./ActionPlanPdf";
 import type {
   ActionPlan,
   ActionPlanStatus,
@@ -48,6 +50,13 @@ export const actionPlanQueryOptions = (projectId: string) =>
 const actionPlanDoneKey = (projectId: string) =>
   ["actionPlan", projectId, "done"] as const;
 
+/** The steps a project marked done, by step key. */
+export const actionPlanDoneQueryOptions = (projectId: string) =>
+  queryOptions({
+    queryKey: actionPlanDoneKey(projectId),
+    queryFn: () => getActionPlanDone({ data: { projectId } }),
+  });
+
 /**
  * Whether the Action plan is open: it unlocks once every Get started step is
  * done or skipped. For entry points such as the dashboard.
@@ -72,12 +81,11 @@ const TOOL_ROUTES = {
 } as const satisfies Record<ActionPlanTool, string>;
 
 const STATUS: Record<ActionPlanStatus, { label: string; className: string }> = {
-  ahead: { label: "Ahead", className: "text-success" },
+  // Neutral or amber only: where the plan begins, not a score.
+  room: { label: "Room to grow", className: "text-muted-foreground" },
   close: { label: "Close", className: "text-warning" },
-  behind: { label: "Behind", className: "text-destructive" },
-  fix: { label: "Needs fixing", className: "text-destructive" },
-  missing: { label: "Not showing", className: "text-destructive" },
-  info: { label: "Checked", className: "text-muted-foreground" },
+  fix: { label: "Quick fix", className: "text-warning" },
+  opportunity: { label: "Opportunity", className: "text-muted-foreground" },
 };
 
 const formatDay = (iso: string | null | undefined) =>
@@ -169,11 +177,11 @@ export function ActionPlanPage({ projectId }: { projectId: string }) {
 function PlanView({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const planQuery = useQuery(actionPlanQueryOptions(projectId));
-  const doneQuery = useQuery({
-    queryKey: actionPlanDoneKey(projectId),
-    queryFn: () => getActionPlanDone({ data: { projectId } }),
-  });
+  const doneQuery = useQuery(actionPlanDoneQueryOptions(projectId));
   const update = useRefresh([actionPlanQueryKey(projectId)]);
+  const pdf = usePrintDocument(() =>
+    planQuery.data ? <ActionPlanPdf plan={planQuery.data} /> : null,
+  );
   const setDone = useMutation({
     mutationFn: (input: { stepKey: string; done: boolean }) =>
       setActionPlanStepDone({ data: { projectId, ...input } }),
@@ -236,6 +244,9 @@ function PlanView({ projectId }: { projectId: string }) {
             >
               Update plan
             </Button>
+            <Button variant="outline" onClick={pdf.print}>
+              Download PDF
+            </Button>
             {nextStep >= 0 ? (
               <Button
                 nativeButton={false}
@@ -286,6 +297,7 @@ function PlanView({ projectId }: { projectId: string }) {
         </div>
         <PlanAside plan={plan} done={done} />
       </div>
+      {pdf.portal}
     </>
   );
 }
@@ -349,13 +361,23 @@ function GoalCard({
   );
 }
 
+const NUMBER_WORDS = ["", "one", "two", "three", "four", "five"];
+
+/** "next to your three competitors", for the line that opens the card. */
+function nextToCompetitors(count: number) {
+  if (count === 0) return "";
+  if (count === 1) return ", next to your competitor";
+  return `, next to your ${NUMBER_WORDS[count] ?? count} competitors`;
+}
+
 function StandingCard({ plan }: { plan: ActionPlan }) {
   return (
-    <CardShell
-      title="Where you stand today"
-      meta="Your numbers next to your competitors, from the tools you ran."
-      sam="Action plan: where you stand"
-    >
+    <CardShell title="Where you stand today" sam="Action plan: where you stand">
+      <p className="mb-3 text-sm text-muted-foreground">
+        Your starting point
+        {nextToCompetitors(plan.business.competitors.length)}. This is where the
+        plan begins, not a score.
+      </p>
       <table className="w-full border-collapse text-sm">
         <tbody>
           {plan.standing.map((row) => (

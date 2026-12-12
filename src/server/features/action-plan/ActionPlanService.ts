@@ -102,10 +102,10 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
       label: "Google Maps",
       status:
         leader && leader.top3 > local.ownTop3 * 1.5
-          ? "behind"
+          ? "room"
           : local.ownTop3 >= local.points / 2
-            ? "ahead"
-            : "close",
+            ? "close"
+            : "opportunity",
       text:
         `You show in the top 3 at **${local.ownTop3} of ${local.points}** spots around your business for “${local.keyword}”.` +
         (leader ? ` ${leader.title} does at ${leader.top3}.` : ""),
@@ -117,7 +117,7 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
       standing.push({
         key: "reviews",
         label: "Reviews",
-        status: most > local.ownReviews * 2 ? "behind" : "ahead",
+        status: most > local.ownReviews * 2 ? "room" : "close",
         text:
           `You have **${local.ownReviews}** Google reviews${local.ownRating ? ` at ${local.ownRating} stars` : ""}.` +
           (rivals.length
@@ -133,7 +133,7 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
           key: "reviews",
           priority: goalSet.has("Grow in my local area") ? 15 : 25,
           title: "Ask recent customers for a Google review",
-          why: `Google says more reviews and positive ratings can help a business’s local ranking. You have **${local.ownReviews}** reviews. The businesses that show above you on Google Maps have ${rivals
+          why: `Google says more reviews and positive ratings can help a business’s local ranking. You have **${local.ownReviews}** reviews. The businesses that show most on Google Maps near you have ${rivals
             .slice(0, 2)
             .map((rival) => rival.reviews)
             .join(" and ")}.`,
@@ -163,12 +163,7 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
     standing.push({
       key: "search",
       label: "Google search",
-      status:
-        gsc.position !== null && gsc.position <= 10
-          ? "ahead"
-          : gsc.position !== null && gsc.position <= 20
-            ? "close"
-            : "behind",
+      status: gsc.position !== null && gsc.position <= 20 ? "close" : "room",
       text: `You were shown **${gsc.impressions.toLocaleString("en-US")}** times and clicked **${gsc.clicks.toLocaleString("en-US")}** times in the last 28 days.${gsc.position !== null ? ` Your average position was ${gsc.position.toFixed(1)}.` : ""}`,
       source,
     });
@@ -220,7 +215,7 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
     standing.push({
       key: "website",
       label: "Your website",
-      status: problems.length ? "fix" : "ahead",
+      status: problems.length ? "fix" : "close",
       text: problems.length
         ? `${problems.join(", and ")}.`
         : "No broken pages or repeated titles were found.",
@@ -303,11 +298,11 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
     const most = rivals.length
       ? Math.max(...rivals.map((rival) => rival.referringDomains))
       : null;
-    const behind = fewest !== null && backlinks.own < fewest;
+    const roomToGrow = fewest !== null && backlinks.own < fewest;
     standing.push({
       key: "links",
       label: "Sites that link to you",
-      status: fewest === null ? "info" : behind ? "behind" : "ahead",
+      status: fewest === null ? "opportunity" : roomToGrow ? "room" : "close",
       text:
         `**${backlinks.own.toLocaleString("en-US")}** websites link to yours.` +
         (fewest !== null && most !== null
@@ -317,7 +312,7 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
           : ""),
       source,
     });
-    if (behind) {
+    if (roomToGrow) {
       steps.push({
         key: "links",
         priority: 50,
@@ -348,10 +343,10 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
       label: "AI answers",
       status:
         ai.ownAnswers === 0
-          ? "missing"
+          ? "opportunity"
           : ai.ownAnswers * 2 < ai.answers
-            ? "close"
-            : "ahead",
+            ? "opportunity"
+            : "close",
       text:
         `You were named in **${ai.ownAnswers} of ${ai.answers}** answers we track.` +
         (ai.leaders.length
@@ -394,7 +389,11 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
   const ordered = sortBy(steps, (step) => step.priority)
     .slice(0, STEP_LIMIT)
     .map(({ priority: _priority, ...step }) => step);
-  const ahead = local?.leader ? [local.leader.title] : competitorNames;
+  const compared = competitorNames.length
+    ? competitorNames
+    : local?.leader
+      ? [local.leader.title]
+      : [];
 
   const area = local?.address
     ? local.address
@@ -416,8 +415,8 @@ async function buildPlan(project: Project): Promise<ActionPlan> {
       goals.length
         ? `You want to ${goals.map((goal) => goal.charAt(0).toLowerCase() + goal.slice(1)).join(" and ")}.`
         : null,
-      ahead.length && (local?.leader || backlinks || gsc)
-        ? `Right now, ${ahead.slice(0, 2).join(" and ")} ${ahead.length === 1 ? "is" : "are"} ahead of you.`
+      compared.length
+        ? `The plan measures your starting point next to ${compared.slice(0, 3).join(", ")}.`
         : null,
       ordered.length
         ? `The ${ordered.length === 1 ? "step" : `${ordered.length} steps`} below ${ordered.length === 1 ? "is" : "are"} in the order we expect to help you soonest.`

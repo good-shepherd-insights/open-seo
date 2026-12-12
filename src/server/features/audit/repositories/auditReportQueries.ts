@@ -379,3 +379,35 @@ export function compareIssues({
     .groupBy(auditIssues.issueType)
     .orderBy(desc(countDistinct(auditIssues.pageId)));
 }
+
+/** The most rows the report document lists of each table. */
+export const DOCUMENT_ROW_LIMIT = 300;
+
+/** Every page of an audit, by URL, for the report document. */
+export function listDocumentPages(auditId: string) {
+  return db
+    .select(PAGE_FIELDS)
+    .from(auditPages)
+    .where(eq(auditPages.auditId, auditId))
+    .orderBy(asc(auditPages.url))
+    .limit(DOCUMENT_ROW_LIMIT);
+}
+
+/** One row per issue, the most serious first, for the report's issue log. */
+export function listDocumentIssues(auditId: string) {
+  return db
+    .select({
+      issueType: auditIssues.issueType,
+      severity: auditIssues.severity,
+      pageUrl: auditIssues.pageUrl,
+      detailsJson: auditIssues.detailsJson,
+    })
+    .from(auditIssues)
+    .where(eq(auditIssues.auditId, auditId))
+    .orderBy(
+      sql`case ${auditIssues.severity} when 'critical' then 0 when 'warning' then 1 else 2 end`,
+      asc(auditIssues.issueType),
+      asc(auditIssues.pageUrl),
+    )
+    .limit(DOCUMENT_ROW_LIMIT * 4);
+}

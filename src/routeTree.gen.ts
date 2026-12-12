@@ -92,6 +92,7 @@ import { Route as ApiSamChatSessionIdActionRouteImport } from './routes/api/sam/
 import { Route as ReportMapGrantZXYRouteImport } from './routes/report-map/$grant/$z/$x/$y'
 import { Route as AppPProjectIdAiVisibilityPromptsPromptIdRouteImport } from './routes/_app/p/$projectId/ai-visibility/prompts/$promptId'
 import { Route as AppPProjectIdAuditIssuesResultIdRouteImport } from './routes/_app/p/$projectId/audit/issues/$resultId'
+import { Route as AppPProjectIdAuditReportAuditIdRouteImport } from './routes/_app/p/$projectId/audit/report/$auditId'
 import { Route as ApiLocalSeoMapsProjectIdZXYRouteImport } from './routes/api/local-seo/maps/$projectId/$z/$x/$y'
 
 const AppRouteRoute = AppRouteRouteImport.update({
@@ -532,6 +533,12 @@ const AppPProjectIdAuditIssuesResultIdRoute =
     path: '/audit/issues/$resultId',
     getParentRoute: () => AppPProjectIdRouteRoute,
   } as any)
+const AppPProjectIdAuditReportAuditIdRoute =
+  AppPProjectIdAuditReportAuditIdRouteImport.update({
+    id: '/audit/report/$auditId',
+    path: '/audit/report/$auditId',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
 const ApiLocalSeoMapsProjectIdZXYRoute =
   ApiLocalSeoMapsProjectIdZXYRouteImport.update({
     id: '/api/local-seo/maps/$projectId/$z/$x/$y',
@@ -620,6 +627,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/settings/': typeof AppPProjectIdSettingsIndexRoute
   '/p/$projectId/ai-visibility/prompts/$promptId': typeof AppPProjectIdAiVisibilityPromptsPromptIdRoute
   '/p/$projectId/audit/issues/$resultId': typeof AppPProjectIdAuditIssuesResultIdRoute
+  '/p/$projectId/audit/report/$auditId': typeof AppPProjectIdAuditReportAuditIdRoute
   '/api/local-seo/maps/$projectId/$z/$x/$y': typeof ApiLocalSeoMapsProjectIdZXYRoute
 }
 export interface FileRoutesByTo {
@@ -697,6 +705,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/settings': typeof AppPProjectIdSettingsIndexRoute
   '/p/$projectId/ai-visibility/prompts/$promptId': typeof AppPProjectIdAiVisibilityPromptsPromptIdRoute
   '/p/$projectId/audit/issues/$resultId': typeof AppPProjectIdAuditIssuesResultIdRoute
+  '/p/$projectId/audit/report/$auditId': typeof AppPProjectIdAuditReportAuditIdRoute
   '/api/local-seo/maps/$projectId/$z/$x/$y': typeof ApiLocalSeoMapsProjectIdZXYRoute
 }
 export interface FileRoutesById {
@@ -784,6 +793,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/settings/': typeof AppPProjectIdSettingsIndexRoute
   '/_app/p/$projectId/ai-visibility/prompts/$promptId': typeof AppPProjectIdAiVisibilityPromptsPromptIdRoute
   '/_app/p/$projectId/audit/issues/$resultId': typeof AppPProjectIdAuditIssuesResultIdRoute
+  '/_app/p/$projectId/audit/report/$auditId': typeof AppPProjectIdAuditReportAuditIdRoute
   '/api/local-seo/maps/$projectId/$z/$x/$y': typeof ApiLocalSeoMapsProjectIdZXYRoute
 }
 export interface FileRouteTypes {
@@ -869,6 +879,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/settings/'
     | '/p/$projectId/ai-visibility/prompts/$promptId'
     | '/p/$projectId/audit/issues/$resultId'
+    | '/p/$projectId/audit/report/$auditId'
     | '/api/local-seo/maps/$projectId/$z/$x/$y'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -946,6 +957,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/settings'
     | '/p/$projectId/ai-visibility/prompts/$promptId'
     | '/p/$projectId/audit/issues/$resultId'
+    | '/p/$projectId/audit/report/$auditId'
     | '/api/local-seo/maps/$projectId/$z/$x/$y'
   id:
     | '__root__'
@@ -1032,6 +1044,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/settings/'
     | '/_app/p/$projectId/ai-visibility/prompts/$promptId'
     | '/_app/p/$projectId/audit/issues/$resultId'
+    | '/_app/p/$projectId/audit/report/$auditId'
     | '/api/local-seo/maps/$projectId/$z/$x/$y'
   fileRoutesById: FileRoutesById
 }
@@ -1656,6 +1669,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdAuditIssuesResultIdRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/audit/report/$auditId': {
+      id: '/_app/p/$projectId/audit/report/$auditId'
+      path: '/audit/report/$auditId'
+      fullPath: '/p/$projectId/audit/report/$auditId'
+      preLoaderRoute: typeof AppPProjectIdAuditReportAuditIdRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/api/local-seo/maps/$projectId/$z/$x/$y': {
       id: '/api/local-seo/maps/$projectId/$z/$x/$y'
       path: '/api/local-seo/maps/$projectId/$z/$x/$y'
@@ -1773,6 +1793,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdAuditIndexRoute: typeof AppPProjectIdAuditIndexRoute
   AppPProjectIdReportsIndexRoute: typeof AppPProjectIdReportsIndexRoute
   AppPProjectIdAuditIssuesResultIdRoute: typeof AppPProjectIdAuditIssuesResultIdRoute
+  AppPProjectIdAuditReportAuditIdRoute: typeof AppPProjectIdAuditReportAuditIdRoute
 }
 
 const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
@@ -1798,6 +1819,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdAuditIndexRoute: AppPProjectIdAuditIndexRoute,
   AppPProjectIdReportsIndexRoute: AppPProjectIdReportsIndexRoute,
   AppPProjectIdAuditIssuesResultIdRoute: AppPProjectIdAuditIssuesResultIdRoute,
+  AppPProjectIdAuditReportAuditIdRoute: AppPProjectIdAuditReportAuditIdRoute,
 }
 
 const AppPProjectIdRouteRouteWithChildren =

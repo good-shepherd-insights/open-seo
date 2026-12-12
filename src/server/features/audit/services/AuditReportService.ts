@@ -8,6 +8,8 @@ import {
   getPreviousAudit,
   getReportPage,
   listReportPages,
+  listDocumentIssues,
+  listDocumentPages,
   listTestedPageTitles,
 } from "@/server/features/audit/repositories/auditReportQueries";
 import { listAuditLighthouseResults } from "@/server/features/audit/repositories/auditResultsQueries";
@@ -127,7 +129,62 @@ async function getSpeedCauses(auditId: string, projectId: string) {
   };
 }
 
+/**
+ * Everything the printable Site audit report shows, from the stored audit
+ * only: its pages, issues, speed tests and the change since the audit before.
+ */
+async function getDocument(auditId: string, projectId: string) {
+  const audit = await requireAudit(auditId, projectId);
+  const [overview, pages, issues, lighthouse, speed, previous] =
+    await Promise.all([
+      getOverview(auditId, projectId),
+      listDocumentPages(auditId),
+      listDocumentIssues(auditId),
+      listAuditLighthouseResults(auditId),
+      // Read from the stored test results; a missing one leaves the section out.
+      getSpeedCauses(auditId, projectId).catch(() => null),
+      getPreviousAudit(audit),
+    ]);
+  const config = parseAuditConfig(audit.config);
+  return {
+    audit: {
+      id: audit.id,
+      startUrl: audit.startUrl,
+      status: audit.status,
+      startedAt: audit.startedAt,
+      completedAt: audit.completedAt,
+      pagesCrawled: audit.pagesCrawled,
+      pagesTotal: audit.pagesTotal,
+      lighthouseCompleted: audit.lighthouseCompleted,
+      lighthouseFailed: audit.lighthouseFailed,
+      maxPages: config?.maxPages ?? null,
+      renderJavaScript: config?.renderJavaScript ?? false,
+      pathPrefix: config?.pathPrefix ?? null,
+      excludePaths: config?.excludePaths ?? [],
+    },
+    previousStartedAt: previous?.startedAt ?? null,
+    overview,
+    pages,
+    issues,
+    lighthouse: lighthouse.map((result) => ({
+      pageUrl: result.pageUrl,
+      strategy: result.strategy,
+      performanceScore: result.performanceScore,
+      accessibilityScore: result.accessibilityScore,
+      bestPracticesScore: result.bestPracticesScore,
+      seoScore: result.seoScore,
+      lcpMs: result.lcpMs,
+      cls: result.cls,
+      inpMs: result.inpMs,
+      ttfbMs: result.ttfbMs,
+      failed: Boolean(result.errorMessage),
+    })),
+    speed,
+  };
+}
+
 export const AuditReportService = {
+  getDocument,
   getOverview,
   getPages,
   getPage,
