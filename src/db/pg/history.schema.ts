@@ -115,6 +115,8 @@ export const keywordMetricsHistory = pgTable(
     projectId: projectId(),
     keyword: text("keyword").notNull(),
     locationCode: integer("location_code").notNull(),
+    // "" for a country-wide figure, else the city or region DataForSEO scoped it to.
+    locationName: text("location_name").notNull().default(""),
     languageCode: text("language_code").notNull(),
     capturedAt: text("captured_at").notNull(),
     searchVolume: integer("search_volume"),
@@ -130,6 +132,7 @@ export const keywordMetricsHistory = pgTable(
         t.projectId,
         t.keyword,
         t.locationCode,
+        t.locationName,
         t.languageCode,
         t.capturedAt,
       ],
@@ -137,14 +140,14 @@ export const keywordMetricsHistory = pgTable(
   ],
 );
 
-// Google's monthly search volume per keyword; a month fetched again keeps
-// its latest figure.
+// Google's monthly search volume per keyword, as reported on each fetch.
 export const keywordMonthlyVolumes = pgTable(
   "keyword_monthly_volumes",
   {
     projectId: projectId(),
     keyword: text("keyword").notNull(),
     locationCode: integer("location_code").notNull(),
+    locationName: text("location_name").notNull().default(""),
     languageCode: text("language_code").notNull(),
     month: text("month").notNull(),
     searchVolume: integer("search_volume"),
@@ -156,8 +159,10 @@ export const keywordMonthlyVolumes = pgTable(
         t.projectId,
         t.keyword,
         t.locationCode,
+        t.locationName,
         t.languageCode,
         t.month,
+        t.capturedAt,
       ],
     }),
   ],
@@ -194,7 +199,7 @@ export const serpResults = pgTable(
   (t) => [primaryKey({ columns: [t.snapshotId, t.position] })],
 );
 
-// Each backlink seen for a target. A link seen again updates its state;
+// Each backlink seen for a target, one row per link per fetch.
 // first_seen and last_seen are DataForSEO's crawl dates.
 export const backlinks = pgTable(
   "backlinks",
@@ -215,10 +220,14 @@ export const backlinks = pgTable(
     isLost: boolean("is_lost"),
     capturedAt: text("captured_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.projectId, t.target, t.urlFrom, t.urlTo] })],
+  (t) => [
+    primaryKey({
+      columns: [t.projectId, t.target, t.urlFrom, t.urlTo, t.capturedAt],
+    }),
+  ],
 );
 
-// Each domain linking to a target, updated when seen again.
+// Each domain linking to a target, one row per domain per fetch.
 export const referringDomains = pgTable(
   "referring_domains",
   {
@@ -231,7 +240,9 @@ export const referringDomains = pgTable(
     firstSeen: text("first_seen"),
     capturedAt: text("captured_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.projectId, t.target, t.domain] })],
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.target, t.domain, t.capturedAt] }),
+  ],
 );
 
 // Google Maps results for a keyword and area, one row per place per fetch.
@@ -279,7 +290,7 @@ export const businessProfileSnapshots = pgTable(
   (t) => [primaryKey({ columns: [t.projectId, t.cid, t.capturedAt] })],
 );
 
-// Each question asked on a business profile, with its newest answer.
+// Each question on a business profile, with its answer, per fetch.
 export const businessQuestions = pgTable(
   "business_questions",
   {
@@ -291,13 +302,12 @@ export const businessQuestions = pgTable(
     askedAt: text("asked_at"),
     answer: text("answer"),
     answeredAt: text("answered_at"),
-    firstSeenAt: text("first_seen_at").notNull(),
-    lastSeenAt: text("last_seen_at").notNull(),
+    capturedAt: text("captured_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.projectId, t.questionId] })],
+  (t) => [primaryKey({ columns: [t.projectId, t.questionId, t.capturedAt] })],
 );
 
-// Each post (update, offer, event) on a business profile.
+// Each post (update, offer, event) on a business profile, per fetch.
 export const businessPosts = pgTable(
   "business_posts",
   {
@@ -307,10 +317,9 @@ export const businessPosts = pgTable(
     postedAt: text("posted_at"),
     text: text("text"),
     url: text("url"),
-    firstSeenAt: text("first_seen_at").notNull(),
-    lastSeenAt: text("last_seen_at").notNull(),
+    capturedAt: text("captured_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.projectId, t.postKey] })],
+  (t) => [primaryKey({ columns: [t.projectId, t.postKey, t.capturedAt] })],
 );
 
 // Search Console URL inspections, one row per URL per inspection.

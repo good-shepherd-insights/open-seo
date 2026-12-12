@@ -1,3 +1,44 @@
+CREATE TABLE "ga4_daily" (
+	"project_id" text NOT NULL,
+	"date" text NOT NULL,
+	"landing_page" text NOT NULL,
+	"sessions" integer NOT NULL,
+	"active_users" integer NOT NULL,
+	"engaged_sessions" integer NOT NULL,
+	"key_events" double precision NOT NULL,
+	"fetched_at" text NOT NULL,
+	CONSTRAINT "ga4_daily_project_id_date_landing_page_pk" PRIMARY KEY("project_id","date","landing_page")
+);
+--> statement-breakpoint
+CREATE TABLE "gsc_daily" (
+	"project_id" text NOT NULL,
+	"date" text NOT NULL,
+	"page" text NOT NULL,
+	"query" text NOT NULL,
+	"clicks" integer NOT NULL,
+	"impressions" integer NOT NULL,
+	"ctr" double precision NOT NULL,
+	"position" double precision NOT NULL,
+	"fetched_at" text NOT NULL,
+	CONSTRAINT "gsc_daily_project_id_date_page_query_pk" PRIMARY KEY("project_id","date","page","query")
+);
+--> statement-breakpoint
+CREATE TABLE "business_reviews" (
+	"project_id" text NOT NULL,
+	"review_id" text NOT NULL,
+	"cid" text,
+	"place_id" text,
+	"business_title" text,
+	"rating" double precision,
+	"text" text,
+	"author" text,
+	"published_at" text,
+	"owner_answer" text,
+	"owner_answered_at" text,
+	"captured_at" text NOT NULL,
+	CONSTRAINT "business_reviews_project_id_review_id_captured_at_pk" PRIMARY KEY("project_id","review_id","captured_at")
+);
+--> statement-breakpoint
 CREATE TABLE "ai_mention_snapshots" (
 	"project_id" text NOT NULL,
 	"target" text NOT NULL,
@@ -27,7 +68,7 @@ CREATE TABLE "backlinks" (
 	"lost_date" text,
 	"is_lost" boolean,
 	"captured_at" text NOT NULL,
-	CONSTRAINT "backlinks_project_id_target_url_from_url_to_pk" PRIMARY KEY("project_id","target","url_from","url_to")
+	CONSTRAINT "backlinks_project_id_target_url_from_url_to_captured_at_pk" PRIMARY KEY("project_id","target","url_from","url_to","captured_at")
 );
 --> statement-breakpoint
 CREATE TABLE "business_posts" (
@@ -37,9 +78,8 @@ CREATE TABLE "business_posts" (
 	"posted_at" text,
 	"text" text,
 	"url" text,
-	"first_seen_at" text NOT NULL,
-	"last_seen_at" text NOT NULL,
-	CONSTRAINT "business_posts_project_id_post_key_pk" PRIMARY KEY("project_id","post_key")
+	"captured_at" text NOT NULL,
+	CONSTRAINT "business_posts_project_id_post_key_captured_at_pk" PRIMARY KEY("project_id","post_key","captured_at")
 );
 --> statement-breakpoint
 CREATE TABLE "business_profile_snapshots" (
@@ -69,9 +109,8 @@ CREATE TABLE "business_questions" (
 	"asked_at" text,
 	"answer" text,
 	"answered_at" text,
-	"first_seen_at" text NOT NULL,
-	"last_seen_at" text NOT NULL,
-	CONSTRAINT "business_questions_project_id_question_id_pk" PRIMARY KEY("project_id","question_id")
+	"captured_at" text NOT NULL,
+	CONSTRAINT "business_questions_project_id_question_id_captured_at_pk" PRIMARY KEY("project_id","question_id","captured_at")
 );
 --> statement-breakpoint
 CREATE TABLE "domain_keyword_rankings" (
@@ -123,6 +162,7 @@ CREATE TABLE "keyword_metrics_history" (
 	"project_id" text NOT NULL,
 	"keyword" text NOT NULL,
 	"location_code" integer NOT NULL,
+	"location_name" text DEFAULT '' NOT NULL,
 	"language_code" text NOT NULL,
 	"captured_at" text NOT NULL,
 	"search_volume" integer,
@@ -131,18 +171,19 @@ CREATE TABLE "keyword_metrics_history" (
 	"competition_level" text,
 	"keyword_difficulty" integer,
 	"intent" text,
-	CONSTRAINT "keyword_metrics_history_project_id_keyword_location_code_language_code_captured_at_pk" PRIMARY KEY("project_id","keyword","location_code","language_code","captured_at")
+	CONSTRAINT "keyword_metrics_history_project_id_keyword_location_code_location_name_language_code_captured_at_pk" PRIMARY KEY("project_id","keyword","location_code","location_name","language_code","captured_at")
 );
 --> statement-breakpoint
 CREATE TABLE "keyword_monthly_volumes" (
 	"project_id" text NOT NULL,
 	"keyword" text NOT NULL,
 	"location_code" integer NOT NULL,
+	"location_name" text DEFAULT '' NOT NULL,
 	"language_code" text NOT NULL,
 	"month" text NOT NULL,
 	"search_volume" integer,
 	"captured_at" text NOT NULL,
-	CONSTRAINT "keyword_monthly_volumes_project_id_keyword_location_code_language_code_month_pk" PRIMARY KEY("project_id","keyword","location_code","language_code","month")
+	CONSTRAINT "keyword_monthly_volumes_project_id_keyword_location_code_location_name_language_code_month_captured_at_pk" PRIMARY KEY("project_id","keyword","location_code","location_name","language_code","month","captured_at")
 );
 --> statement-breakpoint
 CREATE TABLE "local_serp_results" (
@@ -169,7 +210,7 @@ CREATE TABLE "referring_domains" (
 	"spam_score" integer,
 	"first_seen" text,
 	"captured_at" text NOT NULL,
-	CONSTRAINT "referring_domains_project_id_target_domain_pk" PRIMARY KEY("project_id","target","domain")
+	CONSTRAINT "referring_domains_project_id_target_domain_captured_at_pk" PRIMARY KEY("project_id","target","domain","captured_at")
 );
 --> statement-breakpoint
 CREATE TABLE "serp_results" (
@@ -208,6 +249,9 @@ CREATE TABLE "url_inspections" (
 	CONSTRAINT "url_inspections_project_id_url_inspected_at_pk" PRIMARY KEY("project_id","url","inspected_at")
 );
 --> statement-breakpoint
+ALTER TABLE "ga4_daily" ADD CONSTRAINT "ga4_daily_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "gsc_daily" ADD CONSTRAINT "gsc_daily_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "business_reviews" ADD CONSTRAINT "business_reviews_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ai_mention_snapshots" ADD CONSTRAINT "ai_mention_snapshots_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "backlinks" ADD CONSTRAINT "backlinks_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "business_posts" ADD CONSTRAINT "business_posts_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -223,4 +267,5 @@ ALTER TABLE "referring_domains" ADD CONSTRAINT "referring_domains_project_id_pro
 ALTER TABLE "serp_results" ADD CONSTRAINT "serp_results_snapshot_id_serp_snapshots_id_fk" FOREIGN KEY ("snapshot_id") REFERENCES "public"."serp_snapshots"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "serp_snapshots" ADD CONSTRAINT "serp_snapshots_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "url_inspections" ADD CONSTRAINT "url_inspections_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "business_reviews_cid_idx" ON "business_reviews" USING btree ("project_id","cid");--> statement-breakpoint
 CREATE INDEX "serp_snapshots_keyword_idx" ON "serp_snapshots" USING btree ("project_id","keyword");

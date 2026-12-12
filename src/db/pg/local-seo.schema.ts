@@ -198,9 +198,8 @@ export const localRankResults = pgTable(
   ],
 );
 
-// Every Google review seen for a business, one row per review. Kept from each
-// reviews fetch; first_seen_at and last_seen_at date it, the rest is its
-// latest text, rating and owner reply.
+// Every Google review seen for a business, one row per review per reviews
+// fetch, so rating, text and owner-reply changes stay on record.
 export const businessReviews = pgTable(
   "business_reviews",
   {
@@ -217,11 +216,10 @@ export const businessReviews = pgTable(
     publishedAt: text("published_at"),
     ownerAnswer: text("owner_answer"),
     ownerAnsweredAt: text("owner_answered_at"),
-    firstSeenAt: text("first_seen_at").notNull(),
-    lastSeenAt: text("last_seen_at").notNull(),
+    capturedAt: text("captured_at").notNull(),
   },
   (t) => [
-    primaryKey({ columns: [t.projectId, t.reviewId] }),
+    primaryKey({ columns: [t.projectId, t.reviewId, t.capturedAt] }),
     index("business_reviews_cid_idx").on(t.projectId, t.cid),
   ],
 );

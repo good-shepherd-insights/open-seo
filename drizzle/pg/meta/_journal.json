@@ -488,15 +488,8 @@
     {
       "idx": 69,
       "version": "7",
-      "when": 1797077572850,
-      "tag": "0069_google_history_reviews",
-      "breakpoints": true
-    },
-    {
-      "idx": 70,
-      "version": "7",
-      "when": 1797078552204,
-      "tag": "0070_typed_history",
+      "when": 1797078831852,
+      "tag": "0069_storage_history",
       "breakpoints": true
     }
   ]

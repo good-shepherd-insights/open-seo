@@ -4,24 +4,11 @@ import { businessReviews } from "@/db/schema";
 type Review = typeof businessReviews.$inferInsert;
 
 /**
- * Keeps each review once; a review seen again updates its text, rating and
- * reply. shortcut: a deleted review keeps its row, add removed_at once reviews
- * sync on a schedule.
+ * Adds one row per review per fetch, so edits and owner replies stay on
+ * record. A review missing from later fetches has been removed.
  */
 export async function keepBusinessReviews(reviews: Review[]) {
   await executeInBatches(reviews, (tx, review) =>
-    tx
-      .insert(businessReviews)
-      .values(review)
-      .onConflictDoUpdate({
-        target: [businessReviews.projectId, businessReviews.reviewId],
-        set: {
-          rating: review.rating,
-          text: review.text,
-          ownerAnswer: review.ownerAnswer,
-          ownerAnsweredAt: review.ownerAnsweredAt,
-          lastSeenAt: review.lastSeenAt,
-        },
-      }),
+    tx.insert(businessReviews).values(review).onConflictDoNothing(),
   );
 }

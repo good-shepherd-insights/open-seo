@@ -40,6 +40,7 @@ import type { LlmTarget } from "@/server/lib/dataforseo/shared";
 // DataForSEO client (client.ts), so every fetch is kept whoever made it.
 
 type Market = { locationCode: number; languageCode: string };
+type KeywordMarket = Market & { locationName?: string };
 
 const now = () => new Date().toISOString();
 
@@ -157,11 +158,17 @@ export async function keepTopPages(
 
 async function keepKeywordMetrics(
   projectId: string,
-  market: Market,
+  market: KeywordMarket,
   metrics: KeywordMetricRow[],
 ) {
   const capturedAt = now();
-  const base = { projectId, ...market, capturedAt };
+  const base = {
+    projectId,
+    locationCode: market.locationCode,
+    locationName: market.locationName ?? "",
+    languageCode: market.languageCode,
+    capturedAt,
+  };
   await executeInBatches(metrics, (tx, row) =>
     tx
       .insert(keywordMetricsHistory)
@@ -188,19 +195,7 @@ async function keepKeywordMetrics(
       })),
   );
   await executeInBatches(months, (tx, row) =>
-    tx
-      .insert(keywordMonthlyVolumes)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [
-          keywordMonthlyVolumes.projectId,
-          keywordMonthlyVolumes.keyword,
-          keywordMonthlyVolumes.locationCode,
-          keywordMonthlyVolumes.languageCode,
-          keywordMonthlyVolumes.month,
-        ],
-        set: { searchVolume: row.searchVolume, capturedAt: row.capturedAt },
-      }),
+    tx.insert(keywordMonthlyVolumes).values(row).onConflictDoNothing(),
   );
 }
 
@@ -234,11 +229,9 @@ export async function keepRelatedKeywords(
 
 export async function keepAdsKeywords(
   projectId: string,
-  input: Market & { locationName?: string },
+  input: KeywordMarket,
   items: AdsKeywordItem[],
 ) {
-  // shortcut: city-level volumes are not kept, since the table keys markets by location code; add a location_name column when they are needed.
-  if (input.locationName) return;
   await keepKeywordMetrics(
     projectId,
     input,
@@ -327,30 +320,7 @@ export async function keepBacklinks(
       : [],
   );
   await executeInBatches(rows, (tx, row) =>
-    tx
-      .insert(backlinks)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [
-          backlinks.projectId,
-          backlinks.target,
-          backlinks.urlFrom,
-          backlinks.urlTo,
-        ],
-        set: {
-          domainFrom: row.domainFrom,
-          anchor: row.anchor,
-          dofollow: row.dofollow,
-          domainFromRank: row.domainFromRank,
-          pageFromRank: row.pageFromRank,
-          spamScore: row.spamScore,
-          firstSeen: row.firstSeen,
-          lastSeen: row.lastSeen,
-          lostDate: row.lostDate,
-          isLost: row.isLost,
-          capturedAt: row.capturedAt,
-        },
-      }),
+    tx.insert(backlinks).values(row).onConflictDoNothing(),
   );
 }
 
@@ -377,23 +347,7 @@ export async function keepReferringDomains(
       : [],
   );
   await executeInBatches(rows, (tx, row) =>
-    tx
-      .insert(referringDomains)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [
-          referringDomains.projectId,
-          referringDomains.target,
-          referringDomains.domain,
-        ],
-        set: {
-          backlinks: row.backlinks,
-          rank: row.rank,
-          spamScore: row.spamScore,
-          firstSeen: row.firstSeen,
-          capturedAt: row.capturedAt,
-        },
-      }),
+    tx.insert(referringDomains).values(row).onConflictDoNothing(),
   );
 }
 
@@ -474,7 +428,7 @@ export async function keepBusinessQuestions(
   _input: unknown,
   items: Record<string, unknown>[],
 ) {
-  const seenAt = now();
+  const capturedAt = now();
   const rows = items.flatMap((item) => {
     const questionId = str(item.question_id);
     if (!questionId) return [];
@@ -489,24 +443,12 @@ export async function keepBusinessQuestions(
         askedAt: str(item.timestamp),
         answer: str(read(answer, "answer_text")),
         answeredAt: str(read(answer, "timestamp")),
-        firstSeenAt: seenAt,
-        lastSeenAt: seenAt,
+        capturedAt,
       },
     ];
   });
   await executeInBatches(rows, (tx, row) =>
-    tx
-      .insert(businessQuestions)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [businessQuestions.projectId, businessQuestions.questionId],
-        set: {
-          question: row.question,
-          answer: row.answer,
-          answeredAt: row.answeredAt,
-          lastSeenAt: row.lastSeenAt,
-        },
-      }),
+    tx.insert(businessQuestions).values(row).onConflictDoNothing(),
   );
 }
 
@@ -591,7 +533,7 @@ export async function keepBusinessPosts(
   cid: string | null,
   items: unknown[],
 ) {
-  const seenAt = now();
+  const capturedAt = now();
   const rows = items.flatMap((item) => {
     const postedAt =
       str(read(item, "timestamp")) ?? str(read(item, "post_date"));
@@ -608,19 +550,12 @@ export async function keepBusinessPosts(
             postedAt,
             text,
             url,
-            firstSeenAt: seenAt,
-            lastSeenAt: seenAt,
+            capturedAt,
           },
         ]
       : [];
   });
   await executeInBatches(rows, (tx, row) =>
-    tx
-      .insert(businessPosts)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [businessPosts.projectId, businessPosts.postKey],
-        set: { text: row.text, lastSeenAt: row.lastSeenAt },
-      }),
+    tx.insert(businessPosts).values(row).onConflictDoNothing(),
   );
 }

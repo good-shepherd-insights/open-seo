@@ -452,7 +452,7 @@ export const getBusinessReviewsTool = {
         }
       : null;
 
-    const seenAt = new Date().toISOString();
+    const capturedAt = new Date().toISOString();
     const rating = (row: unknown) => {
       const value = readPath(row, "rating", "value");
       return typeof value === "number" ? value : null;
@@ -476,8 +476,7 @@ export const getBusinessReviewsTool = {
             publishedAt: readString(row, "timestamp"),
             ownerAnswer: readString(row, "owner_answer"),
             ownerAnsweredAt: readString(row, "owner_timestamp"),
-            firstSeenAt: seenAt,
-            lastSeenAt: seenAt,
+            capturedAt,
           },
         ];
       }),
