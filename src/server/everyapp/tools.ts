@@ -12,7 +12,11 @@ import { resolveEveryAppUserContext } from "@/middleware/ensure-user/everyApp";
 import { asAppError } from "@/server/lib/errors";
 import { serveEveryAppRequest } from "@/server/lib/gateway-attribution";
 import type { ToolContext } from "@/server/mcp/context";
-import { instrumentMcpToolHandler } from "@/server/mcp/instrumentation";
+import { textOf } from "@/server/mcp/formatters";
+import {
+  instrumentMcpToolHandler,
+  isRecord,
+} from "@/server/mcp/instrumentation";
 import { objectSchema } from "@/server/mcp/output-schemas";
 import {
   registerOpenSeoTools,
@@ -58,16 +62,6 @@ function toolContext(user: EveryAppUser, request: Request) {
       },
     }),
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function textOf(result: CallToolResult): string {
-  return result.content
-    .flatMap((part) => (part.type === "text" ? [part.text] : []))
-    .join("\n\n");
 }
 
 function everyAppTool<Input extends ToolSchema>(

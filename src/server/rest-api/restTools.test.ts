@@ -12,16 +12,17 @@ const mocks = vi.hoisted(() => ({
   handler: vi.fn<(args: unknown, context: ToolContext) => Promise<unknown>>(),
 }));
 
+vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: vi.fn() }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: async () => true,
 }));
 vi.mock("@/server/mcp/api-key-auth", () => ({
   getApiKey: (request: Request) =>
     request.headers.get("Authorization")?.replace("Bearer ", "") ?? null,
-  apiKeyErrorResponse: () => new Response(null, { status: 401 }),
   authenticateApiKey: mocks.authenticateApiKey,
 }));
-vi.mock("@/server/mcp/instrumentation", () => ({
+vi.mock("@/server/mcp/instrumentation", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   instrumentMcpToolHandler: (_name: string, _output: unknown, run: unknown) =>
     run,
 }));

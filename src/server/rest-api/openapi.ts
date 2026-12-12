@@ -33,14 +33,15 @@ function buildDocument() {
       description:
         "Each endpoint runs one tool with a JSON body and answers with its result. Paid tools use the organization's credits, as in the app.",
     },
-    security: [{ apiKey: [] }],
+    security: [{ bearer: [] }, { apiKeyHeader: [] }],
     components: {
       securitySchemes: {
-        apiKey: {
+        bearer: {
           type: "http",
           scheme: "bearer",
           description: "An API key from Settings (oseo_…).",
         },
+        apiKeyHeader: { type: "apiKey", in: "header", name: "x-api-key" },
       },
       schemas: { Error: errorSchema },
     },

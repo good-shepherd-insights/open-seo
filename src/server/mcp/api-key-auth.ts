@@ -32,7 +32,7 @@ export function getApiKey(request: Request) {
   return null;
 }
 
-export function apiKeyErrorResponse(
+function apiKeyErrorResponse(
   error: { code?: string | null; message?: unknown; details?: unknown } | null,
 ) {
   const headers = new Headers({ "Content-Type": "application/json" });

@@ -89,5 +89,13 @@ export function mcpResponse(opts: {
  * caps would be tens of KB on the one call every agent is told to make first.
  * The single-item read is where the whole field is returned.
  */
+/** A tool result's text blocks, joined: what a client without structured
+ *  output shows. */
+export function textOf(result: CallToolResult): string {
+  return result.content
+    .flatMap((part) => (part.type === "text" ? [part.text] : []))
+    .join("\n\n");
+}
+
 export const truncatePreview = (value: string, max = 300) =>
   value.length <= max ? value : `${value.slice(0, max).trimEnd()}…`;

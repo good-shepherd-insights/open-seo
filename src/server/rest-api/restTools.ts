@@ -3,13 +3,13 @@ import { z } from "zod";
 import { describeError, asAppError } from "@/server/lib/errors";
 import { statusForAppError } from "@/server/lib/http-errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
-import {
-  apiKeyErrorResponse,
-  authenticateApiKey,
-  getApiKey,
-} from "@/server/mcp/api-key-auth";
+import { authenticateApiKey, getApiKey } from "@/server/mcp/api-key-auth";
 import { createMcpToolContext, type ToolContext } from "@/server/mcp/context";
-import { instrumentMcpToolHandler } from "@/server/mcp/instrumentation";
+import { textOf } from "@/server/mcp/formatters";
+import {
+  instrumentMcpToolHandler,
+  isRecord,
+} from "@/server/mcp/instrumentation";
 import { objectSchema } from "@/server/mcp/output-schemas";
 import {
   registerOpenSeoTools,
@@ -66,16 +66,6 @@ function restError(status: number, error: string, description: string) {
   return Response.json({ error, error_description: description }, { status });
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function textOf(result: CallToolResult) {
-  return result.content
-    .flatMap((part) => (part.type === "text" ? [part.text] : []))
-    .join("\n\n");
-}
-
 /** POST /api/v1/{tool}: runs the tool as the API key's user, in its org. */
 export async function handleRestToolRequest(
   request: Request,
@@ -87,7 +77,9 @@ export async function handleRestToolRequest(
     return restError(404, "not_found", "The REST API needs hosted mode.");
   }
   const apiKey = getApiKey(request);
-  if (!apiKey) return apiKeyErrorResponse(null);
+  if (!apiKey) {
+    return restError(401, "invalid_api_key", "Send an API key from Settings.");
+  }
 
   try {
     const props = await authenticateApiKey(apiKey, request, env);

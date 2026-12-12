@@ -27,7 +27,7 @@ const limitSchema = z
   .optional()
   .describe("Most rows to return. Defaults to 1000.");
 
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.");
+const dateSchema = z.iso.date();
 
 const dateRangeSchema = {
   startDate: dateSchema
@@ -39,7 +39,8 @@ const dateRangeSchema = {
 const keywordsSchema = z
   .array(z.string().trim().min(1))
   .min(1)
-  .max(100)
+  // D1 binds at most 100 values per statement, the other filters included.
+  .max(90)
   .describe("Keywords, matched without regard to case.");
 
 const nullableInt = z.number().int().nullable();
@@ -133,8 +134,7 @@ const rankingInput = {
   projectId: projectIdSchema,
   domain: z.string().trim().min(1).describe("The domain, e.g. example.com."),
   keywords: keywordsSchema.optional(),
-  since: z
-    .string()
+  since: dateSchema
     .optional()
     .describe("Only lookups on or after this date (YYYY-MM-DD)."),
   limit: limitSchema,
@@ -229,7 +229,7 @@ export const getSearchConsoleHistoryTool = {
   config: {
     title: "Get Search Console history",
     description:
-      "Search Console clicks, impressions, CTR and average position from the project's stored daily history, which goes back further than Google keeps. One row per day (by date), or per page or query (most clicks first). Uses no credits.",
+      "Search Console clicks, impressions, CTR and average position from the project's stored daily history, which goes back further than Google keeps. One row per day (by date), or per page or query (most clicks first). The history is kept per query, so totals leave out the anonymized queries Google does not report and read lower than Search Console's own totals. Uses no credits.",
     inputSchema: searchConsoleInput,
     outputSchema: rowsOutput(
       {
