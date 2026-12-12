@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull, ne, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNotNull, isNull, ne, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { projects, reports } from "@/db/schema";
 import type { ReportMetadata } from "@/types/schemas/reports";
@@ -106,6 +106,26 @@ async function findReportByTitle(
     .where(and(eq(reports.projectId, projectId), eq(reports.title, title)))
     .limit(1);
   return row ?? null;
+}
+
+/** True when the template made a report in this project at or after `since`. */
+async function hasTemplateReportSince(
+  projectId: string,
+  templateId: string,
+  since: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: reports.id })
+    .from(reports)
+    .where(
+      and(
+        eq(reports.projectId, projectId),
+        eq(reports.templateId, templateId),
+        gte(reports.createdAt, since),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }
 
 async function countReports(projectId: string): Promise<number> {
@@ -279,6 +299,7 @@ async function hasSkillReportInOrganization(
 }
 
 export const ReportRepository = {
+  hasTemplateReportSince,
   listReports,
   getReport,
   getReportProjectId,

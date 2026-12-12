@@ -19,6 +19,8 @@ const saveSchema = z.object({
   instructions: z.string().min(1).optional(),
   // The ordered block list; the service validates it.
   blocks: z.array(z.unknown()).optional(),
+  branding: z.enum(["waypoint", "client"]).optional(),
+  schedule: z.enum(["manual", "monthly"]).optional(),
 });
 
 const templateRefSchema = z.object({
@@ -46,6 +48,8 @@ export const saveReportTemplate = createServerFn({ method: "POST" })
           description: data.description,
           instructions: data.instructions,
           blocks: data.blocks,
+          branding: data.branding,
+          schedule: data.schedule,
           // The client label for a template made in the app, not through MCP.
           createdBy: "Maryland Insights SEO app",
           createdByUserId: context.userId,
@@ -89,6 +93,7 @@ const previewSchema = z.object({
   title: z.string().max(200).optional(),
   blocks: z.array(z.unknown()).max(200),
   selected: z.string().max(40).optional(),
+  branding: z.enum(["waypoint", "client"]).optional(),
 });
 
 /** The editor's live Letter preview of unsaved blocks. Free: stored data only. */
@@ -103,6 +108,7 @@ export const previewBlockReport = createServerFn({ method: "POST" })
         blocks: data.blocks,
         title: data.title,
         selected: data.selected,
+        branding: data.branding,
       });
       return { ok: true as const, ...preview };
     } catch (error) {

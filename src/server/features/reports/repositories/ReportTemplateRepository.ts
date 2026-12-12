@@ -16,21 +16,45 @@ const columns = {
   description: reportTemplates.description,
   instructions: reportTemplates.instructions,
   blocks: reportTemplates.blocks,
+  branding: reportTemplates.branding,
+  schedule: reportTemplates.schedule,
   createdBy: reportTemplates.createdBy,
   createdByUserId: reportTemplates.createdByUserId,
   createdAt: reportTemplates.createdAt,
   updatedAt: reportTemplates.updatedAt,
 };
 
-type Row = Omit<ReportTemplate, "blocks"> & { blocks: string | null };
+type Row = Omit<ReportTemplate, "blocks" | "branding" | "schedule"> & {
+  blocks: string | null;
+  branding: string;
+  schedule: string;
+};
 
 /** A row with its block list read; null blocks when none is stored yet. */
 function toTemplate(
   row: Row,
 ): Omit<ReportTemplate, "blocks"> & { blocks: ReportTemplate["blocks"] | null } {
-  if (!row.blocks) return { ...row, blocks: null };
+  const settings = {
+    branding: row.branding === "client" ? ("client" as const) : ("waypoint" as const),
+    schedule: row.schedule === "monthly" ? ("monthly" as const) : ("manual" as const),
+  };
+  if (!row.blocks) return { ...row, ...settings, blocks: null };
   const parsed = reportBlockListSchema.safeParse(JSON.parse(row.blocks));
-  return { ...row, blocks: parsed.success ? parsed.data : null };
+  return { ...row, ...settings, blocks: parsed.success ? parsed.data : null };
+}
+
+/** Every project's templates that make a report each month. */
+async function listMonthlyTemplates(projectId: string) {
+  const rows = await db
+    .select(columns)
+    .from(reportTemplates)
+    .where(
+      and(
+        eq(reportTemplates.projectId, projectId),
+        eq(reportTemplates.schedule, "monthly"),
+      ),
+    );
+  return rows.map(toTemplate);
 }
 
 async function listTemplates(projectId: string) {
@@ -68,6 +92,8 @@ async function insertTemplate(params: {
   description: string;
   instructions: string;
   blocks: ReportTemplate["blocks"];
+  branding?: ReportTemplate["branding"];
+  schedule?: ReportTemplate["schedule"];
   createdBy: string;
   createdByUserId: string;
 }): Promise<void> {
@@ -91,6 +117,8 @@ async function updateTemplate(params: {
   description: string;
   instructions: string;
   blocks: ReportTemplate["blocks"];
+  branding?: ReportTemplate["branding"];
+  schedule?: ReportTemplate["schedule"];
 }): Promise<void> {
   await db
     .update(reportTemplates)
@@ -99,6 +127,8 @@ async function updateTemplate(params: {
       description: params.description,
       instructions: params.instructions,
       blocks: JSON.stringify(params.blocks),
+      ...(params.branding ? { branding: params.branding } : {}),
+      ...(params.schedule ? { schedule: params.schedule } : {}),
       updatedAt: new Date().toISOString(),
     })
     .where(
@@ -146,6 +176,7 @@ async function deleteTemplate(
 export const ReportTemplateRepository = {
   listTemplates,
   getTemplate,
+  listMonthlyTemplates,
   insertTemplate,
   updateTemplate,
   setBlocks,

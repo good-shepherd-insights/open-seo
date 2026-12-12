@@ -7,6 +7,8 @@ import {
   type ResolvedBlock,
 } from "@/server/features/reports/blocks/render";
 import type { ReportContext } from "@/server/features/reports/blocks/types";
+import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
+import { ReportTemplateRepository } from "@/server/features/reports/repositories/ReportTemplateRepository";
 import { ReportService } from "@/server/features/reports/services/ReportService";
 import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
 import { AppError } from "@/server/lib/errors";
@@ -199,7 +201,13 @@ async function makeReport(input: {
       "None of the template's data blocks has data yet, so the report would be empty. Run the tools its blocks read first.",
     );
   const title = input.title?.trim() || `${template.name}, ${new Date().toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}`;
-  const html = renderReportHtml({ title, kind: template.name, ctx, blocks: resolved });
+  const html = renderReportHtml({
+    title,
+    kind: template.name,
+    ctx,
+    blocks: resolved,
+    branding: template.branding,
+  });
   const summaryText =
     input.summary?.trim() ||
     texts.find((t) => t.blockId === template.blocks.find((b) => b.type === "summary")?.id)?.text?.slice(0, 280) ||
@@ -229,6 +237,7 @@ async function previewHtml(input: {
   blocks: unknown;
   title?: string;
   selected?: string;
+  branding?: "waypoint" | "client";
 }) {
   const parsed = reportBlockListSchema.safeParse(input.blocks);
   if (!parsed.success) throw new AppError("VALIDATION_ERROR", "The block list isn't valid.");
@@ -241,9 +250,52 @@ async function previewHtml(input: {
       ctx,
       blocks: resolved,
       selected: input.selected,
+      branding: input.branding,
     }),
     blocks: blockStates(resolved),
   };
 }
 
-export const BlockReportService = { getReportData, makeReport, previewHtml };
+/**
+ * After a project's rank check finishes: each template set to "Every month"
+ * makes its report, without SAM's words, once per calendar month. A template
+ * whose blocks have no data yet is skipped and tried after the next check.
+ */
+async function makeMonthlyReports(input: {
+  projectId: string;
+  organizationId: string;
+  userId: string;
+}) {
+  const templates = await ReportTemplateRepository.listMonthlyTemplates(input.projectId);
+  if (!templates.length) return;
+  const monthStart = `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`;
+  for (const template of templates) {
+    const made = await ReportRepository.hasTemplateReportSince(
+      input.projectId,
+      template.id,
+      monthStart,
+    );
+    if (made) continue;
+    try {
+      await makeReport({
+        projectId: input.projectId,
+        organizationId: input.organizationId,
+        templateId: template.id,
+        texts: [],
+        createdBy: "Waypoint, every month",
+        createdByUserId: input.userId,
+      });
+    } catch (error) {
+      console.warn(
+        `[monthly-report] ${input.projectId} template=${template.id} skipped: ${error instanceof Error ? error.message.slice(0, 200) : "unknown"}`,
+      );
+    }
+  }
+}
+
+export const BlockReportService = {
+  getReportData,
+  makeReport,
+  previewHtml,
+  makeMonthlyReports,
+};

@@ -185,30 +185,31 @@ export async function resolveBlocks(
       };
     }
     if (block.type === "branding") {
-      const initials = ctx.brandName
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((word) => word[0]?.toUpperCase())
-        .join("");
-      item.resolved = {
-        state: "ready",
-        bare: true,
-        body: (
-          <div className="brand">
-            <span className="ini">{initials}</span>
-            <span>
-              <b>{ctx.brandName}</b>
-              <small>
-                Prepared by {PRODUCT_WORDMARK}, by {COMPANY_NAME}
-              </small>
-            </span>
-          </div>
-        ),
-      };
+      item.resolved = { state: "ready", bare: true, body: <BrandCard name={ctx.brandName} /> };
     }
   }
   return resolved;
+}
+
+/** The client's brand card: no logo is stored, so their initials stand in. */
+function BrandCard({ name }: { name: string }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase())
+    .join("");
+  return (
+    <div className="brand">
+      <span className="ini">{initials}</span>
+      <span>
+        <b>{name}</b>
+        <small>
+          Prepared by {PRODUCT_WORDMARK}, by {COMPANY_NAME}
+        </small>
+      </span>
+    </div>
+  );
 }
 
 function MethodRow({ label, detail }: { label: string; detail: string }) {
@@ -350,6 +351,8 @@ export function renderReportHtml(input: {
   blocks: ResolvedBlock[];
   /** The editor outlines this block. */
   selected?: string;
+  /** "client" puts the client's brand card under the title. */
+  branding?: "waypoint" | "client";
 }): string {
   const { ctx } = input;
   const visible = ctx.preview ? input.blocks : input.blocks.filter(shown);
@@ -397,6 +400,11 @@ export function renderReportHtml(input: {
           <h1>{input.title}</h1>
           {subtitle ? <p className="cap">{subtitle}</p> : null}
         </div>
+        {input.branding === "client" && !all.some((item) => item.block.type === "branding") ? (
+          <section className="blk" data-block="client-brand">
+            <BrandCard name={ctx.brandName} />
+          </section>
+        ) : null}
         {visible.map((item) => (
           <BlockView
             key={item.block.id}

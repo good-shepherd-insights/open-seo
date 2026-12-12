@@ -631,6 +631,13 @@
       "when": 1797046662294,
       "tag": "0089_report_template_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "6",
+      "when": 1797048555936,
+      "tag": "0090_report_template_settings",
+      "breakpoints": true
     }
   ]
 }

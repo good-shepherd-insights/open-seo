@@ -162,6 +162,9 @@ type SaveParams = {
   instructions?: string;
   /** The ordered block list. Without it, blocks are made from instructions. */
   blocks?: unknown;
+  /** Left as stored when not given. */
+  branding?: ReportTemplate["branding"];
+  schedule?: ReportTemplate["schedule"];
   /** Client label, stamped by the server. Never taken from the model. */
   createdBy: string;
   /** From the authenticated context, and nowhere else. */
@@ -264,6 +267,8 @@ async function saveReportTemplate(params: SaveParams): Promise<{
       description,
       instructions,
       blocks: blocks ?? existing.blocks ?? blocksFromInstructions(instructions),
+      branding: params.branding,
+      schedule: params.schedule,
     });
     return { templateId: existing.id, name, created: false };
   }
@@ -285,6 +290,8 @@ async function saveReportTemplate(params: SaveParams): Promise<{
     description,
     instructions,
     blocks: blocks ?? blocksFromInstructions(instructions),
+    branding: params.branding,
+    schedule: params.schedule,
     createdBy: params.createdBy,
     createdByUserId: params.createdByUserId,
   });

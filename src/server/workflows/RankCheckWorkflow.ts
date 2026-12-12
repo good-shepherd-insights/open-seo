@@ -11,6 +11,7 @@ import {
   type BillingCustomerContext,
 } from "@/server/billing/subscription";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
+import { BlockReportService } from "@/server/features/reports/services/BlockReportService";
 import { failRunIfActive } from "@/server/features/rank-tracking/services/rankCheckRunGuards";
 import {
   runQueuedCheck,
@@ -453,6 +454,25 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
           batchError,
         }),
       );
+
+      // Templates set to make a report every month make it now, from the
+      // fresh ranks. A report that can't be made never fails the check.
+      await pgStep(step, "monthly-reports", FREE_STEP_CONFIG, async () => {
+        const run = await RankTrackingRepository.getRunById(runId);
+        if (run?.status !== "completed") return null;
+        try {
+          await BlockReportService.makeMonthlyReports({
+            projectId,
+            organizationId: billingCustomer.organizationId,
+            userId: billingCustomer.userId,
+          });
+        } catch (error) {
+          console.warn(
+            `[rank-check] ${runId} monthly reports not made: ${describeError(error)}`,
+          );
+        }
+        return null;
+      });
     } catch (error) {
       // Cloudflare resets the Workflow's Durable Object on a deploy or its own
       // restarts. The engine replays the run from its last finished step and

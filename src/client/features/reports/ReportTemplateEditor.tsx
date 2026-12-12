@@ -32,6 +32,12 @@ import {
   saveReportTemplate,
 } from "@/serverFunctions/reportTemplates";
 import {
+  REPORT_TEMPLATE_BRANDING,
+  REPORT_TEMPLATE_SCHEDULE,
+  type ReportTemplateBranding,
+  type ReportTemplateSchedule,
+} from "@/types/schemas/report-templates";
+import {
   CHART_FORMS,
   CHART_METRICS,
   COMPARE_CHOICES,
@@ -117,6 +123,12 @@ export function ReportTemplateEditor({
   const [name, setName] = useState(template?.name ?? "");
   const [description, setDescription] = useState(template?.description ?? "");
   const [blocks, setBlocks] = useState<ReportBlock[]>(template?.blocks ?? []);
+  const [branding, setBranding] = useState<ReportTemplateBranding>(
+    template?.branding ?? "waypoint",
+  );
+  const [schedule, setSchedule] = useState<ReportTemplateSchedule>(
+    template?.schedule ?? "manual",
+  );
   const [dirty, setDirty] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
@@ -134,6 +146,8 @@ export function ReportTemplateEditor({
     setName(template.name);
     setDescription(template.description);
     setBlocks(template.blocks);
+    setBranding(template.branding);
+    setSchedule(template.schedule);
   }, [template, dirty]);
 
   const change = (next: ReportBlock[]) => {
@@ -171,7 +185,10 @@ export function ReportTemplateEditor({
   };
 
   // The preview follows the edits, a moment after typing stops.
-  const draft = useMemo(() => ({ blocks, name, selected }), [blocks, name, selected]);
+  const draft = useMemo(
+    () => ({ blocks, name, selected, branding }),
+    [blocks, name, selected, branding],
+  );
   const [settled, setSettled] = useState(draft);
   useEffect(() => {
     const timer = window.setTimeout(() => setSettled(draft), 400);
@@ -186,6 +203,7 @@ export function ReportTemplateEditor({
           title: settled.name || "Untitled report",
           blocks: settled.blocks,
           selected: settled.selected ?? undefined,
+          branding: settled.branding,
         },
       }),
     enabled: settled.blocks.length > 0,
@@ -201,6 +219,8 @@ export function ReportTemplateEditor({
           name: name.trim(),
           description: description.trim() || "A report made from report blocks.",
           blocks,
+          branding,
+          schedule,
         },
       }),
     onSuccess: (result) => {
@@ -226,6 +246,8 @@ export function ReportTemplateEditor({
             name: name.trim(),
             description: description.trim() || "A report made from report blocks.",
             blocks,
+            branding,
+            schedule,
           },
         });
         if (!saved.ok) return saved;
@@ -344,6 +366,26 @@ export function ReportTemplateEditor({
                   }}
                 />
               </div>
+              <Choice
+                id={`${ids}-branding`}
+                label="Branding"
+                value={branding}
+                choices={REPORT_TEMPLATE_BRANDING}
+                onChange={(next) => {
+                  setBranding(next);
+                  setDirty(true);
+                }}
+              />
+              <Choice
+                id={`${ids}-schedule`}
+                label="Makes a new report"
+                value={schedule}
+                choices={REPORT_TEMPLATE_SCHEDULE}
+                onChange={(next) => {
+                  setSchedule(next);
+                  setDirty(true);
+                }}
+              />
             </div>
 
             <div className="flex flex-col gap-2">
