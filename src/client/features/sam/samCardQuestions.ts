@@ -537,6 +537,18 @@ const EXACT: Record<string, SamQuestion[]> = {
   ],
 
   // Action plan
+  Reports: [
+    q(
+      "Make a report for this month",
+      "Saves a report of this month’s results to this page",
+    ),
+    q(
+      "Save my latest site audit as a report",
+      "The Site audit report, from the audit already run",
+    ),
+    q("Update my action plan", "Builds the plan again from your latest data"),
+    q("What do my reports say?", "The main points across your saved reports"),
+  ],
   "Your action plan": [
     q("What should I do next?", "The next step and how to start it"),
     q("Do the next step for me", "What SAM can draft or check now"),
