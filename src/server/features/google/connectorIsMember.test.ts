@@ -44,6 +44,8 @@ beforeAll(async () => {
   }
   await client.executeMultiple(`
     ALTER TABLE gsc_connections ADD gsc_account_id text;
+    ALTER TABLE gsc_connections ADD history_synced_through text;
+    ALTER TABLE ga4_connections ADD history_synced_through text;
     ${readFileSync("drizzle/sqlite/0077_gsc_platform.sql", "utf8").replaceAll("--> statement-breakpoint", "")}
     INSERT INTO gsc_connections (id, project_id, organization_id, site_url, connected_by_user_id)
       VALUES ('g1', 'p1', 'org1', 'https://one.example/', 'stays'), ('g2', 'p2', 'org1', 'https://two.example/', 'left');

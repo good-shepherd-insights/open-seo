@@ -37,6 +37,9 @@ export const gscConnections = sqliteTable(
     connectedByUserId: text("connected_by_user_id").notNull(),
     gscAccountId: text("gsc_account_id"),
     connectedAccountEmail: text("connected_account_email"),
+    // The last day the daily history sync kept (googleHistory.ts); null until
+    // its first run, and again when the property changes.
+    historySyncedThrough: text("history_synced_through"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),
@@ -52,7 +55,9 @@ export const gscConnections = sqliteTable(
 );
 
 // Search Console clicks per day, page and query, kept by the daily collector
-// (googleHistory.ts) so history outlives Google's 16 months.
+// (googleHistory.ts) so history outlives Google's 16 months. Unlike the
+// other history tables a day's row is updated in place: Google revises its
+// last few days, and the final figure replaces the provisional one.
 export const gscDaily = sqliteTable(
   "gsc_daily",
   {
@@ -66,7 +71,7 @@ export const gscDaily = sqliteTable(
     impressions: integer("impressions").notNull(),
     ctr: real("ctr").notNull(),
     position: real("position").notNull(),
-    fetchedAt: text("fetched_at").notNull(),
+    capturedAt: text("captured_at").notNull(),
   },
   (table) => [
     primaryKey({

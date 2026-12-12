@@ -37,6 +37,7 @@ beforeEach(() => {
     connectedByUserId: "user",
     gscAccountId: "account",
     connectedAccountEmail: null,
+    historySyncedThrough: null,
     createdAt: "2026-10-01",
     updatedAt: "2026-10-01",
   });

@@ -61,6 +61,7 @@ const project: Parameters<typeof KeywordSuggestionService.generate>[0] = {
   languageCode: "en",
   createdAt: "2026-11-05 00:00:00",
   archivedAt: null,
+  deletedAt: null,
   aiResearchKeywords: null,
   indexnowKey: null,
 };

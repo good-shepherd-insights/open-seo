@@ -8,7 +8,7 @@ import {
 } from "@/server/lib/dataforseo";
 import { serpSnapshotItemSchema } from "@/server/lib/dataforseo/serp";
 import { AppError } from "@/server/lib/errors";
-import { keepSerp } from "@/server/features/history/providerHistory";
+import { keepSerp } from "@/server/features/history/serpHistory";
 import {
   getCachedStrict,
   isRefreshing,

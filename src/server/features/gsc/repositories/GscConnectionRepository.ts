@@ -41,6 +41,9 @@ async function upsert(input: {
     .onConflictDoUpdate({
       target: gscConnections.projectId,
       set: {
+        // A different property starts its history sync over.
+        historySyncedThrough: sql`case when ${gscConnections.siteUrl} = ${input.siteUrl}
+          then ${gscConnections.historySyncedThrough} end`,
         siteUrl: input.siteUrl,
         platform,
         platformHandle,

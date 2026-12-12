@@ -150,6 +150,9 @@ export const projects = pgTable(
     // Soft delete: archived projects are hidden everywhere but their data
     // (keywords, rank tracking, audits) is preserved.
     archivedAt: timestampColumn("archived_at"),
+    // Set when an archived project is deleted. The row stays so the data and
+    // history under it are kept; a deleted project is gone from every list.
+    deletedAt: timestampColumn("deleted_at"),
     // The Prompt Research keywords from AI visibility setup, one
     // per line, most important first. Null until setup runs.
     aiResearchKeywords: text("ai_research_keywords"),

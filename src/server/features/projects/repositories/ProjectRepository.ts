@@ -113,6 +113,7 @@ async function getArchivedProjectForOrganization(
         eq(projects.id, projectId),
         eq(projects.organizationId, organizationId),
         isNotNull(projects.archivedAt),
+        isNull(projects.deletedAt),
       ),
     )
     .limit(1);
@@ -248,6 +249,7 @@ async function listArchivedProjects(organizationId: string) {
     where: and(
       eq(projects.organizationId, organizationId),
       isNotNull(projects.archivedAt),
+      isNull(projects.deletedAt),
     ),
     orderBy: [desc(projects.archivedAt), desc(projects.id)],
   });
@@ -262,6 +264,7 @@ async function restoreProject(projectId: string, organizationId: string) {
         eq(projects.id, projectId),
         eq(projects.organizationId, organizationId),
         isNotNull(projects.archivedAt),
+        isNull(projects.deletedAt),
       ),
     )
     .returning({ id: projects.id });
@@ -289,9 +292,11 @@ async function archiveProject(projectId: string, organizationId: string) {
   }
 }
 
-// Permanently deletes an archived project; its database rows cascade. Returns
-// the ids of its chat sessions, whose transcripts live in Durable Objects the
-// cascade can't reach, or null when no such archived project exists.
+// Deletes an archived project for its members: it leaves every list for
+// good, but the row and the data and history under it are kept (history
+// tables are what the API reads). Returns the ids of its chat sessions, whose
+// transcripts live in Durable Objects, or null when no such archived project
+// exists. Deleting the account removes everything.
 async function deleteArchivedProject(
   projectId: string,
   organizationId: string,
@@ -301,12 +306,14 @@ async function deleteArchivedProject(
     .from(samSessions)
     .where(eq(samSessions.projectId, projectId));
   const [row] = await db
-    .delete(projects)
+    .update(projects)
+    .set({ deletedAt: new Date().toISOString() })
     .where(
       and(
         eq(projects.id, projectId),
         eq(projects.organizationId, organizationId),
         isNotNull(projects.archivedAt),
+        isNull(projects.deletedAt),
       ),
     )
     .returning({ id: projects.id });

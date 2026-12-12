@@ -19,23 +19,30 @@ const day = (date: Date) => date.toISOString().slice(0, 10);
 const addDays = (date: string, days: number) =>
   day(new Date(Date.parse(date) + days * DAY_MS));
 
-/** The days a project's next sync covers: from the last kept day (less the revised days) to yesterday. */
-function syncWindow(latest: string | null, backfillDays: number, now: Date) {
+type SyncTarget = { projectId: string; syncedThrough: string | null };
+
+/**
+ * The days a project's next sync covers: from the last synced day (less the
+ * revised days), or the backfill start before the first sync, to yesterday,
+ * at most MAX_WINDOW_DAYS. The sync then records its end, so a long backfill
+ * moves on each day even through stretches with no data.
+ */
+export function syncWindow(
+  syncedThrough: string | null,
+  backfillDays: number,
+  now: Date,
+) {
   const end = day(new Date(now.getTime() - DAY_MS));
-  const start = latest
-    ? addDays(latest, -REVISED_DAYS)
+  const start = syncedThrough
+    ? addDays(syncedThrough, -REVISED_DAYS)
     : addDays(end, -backfillDays);
   const last = addDays(start, MAX_WINDOW_DAYS - 1);
   return { start, end: last < end ? last : end };
 }
 
-async function syncGsc(projectId: string, now: Date) {
-  const window = syncWindow(
-    await GoogleHistoryRepository.latestGscDate(projectId),
-    GSC_BACKFILL_DAYS,
-    now,
-  );
-  const fetchedAt = now.toISOString();
+async function syncGsc({ projectId, syncedThrough }: SyncTarget, now: Date) {
+  const window = syncWindow(syncedThrough, GSC_BACKFILL_DAYS, now);
+  const capturedAt = now.toISOString();
   // shortcut: pages through every row of the window; cap rows per run if a site outgrows the cron budget.
   for (let startRow = 0; ; startRow += GSC_API_MAX_ROW_LIMIT) {
     const { rows } = await GscService.getPerformance({
@@ -57,20 +64,17 @@ async function syncGsc(projectId: string, now: Date) {
         impressions: row.impressions,
         ctr: row.ctr,
         position: row.position ?? 0,
-        fetchedAt,
+        capturedAt,
       })),
     );
-    if (rows.length < GSC_API_MAX_ROW_LIMIT) return;
+    if (rows.length < GSC_API_MAX_ROW_LIMIT) break;
   }
+  await GoogleHistoryRepository.markGscSynced(projectId, window.end);
 }
 
-async function syncGa4(projectId: string, now: Date) {
-  const window = syncWindow(
-    await GoogleHistoryRepository.latestGa4Date(projectId),
-    GA4_BACKFILL_DAYS,
-    now,
-  );
-  const fetchedAt = now.toISOString();
+async function syncGa4({ projectId, syncedThrough }: SyncTarget, now: Date) {
+  const window = syncWindow(syncedThrough, GA4_BACKFILL_DAYS, now);
+  const capturedAt = now.toISOString();
   for (let date = window.start; date <= window.end; date = addDays(date, 1)) {
     for (let offset: number | null = 0; offset !== null; ) {
       const report = await Ga4ReportingService.runReport({
@@ -90,12 +94,13 @@ async function syncGa4(projectId: string, now: Date) {
           activeUsers: Number(row.activeUsers ?? 0),
           engagedSessions: Number(row.engagedSessions ?? 0),
           keyEvents: Number(row.keyEvents ?? 0),
-          fetchedAt,
+          capturedAt,
         })),
       );
       offset = report.pageInfo.nextOffset;
     }
   }
+  await GoogleHistoryRepository.markGa4Synced(projectId, window.end);
 }
 
 /**
@@ -110,18 +115,21 @@ export async function syncGoogleHistory(now = new Date()) {
     ["gsc", GoogleHistoryRepository.listGscProjects, syncGsc],
     ["ga4", GoogleHistoryRepository.listGa4Projects, syncGa4],
   ] as const) {
-    for (const projectId of await list()) {
+    for (const target of await list()) {
       // shortcut: projects past the budget wait for tomorrow in the same order; rotate the start if backfills often run over.
       if (Date.now() > deadline) {
         result.deferred += 1;
         continue;
       }
       try {
-        await sync(projectId, now);
+        await sync(target, now);
         result.synced += 1;
       } catch (error) {
         result.failed += 1;
-        console.error(`[google-history] ${source} ${projectId} failed:`, error);
+        console.error(
+          `[google-history] ${source} ${target.projectId} failed:`,
+          error,
+        );
       }
     }
   }

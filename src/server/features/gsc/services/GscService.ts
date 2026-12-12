@@ -19,7 +19,7 @@ import {
   GscNotConnectedError,
   GscTokenError,
 } from "@/server/lib/gscErrors";
-import { keepUrlInspections } from "@/server/features/history/providerHistory";
+import { keepUrlInspections } from "@/server/features/history/serpHistory";
 export { GscNotConnectedError } from "@/server/lib/gscErrors";
 import {
   buildSearchAnalyticsRequest,

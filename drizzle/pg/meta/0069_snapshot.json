@@ -1,5 +1,5 @@
 {
-  "id": "b66251a4-a16c-4fb7-a138-4211c72ab78a",
+  "id": "57ab19fb-839a-4e33-a8be-6aa0ec7bc2c3",
   "prevId": "1b00d03d-51d8-4a75-957e-4de5688b4246",
   "version": "7",
   "dialect": "postgresql",
@@ -1536,6 +1536,12 @@
         },
         "archived_at": {
           "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5345,6 +5351,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "history_synced_through": {
+          "name": "history_synced_through",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "text",
@@ -5493,8 +5505,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "fetched_at": {
-          "name": "fetched_at",
+        "captured_at": {
+          "name": "captured_at",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -5585,6 +5597,12 @@
         },
         "connected_account_email": {
           "name": "connected_account_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "history_synced_through": {
+          "name": "history_synced_through",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5722,8 +5740,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "fetched_at": {
-          "name": "fetched_at",
+        "captured_at": {
+          "name": "captured_at",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -6599,6 +6617,27 @@
             },
             {
               "expression": "cid",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "business_reviews_project_captured_idx": {
+          "name": "business_reviews_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -7649,515 +7688,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai_mention_snapshots": {
-      "name": "ai_mention_snapshots",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target": {
-          "name": "target",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "platform": {
-          "name": "platform",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "location_code": {
-          "name": "location_code",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "language_code": {
-          "name": "language_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "captured_at": {
-          "name": "captured_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mentions": {
-          "name": "mentions",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ai_search_volume": {
-          "name": "ai_search_volume",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "impressions": {
-          "name": "impressions",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "ai_mention_snapshots_project_id_projects_id_fk": {
-          "name": "ai_mention_snapshots_project_id_projects_id_fk",
-          "tableFrom": "ai_mention_snapshots",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "ai_mention_snapshots_project_id_target_platform_location_code_language_code_captured_at_pk": {
-          "name": "ai_mention_snapshots_project_id_target_platform_location_code_language_code_captured_at_pk",
-          "columns": [
-            "project_id",
-            "target",
-            "platform",
-            "location_code",
-            "language_code",
-            "captured_at"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.backlinks": {
-      "name": "backlinks",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target": {
-          "name": "target",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "url_from": {
-          "name": "url_from",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "url_to": {
-          "name": "url_to",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "domain_from": {
-          "name": "domain_from",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "anchor": {
-          "name": "anchor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dofollow": {
-          "name": "dofollow",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "domain_from_rank": {
-          "name": "domain_from_rank",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "page_from_rank": {
-          "name": "page_from_rank",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "spam_score": {
-          "name": "spam_score",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_seen": {
-          "name": "first_seen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_seen": {
-          "name": "last_seen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lost_date": {
-          "name": "lost_date",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_lost": {
-          "name": "is_lost",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "captured_at": {
-          "name": "captured_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "backlinks_project_id_projects_id_fk": {
-          "name": "backlinks_project_id_projects_id_fk",
-          "tableFrom": "backlinks",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "backlinks_project_id_target_url_from_url_to_captured_at_pk": {
-          "name": "backlinks_project_id_target_url_from_url_to_captured_at_pk",
-          "columns": [
-            "project_id",
-            "target",
-            "url_from",
-            "url_to",
-            "captured_at"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.business_posts": {
-      "name": "business_posts",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "post_key": {
-          "name": "post_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cid": {
-          "name": "cid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "posted_at": {
-          "name": "posted_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "captured_at": {
-          "name": "captured_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "business_posts_project_id_projects_id_fk": {
-          "name": "business_posts_project_id_projects_id_fk",
-          "tableFrom": "business_posts",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "business_posts_project_id_post_key_captured_at_pk": {
-          "name": "business_posts_project_id_post_key_captured_at_pk",
-          "columns": [
-            "project_id",
-            "post_key",
-            "captured_at"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.business_profile_snapshots": {
-      "name": "business_profile_snapshots",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cid": {
-          "name": "cid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "captured_at": {
-          "name": "captured_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "place_id": {
-          "name": "place_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rating": {
-          "name": "rating",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "review_count": {
-          "name": "review_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_claimed": {
-          "name": "is_claimed",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "website": {
-          "name": "website",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "latitude": {
-          "name": "latitude",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "longitude": {
-          "name": "longitude",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "business_profile_snapshots_project_id_projects_id_fk": {
-          "name": "business_profile_snapshots_project_id_projects_id_fk",
-          "tableFrom": "business_profile_snapshots",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "business_profile_snapshots_project_id_cid_captured_at_pk": {
-          "name": "business_profile_snapshots_project_id_cid_captured_at_pk",
-          "columns": [
-            "project_id",
-            "cid",
-            "captured_at"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.business_questions": {
-      "name": "business_questions",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "question_id": {
-          "name": "question_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cid": {
-          "name": "cid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "question": {
-          "name": "question",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "author": {
-          "name": "author",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_at": {
-          "name": "asked_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answer": {
-          "name": "answer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answered_at": {
-          "name": "answered_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "captured_at": {
-          "name": "captured_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "business_questions_project_id_projects_id_fk": {
-          "name": "business_questions_project_id_projects_id_fk",
-          "tableFrom": "business_questions",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "business_questions_project_id_question_id_captured_at_pk": {
-          "name": "business_questions_project_id_question_id_captured_at_pk",
-          "columns": [
-            "project_id",
-            "question_id",
-            "captured_at"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.domain_keyword_rankings": {
       "name": "domain_keyword_rankings",
       "schema": "",
@@ -8235,7 +7765,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "domain_keyword_rankings_project_captured_idx": {
+          "name": "domain_keyword_rankings_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "domain_keyword_rankings_project_id_projects_id_fk": {
           "name": "domain_keyword_rankings_project_id_projects_id_fk",
@@ -8352,7 +7904,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "domain_snapshots_project_captured_idx": {
+          "name": "domain_snapshots_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "domain_snapshots_project_id_projects_id_fk": {
           "name": "domain_snapshots_project_id_projects_id_fk",
@@ -8438,7 +8012,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "domain_top_pages_project_captured_idx": {
+          "name": "domain_top_pages_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "domain_top_pages_project_id_projects_id_fk": {
           "name": "domain_top_pages_project_id_projects_id_fk",
@@ -8550,7 +8146,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "keyword_metrics_history_project_captured_idx": {
+          "name": "keyword_metrics_history_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "keyword_metrics_history_project_id_projects_id_fk": {
           "name": "keyword_metrics_history_project_id_projects_id_fk",
@@ -8638,7 +8256,29 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "keyword_monthly_volumes_project_captured_idx": {
+          "name": "keyword_monthly_volumes_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "keyword_monthly_volumes_project_id_projects_id_fk": {
           "name": "keyword_monthly_volumes_project_id_projects_id_fk",
@@ -8655,16 +8295,15 @@
         }
       },
       "compositePrimaryKeys": {
-        "keyword_monthly_volumes_project_id_keyword_location_code_location_name_language_code_month_captured_at_pk": {
-          "name": "keyword_monthly_volumes_project_id_keyword_location_code_location_name_language_code_month_captured_at_pk",
+        "keyword_monthly_volumes_project_id_keyword_location_code_location_name_language_code_month_pk": {
+          "name": "keyword_monthly_volumes_project_id_keyword_location_code_location_name_language_code_month_pk",
           "columns": [
             "project_id",
             "keyword",
             "location_code",
             "location_name",
             "language_code",
-            "month",
-            "captured_at"
+            "month"
           ]
         }
       },
@@ -8744,7 +8383,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "local_serp_results_project_captured_idx": {
+          "name": "local_serp_results_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "local_serp_results_project_id_projects_id_fk": {
           "name": "local_serp_results_project_id_projects_id_fk",
@@ -8777,8 +8438,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.referring_domains": {
-      "name": "referring_domains",
+    "public.serp_competitors": {
+      "name": "serp_competitors",
       "schema": "",
       "columns": {
         "project_id": {
@@ -8787,8 +8448,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "target": {
-          "name": "target",
+        "keywords": {
+          "name": "keywords",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -8799,42 +8460,82 @@
           "primaryKey": false,
           "notNull": true
         },
-        "backlinks": {
-          "name": "backlinks",
+        "location_code": {
+          "name": "location_code",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "rank": {
-          "name": "rank",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "spam_score": {
-          "name": "spam_score",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_seen": {
-          "name": "first_seen",
+        "language_code": {
+          "name": "language_code",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "captured_at": {
           "name": "captured_at",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "avg_position": {
+          "name": "avg_position",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "median_position": {
+          "name": "median_position",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visibility": {
+          "name": "visibility",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "traffic": {
+          "name": "traffic",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "keywords_count": {
+          "name": "keywords_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "serp_competitors_project_captured_idx": {
+          "name": "serp_competitors_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "referring_domains_project_id_projects_id_fk": {
-          "name": "referring_domains_project_id_projects_id_fk",
-          "tableFrom": "referring_domains",
+        "serp_competitors_project_id_projects_id_fk": {
+          "name": "serp_competitors_project_id_projects_id_fk",
+          "tableFrom": "serp_competitors",
           "tableTo": "projects",
           "columnsFrom": [
             "project_id"
@@ -8847,12 +8548,14 @@
         }
       },
       "compositePrimaryKeys": {
-        "referring_domains_project_id_target_domain_captured_at_pk": {
-          "name": "referring_domains_project_id_target_domain_captured_at_pk",
+        "serp_competitors_project_id_keywords_domain_location_code_language_code_captured_at_pk": {
+          "name": "serp_competitors_project_id_keywords_domain_location_code_language_code_captured_at_pk",
           "columns": [
             "project_id",
-            "target",
+            "keywords",
             "domain",
+            "location_code",
+            "language_code",
             "captured_at"
           ]
         }
@@ -9007,6 +8710,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "serp_snapshots_project_captured_idx": {
+          "name": "serp_snapshots_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -9046,8 +8770,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "inspected_at": {
-          "name": "inspected_at",
+        "captured_at": {
+          "name": "captured_at",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -9101,7 +8825,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "url_inspections_project_captured_idx": {
+          "name": "url_inspections_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "url_inspections_project_id_projects_id_fk": {
           "name": "url_inspections_project_id_projects_id_fk",
@@ -9118,12 +8864,1332 @@
         }
       },
       "compositePrimaryKeys": {
-        "url_inspections_project_id_url_inspected_at_pk": {
-          "name": "url_inspections_project_id_url_inspected_at_pk",
+        "url_inspections_project_id_url_captured_at_pk": {
+          "name": "url_inspections_project_id_url_captured_at_pk",
           "columns": [
             "project_id",
             "url",
-            "inspected_at"
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ai_cited_pages": {
+      "name": "ai_cited_pages",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target": {
+          "name": "target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location_code": {
+          "name": "location_code",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "language_code": {
+          "name": "language_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mentions": {
+          "name": "mentions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai_search_volume": {
+          "name": "ai_search_volume",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "impressions": {
+          "name": "impressions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "ai_cited_pages_project_captured_idx": {
+          "name": "ai_cited_pages_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ai_cited_pages_project_id_projects_id_fk": {
+          "name": "ai_cited_pages_project_id_projects_id_fk",
+          "tableFrom": "ai_cited_pages",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ai_cited_pages_project_id_target_url_platform_location_code_language_code_captured_at_pk": {
+          "name": "ai_cited_pages_project_id_target_url_platform_location_code_language_code_captured_at_pk",
+          "columns": [
+            "project_id",
+            "target",
+            "url",
+            "platform",
+            "location_code",
+            "language_code",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ai_mention_snapshots": {
+      "name": "ai_mention_snapshots",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target": {
+          "name": "target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location_code": {
+          "name": "location_code",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "language_code": {
+          "name": "language_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mentions": {
+          "name": "mentions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai_search_volume": {
+          "name": "ai_search_volume",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "impressions": {
+          "name": "impressions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "ai_mention_snapshots_project_captured_idx": {
+          "name": "ai_mention_snapshots_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ai_mention_snapshots_project_id_projects_id_fk": {
+          "name": "ai_mention_snapshots_project_id_projects_id_fk",
+          "tableFrom": "ai_mention_snapshots",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ai_mention_snapshots_project_id_target_platform_location_code_language_code_captured_at_pk": {
+          "name": "ai_mention_snapshots_project_id_target_platform_location_code_language_code_captured_at_pk",
+          "columns": [
+            "project_id",
+            "target",
+            "platform",
+            "location_code",
+            "language_code",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ai_mentions": {
+      "name": "ai_mentions",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target": {
+          "name": "target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "question": {
+          "name": "question",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location_code": {
+          "name": "location_code",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "language_code": {
+          "name": "language_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai_search_volume": {
+          "name": "ai_search_volume",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_urls": {
+          "name": "source_urls",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_response_at": {
+          "name": "first_response_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_response_at": {
+          "name": "last_response_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "ai_mentions_project_captured_idx": {
+          "name": "ai_mentions_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ai_mentions_project_id_projects_id_fk": {
+          "name": "ai_mentions_project_id_projects_id_fk",
+          "tableFrom": "ai_mentions",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ai_mentions_project_id_target_platform_question_location_code_language_code_captured_at_pk": {
+          "name": "ai_mentions_project_id_target_platform_question_location_code_language_code_captured_at_pk",
+          "columns": [
+            "project_id",
+            "target",
+            "platform",
+            "question",
+            "location_code",
+            "language_code",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ai_responses": {
+      "name": "ai_responses",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prompt": {
+          "name": "prompt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cited_urls": {
+          "name": "cited_urls",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fan_out_queries": {
+          "name": "fan_out_queries",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "web_search": {
+          "name": "web_search",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "ai_responses_project_captured_idx": {
+          "name": "ai_responses_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ai_responses_project_id_projects_id_fk": {
+          "name": "ai_responses_project_id_projects_id_fk",
+          "tableFrom": "ai_responses",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ai_responses_project_id_model_prompt_captured_at_pk": {
+          "name": "ai_responses_project_id_model_prompt_captured_at_pk",
+          "columns": [
+            "project_id",
+            "model",
+            "prompt",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.backlink_history": {
+      "name": "backlink_history",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target": {
+          "name": "target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "month": {
+          "name": "month",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rank": {
+          "name": "rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "backlinks": {
+          "name": "backlinks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referring_domains": {
+          "name": "referring_domains",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_backlinks": {
+          "name": "new_backlinks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lost_backlinks": {
+          "name": "lost_backlinks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_referring_domains": {
+          "name": "new_referring_domains",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lost_referring_domains": {
+          "name": "lost_referring_domains",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "backlink_history_project_captured_idx": {
+          "name": "backlink_history_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "backlink_history_project_id_projects_id_fk": {
+          "name": "backlink_history_project_id_projects_id_fk",
+          "tableFrom": "backlink_history",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "backlink_history_project_id_target_month_pk": {
+          "name": "backlink_history_project_id_target_month_pk",
+          "columns": [
+            "project_id",
+            "target",
+            "month"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.backlink_pages": {
+      "name": "backlink_pages",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target": {
+          "name": "target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backlinks": {
+          "name": "backlinks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referring_domains": {
+          "name": "referring_domains",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rank": {
+          "name": "rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "broken_backlinks": {
+          "name": "broken_backlinks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "backlink_pages_project_captured_idx": {
+          "name": "backlink_pages_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "backlink_pages_project_id_projects_id_fk": {
+          "name": "backlink_pages_project_id_projects_id_fk",
+          "tableFrom": "backlink_pages",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "backlink_pages_project_id_target_url_captured_at_pk": {
+          "name": "backlink_pages_project_id_target_url_captured_at_pk",
+          "columns": [
+            "project_id",
+            "target",
+            "url",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.backlinks": {
+      "name": "backlinks",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target": {
+          "name": "target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url_from": {
+          "name": "url_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url_to": {
+          "name": "url_to",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "domain_from": {
+          "name": "domain_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anchor": {
+          "name": "anchor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dofollow": {
+          "name": "dofollow",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "domain_from_rank": {
+          "name": "domain_from_rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "page_from_rank": {
+          "name": "page_from_rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spam_score": {
+          "name": "spam_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_seen": {
+          "name": "first_seen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_seen": {
+          "name": "last_seen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lost_date": {
+          "name": "lost_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_lost": {
+          "name": "is_lost",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "backlinks_project_captured_idx": {
+          "name": "backlinks_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "backlinks_project_id_projects_id_fk": {
+          "name": "backlinks_project_id_projects_id_fk",
+          "tableFrom": "backlinks",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "backlinks_project_id_target_url_from_url_to_captured_at_pk": {
+          "name": "backlinks_project_id_target_url_from_url_to_captured_at_pk",
+          "columns": [
+            "project_id",
+            "target",
+            "url_from",
+            "url_to",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.business_posts": {
+      "name": "business_posts",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "post_key": {
+          "name": "post_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cid": {
+          "name": "cid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "business_posts_project_captured_idx": {
+          "name": "business_posts_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "business_posts_project_id_projects_id_fk": {
+          "name": "business_posts_project_id_projects_id_fk",
+          "tableFrom": "business_posts",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "business_posts_project_id_post_key_captured_at_pk": {
+          "name": "business_posts_project_id_post_key_captured_at_pk",
+          "columns": [
+            "project_id",
+            "post_key",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.business_profile_snapshots": {
+      "name": "business_profile_snapshots",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cid": {
+          "name": "cid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "place_id": {
+          "name": "place_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rating": {
+          "name": "rating",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "review_count": {
+          "name": "review_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_claimed": {
+          "name": "is_claimed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "website": {
+          "name": "website",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "business_profile_snapshots_project_captured_idx": {
+          "name": "business_profile_snapshots_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "business_profile_snapshots_project_id_projects_id_fk": {
+          "name": "business_profile_snapshots_project_id_projects_id_fk",
+          "tableFrom": "business_profile_snapshots",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "business_profile_snapshots_project_id_cid_captured_at_pk": {
+          "name": "business_profile_snapshots_project_id_cid_captured_at_pk",
+          "columns": [
+            "project_id",
+            "cid",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.business_questions": {
+      "name": "business_questions",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "question_id": {
+          "name": "question_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cid": {
+          "name": "cid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "question": {
+          "name": "question",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "author": {
+          "name": "author",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_at": {
+          "name": "asked_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "business_questions_project_captured_idx": {
+          "name": "business_questions_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "business_questions_project_id_projects_id_fk": {
+          "name": "business_questions_project_id_projects_id_fk",
+          "tableFrom": "business_questions",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "business_questions_project_id_question_id_captured_at_pk": {
+          "name": "business_questions_project_id_question_id_captured_at_pk",
+          "columns": [
+            "project_id",
+            "question_id",
+            "captured_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.referring_domains": {
+      "name": "referring_domains",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target": {
+          "name": "target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "domain": {
+          "name": "domain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backlinks": {
+          "name": "backlinks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rank": {
+          "name": "rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spam_score": {
+          "name": "spam_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_seen": {
+          "name": "first_seen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "captured_at": {
+          "name": "captured_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "referring_domains_project_captured_idx": {
+          "name": "referring_domains_project_captured_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "captured_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "referring_domains_project_id_projects_id_fk": {
+          "name": "referring_domains_project_id_projects_id_fk",
+          "tableFrom": "referring_domains",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "referring_domains_project_id_target_domain_captured_at_pk": {
+          "name": "referring_domains_project_id_target_domain_captured_at_pk",
+          "columns": [
+            "project_id",
+            "target",
+            "domain",
+            "captured_at"
           ]
         }
       },

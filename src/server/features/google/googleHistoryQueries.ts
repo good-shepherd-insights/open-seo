@@ -1,6 +1,6 @@
-import { eq, isNull, max } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { executeInBatches } from "@/db/runBatch";
+import { insertRows } from "@/db/runBatch";
 import {
   ga4Connections,
   ga4Daily,
@@ -9,49 +9,53 @@ import {
   projects,
 } from "@/db/schema";
 
-/** Live projects with a Search Console property connected. */
+/** Live projects with a Search Console property, and how far their sync got. */
 async function listGscProjects() {
-  const rows = await db
-    .select({ projectId: gscConnections.projectId })
+  return db
+    .select({
+      projectId: gscConnections.projectId,
+      syncedThrough: gscConnections.historySyncedThrough,
+    })
     .from(gscConnections)
     .innerJoin(projects, eq(projects.id, gscConnections.projectId))
     .where(isNull(projects.archivedAt));
-  return rows.map((row) => row.projectId);
 }
 
-/** Live projects with an Analytics property connected. */
+/** Live projects with an Analytics property, and how far their sync got. */
 async function listGa4Projects() {
-  const rows = await db
-    .select({ projectId: ga4Connections.projectId })
+  return db
+    .select({
+      projectId: ga4Connections.projectId,
+      syncedThrough: ga4Connections.historySyncedThrough,
+    })
     .from(ga4Connections)
     .innerJoin(projects, eq(projects.id, ga4Connections.projectId))
     .where(isNull(projects.archivedAt));
-  return rows.map((row) => row.projectId);
 }
 
-/** The newest day already kept for a project, or null before the first sync. */
-async function latestGscDate(projectId: string) {
-  const [row] = await db
-    .select({ date: max(gscDaily.date) })
-    .from(gscDaily)
-    .where(eq(gscDaily.projectId, projectId));
-  return row?.date ?? null;
+// Kept apart from the data so a stretch with no rows (a new or quiet site)
+// still moves the sync on.
+async function markGscSynced(projectId: string, through: string) {
+  await db
+    .update(gscConnections)
+    .set({ historySyncedThrough: through })
+    .where(eq(gscConnections.projectId, projectId));
 }
 
-async function latestGa4Date(projectId: string) {
-  const [row] = await db
-    .select({ date: max(ga4Daily.date) })
-    .from(ga4Daily)
-    .where(eq(ga4Daily.projectId, projectId));
-  return row?.date ?? null;
+async function markGa4Synced(projectId: string, through: string) {
+  await db
+    .update(ga4Connections)
+    .set({ historySyncedThrough: through })
+    .where(eq(ga4Connections.projectId, projectId));
 }
 
-// Google revises its last few days, so a day pulled again replaces its numbers.
+// Google revises its last few days, so a day pulled again replaces its
+// numbers (the one exception to append-only history; see gsc.schema.ts).
 async function keepGscRows(rows: (typeof gscDaily.$inferInsert)[]) {
-  await executeInBatches(rows, (tx, row) =>
+  await insertRows(rows, (tx, chunk) =>
     tx
       .insert(gscDaily)
-      .values(row)
+      .values(chunk)
       .onConflictDoUpdate({
         target: [
           gscDaily.projectId,
@@ -60,29 +64,29 @@ async function keepGscRows(rows: (typeof gscDaily.$inferInsert)[]) {
           gscDaily.query,
         ],
         set: {
-          clicks: row.clicks,
-          impressions: row.impressions,
-          ctr: row.ctr,
-          position: row.position,
-          fetchedAt: row.fetchedAt,
+          clicks: sql`excluded.clicks`,
+          impressions: sql`excluded.impressions`,
+          ctr: sql`excluded.ctr`,
+          position: sql`excluded.position`,
+          capturedAt: sql`excluded.captured_at`,
         },
       }),
   );
 }
 
 async function keepGa4Rows(rows: (typeof ga4Daily.$inferInsert)[]) {
-  await executeInBatches(rows, (tx, row) =>
+  await insertRows(rows, (tx, chunk) =>
     tx
       .insert(ga4Daily)
-      .values(row)
+      .values(chunk)
       .onConflictDoUpdate({
         target: [ga4Daily.projectId, ga4Daily.date, ga4Daily.landingPage],
         set: {
-          sessions: row.sessions,
-          activeUsers: row.activeUsers,
-          engagedSessions: row.engagedSessions,
-          keyEvents: row.keyEvents,
-          fetchedAt: row.fetchedAt,
+          sessions: sql`excluded.sessions`,
+          activeUsers: sql`excluded.active_users`,
+          engagedSessions: sql`excluded.engaged_sessions`,
+          keyEvents: sql`excluded.key_events`,
+          capturedAt: sql`excluded.captured_at`,
         },
       }),
   );
@@ -91,8 +95,8 @@ async function keepGa4Rows(rows: (typeof ga4Daily.$inferInsert)[]) {
 export const GoogleHistoryRepository = {
   listGscProjects,
   listGa4Projects,
-  latestGscDate,
-  latestGa4Date,
+  markGscSynced,
+  markGa4Synced,
   keepGscRows,
   keepGa4Rows,
 };

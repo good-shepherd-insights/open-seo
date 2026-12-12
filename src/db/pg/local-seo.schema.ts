@@ -9,6 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { projects } from "./app.schema";
+import { byDate } from "./history-columns";
 import { LocalPointStatus, LocalScanStatus } from "@/shared/local-seo";
 
 export const localRankTrackers = pgTable(
@@ -221,5 +222,6 @@ export const businessReviews = pgTable(
   (t) => [
     primaryKey({ columns: [t.projectId, t.reviewId, t.capturedAt] }),
     index("business_reviews_cid_idx").on(t.projectId, t.cid),
+    byDate("business_reviews", t),
   ],
 );

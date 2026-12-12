@@ -34,8 +34,10 @@ import {
   optionalMetaOutputSchema,
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
-import { keepBusinessReviews } from "@/server/features/local-seo/repositories/businessReviewQueries";
-import { keepBusinessPosts } from "@/server/features/history/providerHistory";
+import {
+  keepBusinessPosts,
+  keepBusinessReviews,
+} from "@/server/features/history/businessHistory";
 import {
   languageCodeSchema,
   locationCodeSchema,
@@ -452,38 +454,12 @@ export const getBusinessReviewsTool = {
         }
       : null;
 
-    const capturedAt = new Date().toISOString();
-    const rating = (row: unknown) => {
-      const value = readPath(row, "rating", "value");
-      return typeof value === "number" ? value : null;
-    };
-    await keepBusinessReviews(
-      reviews.flatMap((row) => {
-        const reviewId = readString(row, "review_id");
-        if (!reviewId) return [];
-        return [
-          {
-            projectId: args.projectId,
-            reviewId,
-            cid: readString(outcome.result, "cid"),
-            placeId: readString(outcome.result, "place_id"),
-            businessTitle: readString(outcome.result, "title"),
-            rating: rating(row),
-            text:
-              readString(row, "review_text") ??
-              readString(row, "original_review_text"),
-            author: readString(row, "profile_name"),
-            publishedAt: readString(row, "timestamp"),
-            ownerAnswer: readString(row, "owner_answer"),
-            ownerAnsweredAt: readString(row, "owner_timestamp"),
-            capturedAt,
-          },
-        ];
-      }),
-    ).catch((error: unknown) => {
-      // History only: the reviews are paid for, so a failed write must not fail them.
-      console.error("history.write failed:", error);
-    });
+    // History only: the reviews are paid for, so a failed write must not fail them.
+    await keepBusinessReviews(args.projectId, outcome.result, reviews).catch(
+      (error: unknown) => {
+        console.error("history.write failed:", error);
+      },
+    );
 
     const header = `Collected ${reviews.length} reviews${typeof totals?.reviews_count === "number" ? ` of ${totals.reviews_count} total` : ""}.`;
     return mcpResponse({
@@ -629,13 +605,11 @@ export const getBusinessUpdatesTool = {
       pickRowFields(row, BUSINESS_UPDATE_ROW_FIELDS),
     );
     // History only: the posts are paid for, so a failed write must not fail them.
-    await keepBusinessPosts(
-      args.projectId,
-      readString(outcome.result, "cid"),
-      updates,
-    ).catch((error: unknown) => {
-      console.error("history.write failed:", error);
-    });
+    await keepBusinessPosts(args.projectId, outcome.result, updates).catch(
+      (error: unknown) => {
+        console.error("history.write failed:", error);
+      },
+    );
     const header = `Collected ${updates.length} Google Business posts.`;
     return mcpResponse({
       text:

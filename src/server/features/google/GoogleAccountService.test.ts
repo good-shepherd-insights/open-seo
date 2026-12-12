@@ -77,6 +77,8 @@ beforeAll(async () => {
   }
   await client.executeMultiple(`
     ALTER TABLE gsc_connections ADD gsc_account_id text;
+    ALTER TABLE gsc_connections ADD history_synced_through text;
+    ALTER TABLE ga4_connections ADD history_synced_through text;
     ${readFileSync("drizzle/sqlite/0077_gsc_platform.sql", "utf8").replaceAll("--> statement-breakpoint", "")}
   `);
   ({ GoogleAccountService: service } = await import("./GoogleAccountService"));

@@ -15,6 +15,7 @@ import * as sqliteLocalSeo from "./local-seo.schema";
 import * as sqliteEmbeds from "./embeds.schema";
 import * as sqliteEveryAppTransfer from "./every-app-transfer.schema";
 import * as sqliteHistory from "./history.schema";
+import * as sqliteHistoryOffsite from "./history-offsite.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
 import * as pgReports from "./pg/reports.schema";
@@ -31,6 +32,7 @@ import * as pgLocalSeo from "./pg/local-seo.schema";
 import * as pgEmbeds from "./pg/embeds.schema";
 import * as pgEveryAppTransfer from "./pg/every-app-transfer.schema";
 import * as pgHistory from "./pg/history.schema";
+import * as pgHistoryOffsite from "./pg/history-offsite.schema";
 
 // Canonical schema barrel. Repositories import their tables from here and the
 // provider-aware `db` from "@/db", so each repository is written ONCE for both
@@ -57,7 +59,8 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteLocalSeo &
   typeof sqliteEmbeds &
   typeof sqliteEveryAppTransfer &
-  typeof sqliteHistory;
+  typeof sqliteHistory &
+  typeof sqliteHistoryOffsite;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -78,6 +81,7 @@ const runtimeSchema =
         ...pgEmbeds,
         ...pgEveryAppTransfer,
         ...pgHistory,
+        ...pgHistoryOffsite,
       }
     : {
         ...sqliteApp,
@@ -96,6 +100,7 @@ const runtimeSchema =
         ...sqliteEmbeds,
         ...sqliteEveryAppTransfer,
         ...sqliteHistory,
+        ...sqliteHistoryOffsite,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -185,4 +190,10 @@ export const {
   businessPosts,
   urlInspections,
   aiMentionSnapshots,
+  serpCompetitors,
+  backlinkPages,
+  backlinkHistory,
+  aiCitedPages,
+  aiMentions,
+  aiResponses,
 } = schema;

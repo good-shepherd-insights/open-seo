@@ -1,5 +1,4 @@
 import {
-  boolean,
   doublePrecision,
   index,
   integer,
@@ -7,17 +6,16 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { projects } from "./app.schema";
+import { byDate, capturedAt, projectId } from "./history-columns";
 
 // One table per kind of provider data, filled by its writer in
 // src/server/features/history whenever the data is fetched (app, SAM, agents
 // or jobs). Rows are dated by captured_at and never overwritten, so each
-// table is a queryable history. Keep in step with ../history.schema.ts.
-
-const projectId = () =>
-  text("project_id")
-    .notNull()
-    .references(() => projects.id, { onDelete: "cascade" });
+// table is a queryable history. Tables keyed by a month (keyword volumes,
+// backlink history) hold one row per month, which the latest report updates.
+// Deleting a project keeps its rows (projects.deleted_at). Search data is
+// here; links, business profiles and AI answers are in
+// ./history-offsite.schema.ts. Keep in step with ../history.schema.ts.
 
 // Labs domain overview, per domain and market.
 export const domainSnapshots = pgTable(
@@ -27,7 +25,7 @@ export const domainSnapshots = pgTable(
     domain: text("domain").notNull(),
     locationCode: integer("location_code").notNull(),
     languageCode: text("language_code").notNull(),
-    capturedAt: text("captured_at").notNull(),
+    capturedAt: capturedAt(),
     organicTraffic: doublePrecision("organic_traffic"),
     organicKeywords: integer("organic_keywords"),
     organicTrafficValue: doublePrecision("organic_traffic_value"),
@@ -47,6 +45,7 @@ export const domainSnapshots = pgTable(
         t.capturedAt,
       ],
     }),
+    byDate("domain_snapshots", t),
   ],
 );
 
@@ -59,7 +58,7 @@ export const domainKeywordRankings = pgTable(
     keyword: text("keyword").notNull(),
     locationCode: integer("location_code").notNull(),
     languageCode: text("language_code").notNull(),
-    capturedAt: text("captured_at").notNull(),
+    capturedAt: capturedAt(),
     position: integer("position"),
     url: text("url"),
     searchVolume: integer("search_volume"),
@@ -78,6 +77,7 @@ export const domainKeywordRankings = pgTable(
         t.capturedAt,
       ],
     }),
+    byDate("domain_keyword_rankings", t),
   ],
 );
 
@@ -90,7 +90,7 @@ export const domainTopPages = pgTable(
     url: text("url").notNull(),
     locationCode: integer("location_code").notNull(),
     languageCode: text("language_code").notNull(),
-    capturedAt: text("captured_at").notNull(),
+    capturedAt: capturedAt(),
     traffic: doublePrecision("traffic"),
     keywords: integer("keywords"),
   },
@@ -105,6 +105,7 @@ export const domainTopPages = pgTable(
         t.capturedAt,
       ],
     }),
+    byDate("domain_top_pages", t),
   ],
 );
 
@@ -118,7 +119,7 @@ export const keywordMetricsHistory = pgTable(
     // "" for a country-wide figure, else the city or region DataForSEO scoped it to.
     locationName: text("location_name").notNull().default(""),
     languageCode: text("language_code").notNull(),
-    capturedAt: text("captured_at").notNull(),
+    capturedAt: capturedAt(),
     searchVolume: integer("search_volume"),
     cpc: doublePrecision("cpc"),
     competition: doublePrecision("competition"),
@@ -137,10 +138,12 @@ export const keywordMetricsHistory = pgTable(
         t.capturedAt,
       ],
     }),
+    byDate("keyword_metrics_history", t),
   ],
 );
 
-// Google's monthly search volume per keyword, as reported on each fetch.
+// Google's search volume per keyword and month: one row per month, updated
+// by later fetches; captured_at is the fetch that last reported it.
 export const keywordMonthlyVolumes = pgTable(
   "keyword_monthly_volumes",
   {
@@ -151,7 +154,7 @@ export const keywordMonthlyVolumes = pgTable(
     languageCode: text("language_code").notNull(),
     month: text("month").notNull(),
     searchVolume: integer("search_volume"),
-    capturedAt: text("captured_at").notNull(),
+    capturedAt: capturedAt(),
   },
   (t) => [
     primaryKey({
@@ -162,9 +165,9 @@ export const keywordMonthlyVolumes = pgTable(
         t.locationName,
         t.languageCode,
         t.month,
-        t.capturedAt,
       ],
     }),
+    byDate("keyword_monthly_volumes", t),
   ],
 );
 
@@ -179,9 +182,12 @@ export const serpSnapshots = pgTable(
     locationName: text("location_name"),
     languageCode: text("language_code"),
     device: text("device"),
-    capturedAt: text("captured_at").notNull(),
+    capturedAt: capturedAt(),
   },
-  (t) => [index("serp_snapshots_keyword_idx").on(t.projectId, t.keyword)],
+  (t) => [
+    index("serp_snapshots_keyword_idx").on(t.projectId, t.keyword),
+    byDate("serp_snapshots", t),
+  ],
 );
 
 export const serpResults = pgTable(
@@ -199,49 +205,34 @@ export const serpResults = pgTable(
   (t) => [primaryKey({ columns: [t.snapshotId, t.position] })],
 );
 
-// Each backlink seen for a target, one row per link per fetch.
-// first_seen and last_seen are DataForSEO's crawl dates.
-export const backlinks = pgTable(
-  "backlinks",
+// The domains competing on a set of keywords (one per line), per fetch.
+export const serpCompetitors = pgTable(
+  "serp_competitors",
   {
     projectId: projectId(),
-    target: text("target").notNull(),
-    urlFrom: text("url_from").notNull(),
-    urlTo: text("url_to").notNull(),
-    domainFrom: text("domain_from"),
-    anchor: text("anchor"),
-    dofollow: boolean("dofollow"),
-    domainFromRank: integer("domain_from_rank"),
-    pageFromRank: integer("page_from_rank"),
-    spamScore: integer("spam_score"),
-    firstSeen: text("first_seen"),
-    lastSeen: text("last_seen"),
-    lostDate: text("lost_date"),
-    isLost: boolean("is_lost"),
-    capturedAt: text("captured_at").notNull(),
+    keywords: text("keywords").notNull(),
+    domain: text("domain").notNull(),
+    locationCode: integer("location_code").notNull(),
+    languageCode: text("language_code").notNull(),
+    capturedAt: capturedAt(),
+    avgPosition: doublePrecision("avg_position"),
+    medianPosition: doublePrecision("median_position"),
+    visibility: doublePrecision("visibility"),
+    traffic: doublePrecision("traffic"),
+    keywordsCount: integer("keywords_count"),
   },
   (t) => [
     primaryKey({
-      columns: [t.projectId, t.target, t.urlFrom, t.urlTo, t.capturedAt],
+      columns: [
+        t.projectId,
+        t.keywords,
+        t.domain,
+        t.locationCode,
+        t.languageCode,
+        t.capturedAt,
+      ],
     }),
-  ],
-);
-
-// Each domain linking to a target, one row per domain per fetch.
-export const referringDomains = pgTable(
-  "referring_domains",
-  {
-    projectId: projectId(),
-    target: text("target").notNull(),
-    domain: text("domain").notNull(),
-    backlinks: integer("backlinks"),
-    rank: integer("rank"),
-    spamScore: integer("spam_score"),
-    firstSeen: text("first_seen"),
-    capturedAt: text("captured_at").notNull(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.projectId, t.target, t.domain, t.capturedAt] }),
+    byDate("serp_competitors", t),
   ],
 );
 
@@ -252,7 +243,7 @@ export const localSerpResults = pgTable(
     projectId: projectId(),
     keyword: text("keyword").notNull(),
     area: text("area").notNull(),
-    capturedAt: text("captured_at").notNull(),
+    capturedAt: capturedAt(),
     rank: integer("rank").notNull(),
     cid: text("cid"),
     title: text("title"),
@@ -265,61 +256,8 @@ export const localSerpResults = pgTable(
     primaryKey({
       columns: [t.projectId, t.keyword, t.area, t.capturedAt, t.rank],
     }),
+    byDate("local_serp_results", t),
   ],
-);
-
-// A Google Business Profile as fetched.
-export const businessProfileSnapshots = pgTable(
-  "business_profile_snapshots",
-  {
-    projectId: projectId(),
-    cid: text("cid").notNull(),
-    capturedAt: text("captured_at").notNull(),
-    placeId: text("place_id"),
-    title: text("title"),
-    category: text("category"),
-    rating: doublePrecision("rating"),
-    reviewCount: integer("review_count"),
-    isClaimed: boolean("is_claimed"),
-    phone: text("phone"),
-    website: text("website"),
-    address: text("address"),
-    latitude: doublePrecision("latitude"),
-    longitude: doublePrecision("longitude"),
-  },
-  (t) => [primaryKey({ columns: [t.projectId, t.cid, t.capturedAt] })],
-);
-
-// Each question on a business profile, with its answer, per fetch.
-export const businessQuestions = pgTable(
-  "business_questions",
-  {
-    projectId: projectId(),
-    questionId: text("question_id").notNull(),
-    cid: text("cid"),
-    question: text("question"),
-    author: text("author"),
-    askedAt: text("asked_at"),
-    answer: text("answer"),
-    answeredAt: text("answered_at"),
-    capturedAt: text("captured_at").notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.projectId, t.questionId, t.capturedAt] })],
-);
-
-// Each post (update, offer, event) on a business profile, per fetch.
-export const businessPosts = pgTable(
-  "business_posts",
-  {
-    projectId: projectId(),
-    postKey: text("post_key").notNull(),
-    cid: text("cid"),
-    postedAt: text("posted_at"),
-    text: text("text"),
-    url: text("url"),
-    capturedAt: text("captured_at").notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.projectId, t.postKey, t.capturedAt] })],
 );
 
 // Search Console URL inspections, one row per URL per inspection.
@@ -328,7 +266,7 @@ export const urlInspections = pgTable(
   {
     projectId: projectId(),
     url: text("url").notNull(),
-    inspectedAt: text("inspected_at").notNull(),
+    capturedAt: capturedAt(),
     verdict: text("verdict"),
     coverageState: text("coverage_state"),
     indexingState: text("indexing_state"),
@@ -338,33 +276,8 @@ export const urlInspections = pgTable(
     googleCanonical: text("google_canonical"),
     userCanonical: text("user_canonical"),
   },
-  (t) => [primaryKey({ columns: [t.projectId, t.url, t.inspectedAt] })],
-);
-
-// AI answer mentions of a brand or domain per AI platform, per fetch.
-export const aiMentionSnapshots = pgTable(
-  "ai_mention_snapshots",
-  {
-    projectId: projectId(),
-    target: text("target").notNull(),
-    platform: text("platform").notNull(),
-    locationCode: integer("location_code").notNull(),
-    languageCode: text("language_code").notNull(),
-    capturedAt: text("captured_at").notNull(),
-    mentions: integer("mentions"),
-    aiSearchVolume: integer("ai_search_volume"),
-    impressions: integer("impressions"),
-  },
   (t) => [
-    primaryKey({
-      columns: [
-        t.projectId,
-        t.target,
-        t.platform,
-        t.locationCode,
-        t.languageCode,
-        t.capturedAt,
-      ],
-    }),
+    primaryKey({ columns: [t.projectId, t.url, t.capturedAt] }),
+    byDate("url_inspections", t),
   ],
 );
