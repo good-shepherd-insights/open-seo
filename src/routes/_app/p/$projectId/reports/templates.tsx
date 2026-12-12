@@ -75,6 +75,7 @@ function ReportTemplatesPage() {
             </BackLink>
           }
           title="Report templates"
+          sam="Report templates"
           description="Reusable briefs your agents follow when they write a report: who it is for, which sections it has, and how it should sound."
           actions={
             <Button onClick={() => setForm({})}>

@@ -547,7 +547,19 @@ const EXACT: Record<string, SamQuestion[]> = {
       "The Site audit report, from the audit already run",
     ),
     q("Update my action plan", "Builds the plan again from your latest data"),
-    q("What do my reports say?", "The main points across your saved reports"),
+    q("Make a report template", "A reusable brief SAM saves for your reports"),
+  ],
+  "Report templates": [
+    q("Make a report template", "A reusable brief from what you describe"),
+    q(
+      "Make a template from my last report",
+      "Turns your newest report into a reusable brief",
+    ),
+    q(
+      "Make a report from a template",
+      "Saves a report that follows one of your templates",
+    ),
+    q("Improve my templates", "Clearer sections, audience and tone"),
   ],
   "Your action plan": [
     q("What should I do next?", "The next step and how to start it"),
