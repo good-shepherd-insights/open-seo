@@ -77,8 +77,8 @@ export function TeamSettings() {
     (projectsQuery.data ?? []).map((project) => [project.id, project.name]),
   );
 
-  // Same server call as inviting: for an already-pending address it re-mails
-  // the same link with a refreshed expiry and the same access.
+  // Same server call as inviting: for an already-pending address it cancels
+  // the old link and mails a new one with the access picked now.
   const resendMutation = useMutation({
     mutationKey: RESEND_KEY,
     mutationFn: (invitationId: string) => {
