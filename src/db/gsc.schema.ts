@@ -8,7 +8,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
-import { organization } from "./better-auth-schema";
+import { organization, user } from "./better-auth-schema";
 import { projects } from "./app.schema";
 
 // Connected Google Search Console property per project.
@@ -111,6 +111,8 @@ export const bingConnections = sqliteTable(
     accessToken: text("access_token").notNull(),
     refreshToken: text("refresh_token"),
     accessTokenExpiresAt: text("access_token_expires_at").notNull(),
+    // Set when Bing refuses the grant, cleared by the next consent.
+    reconnectRequiredAt: text("reconnect_required_at"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),
@@ -169,3 +171,23 @@ export const googleWriteLocks = sqliteTable("google_write_locks", {
   key: text("key").primaryKey(),
   lockedUntil: text("locked_until").notNull(),
 });
+
+// Google grants Google refused (revoked or expired), keyed like the Better Auth
+// `account` row they mark, whose schema is generated and can't hold the flag.
+// Set by the GSC and GA4 clients, deleted when a new consent saves the grant.
+export const googleGrantReconnects = sqliteTable(
+  "google_grant_reconnects",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    providerId: text("provider_id").notNull(),
+    accountId: text("account_id").notNull(),
+    reconnectRequiredAt: text("reconnect_required_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.userId, table.providerId, table.accountId],
+    }),
+  ],
+);

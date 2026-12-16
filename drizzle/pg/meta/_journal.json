@@ -512,6 +512,13 @@
       "when": 1797297782083,
       "tag": "0072_lethal_zaran",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797454765214,
+      "tag": "0073_chubby_retro_girl",
+      "breakpoints": true
     }
   ]
 }

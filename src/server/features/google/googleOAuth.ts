@@ -34,6 +34,7 @@ import {
   getCodeVerifier,
 } from "./googleOAuthState";
 import { ownGoogleCallbackDisabled } from "./googleAccess";
+import { clearGoogleGrantReconnect } from "./googleGrantReconnect";
 import { allowGrantedWrite } from "@/server/features/gsc/services/allowGrantedWrite";
 import { GOOGLE_WRITE_SCOPES, type GoogleWriteKind } from "@/shared/gsc";
 
@@ -179,6 +180,7 @@ async function upsertGrant(input: {
         updatedAt: new Date(),
       },
     });
+  await clearGoogleGrantReconnect(accountValues);
 }
 
 /** Google's token endpoint; null when it rejects the grant. A slow endpoint

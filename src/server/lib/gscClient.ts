@@ -1,6 +1,7 @@
 import { getGoogleAccessToken } from "@/server/features/google/googleOAuth";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleFetch } from "@/server/features/google/gatewayGoogle";
+import { markGoogleGrantReconnect } from "@/server/features/google/googleGrantReconnect";
 import {
   GSC_OAUTH_PROVIDER_ID,
   type GscPlatformProperty,
@@ -108,6 +109,19 @@ function messageForStatus(status: number, body: string): string {
   return `Search Console API error (${status}): ${body.slice(0, 300)}`;
 }
 
+/** Google refused the grant itself (isExpectedGrantFailure's 401/403). A
+ *  write's 403 means a missing write scope or Owner role, and a disabled API
+ *  is a setup fault: neither is fixed by reconnecting. */
+function refusesGrant(error: GscApiError, url: string, method = "GET") {
+  if (error.status === 401) return true;
+  return (
+    error.status === 403 &&
+    !error.apiDisabled &&
+    method !== "PUT" &&
+    !url.startsWith(INDEXING_API_BASE)
+  );
+}
+
 /** Free Google Search Console client. Unlike the DataForSEO client it does NOT
  *  meter credits — GSC is first-party data with no per-call cost. Access tokens
  *  come from (and are auto-refreshed against) the connector's stored
@@ -119,16 +133,23 @@ export function createGscClient(opts: {
   // One mint per client: a client lives for a single service call, and
   // concurrent requests (inspectUrls fans out) must not race the refresh.
   let tokenPromise: Promise<string> | undefined;
+  const markReconnect = () =>
+    markGoogleGrantReconnect({
+      providerId: GSC_OAUTH_PROVIDER_ID,
+      userId: opts.userId,
+      accountId: opts.gscAccountId,
+    });
   function getToken(): Promise<string> {
     tokenPromise ??= getGoogleAccessToken({
       providerId: GSC_OAUTH_PROVIDER_ID,
       userId: opts.userId,
       accountId: opts.gscAccountId,
-    }).catch((error: unknown) => {
+    }).catch(async (error: unknown) => {
       tokenPromise = undefined;
       // A slow token endpoint is an outage, not a revoked grant: request()
       // reports it as one rather than prompting a reconnect.
       if (error instanceof Error && error.name === "TimeoutError") throw error;
+      await markReconnect();
       throw new GscTokenError(
         "Could not mint a Search Console access token (grant revoked or expired).",
         error,
@@ -145,6 +166,7 @@ export function createGscClient(opts: {
   async function authenticated(): Promise<{
     fetch: typeof fetch;
     headers: Record<string, string>;
+    ownGrant: boolean;
   }> {
     if ((await getGoogleAccessMode()) === "gateway") {
       const gatewayFetch = await getGatewayGoogleFetch(opts.userId);
@@ -153,11 +175,12 @@ export function createGscClient(opts: {
           "Google isn't reachable through the Every App gateway here.",
         );
       }
-      return { fetch: gatewayFetch, headers: {} };
+      return { fetch: gatewayFetch, headers: {}, ownGrant: false };
     }
     return {
       fetch,
       headers: { Authorization: `Bearer ${await getToken()}` },
+      ownGrant: true,
     };
   }
 
@@ -167,12 +190,14 @@ export function createGscClient(opts: {
   ): Promise<T> {
     const hasBody = init?.body !== undefined;
     let response: Response;
+    let ownGrant = false;
     try {
-      const { fetch: send, headers } = await authenticated();
-      response = await send(url, {
+      const auth = await authenticated();
+      ownGrant = auth.ownGrant;
+      response = await auth.fetch(url, {
         method: init?.method ?? "GET",
         headers: {
-          ...headers,
+          ...auth.headers,
           ...(hasBody ? { "Content-Type": "application/json" } : {}),
         },
         body: hasBody ? JSON.stringify(init?.body) : undefined,
@@ -189,11 +214,15 @@ export function createGscClient(opts: {
     }
     if (!response.ok) {
       const body = await response.text().catch(() => "");
-      throw new GscApiError(
+      const error = new GscApiError(
         response.status,
         messageForStatus(response.status, body),
         body,
       );
+      if (ownGrant && refusesGrant(error, url, init?.method)) {
+        await markReconnect();
+      }
+      throw error;
     }
     // sitemaps.submit answers with an empty body.
     const text = await response.text();

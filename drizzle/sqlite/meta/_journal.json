@@ -666,6 +666,13 @@
       "when": 1797297778934,
       "tag": "0094_lonely_santa_claus",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "6",
+      "when": 1797454757883,
+      "tag": "0095_rare_wendell_rand",
+      "breakpoints": true
     }
   ]
 }

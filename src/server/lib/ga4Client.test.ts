@@ -9,11 +9,15 @@ import {
 
 const mocks = vi.hoisted(() => ({
   getAccessToken: vi.fn(),
+  markReconnect: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
 }));
 
 vi.mock("@/server/features/google/googleOAuth", () => ({
   getGoogleAccessToken: mocks.getAccessToken,
+}));
+vi.mock("@/server/features/google/googleGrantReconnect", () => ({
+  markGoogleGrantReconnect: mocks.markReconnect,
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -116,6 +120,9 @@ describe("ga4Client admin API", () => {
         Ga4AdminApiError,
       );
       await expect(client.listProperties()).rejects.toMatchObject({ status });
+      // Only Google's 401 says the grant itself is dead.
+      expect(mocks.markReconnect).toHaveBeenCalledTimes(status === 401 ? 2 : 0);
+      mocks.markReconnect.mockClear();
     },
   );
 
@@ -127,6 +134,12 @@ describe("ga4Client admin API", () => {
         ga4AccountId: "google-sub-a",
       }).listProperties(),
     ).rejects.toBeInstanceOf(Ga4TokenError);
+    expect(mocks.markReconnect).toHaveBeenCalledWith({
+      providerId: "google-analytics",
+      userId: "u1",
+      accountId: "google-sub-a",
+    });
+    mocks.markReconnect.mockClear();
   });
 
   it("reports a token endpoint timeout as an outage, not a revoked grant", async () => {
@@ -139,6 +152,7 @@ describe("ga4Client admin API", () => {
         ga4AccountId: "google-sub-a",
       }).listProperties(),
     ).rejects.toBeInstanceOf(Ga4AdminApiError);
+    expect(mocks.markReconnect).not.toHaveBeenCalled();
   });
 });
 

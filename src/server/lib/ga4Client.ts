@@ -4,6 +4,7 @@ import { serviceUnavailable } from "@/shared/errors";
 import { getGoogleAccessToken } from "@/server/features/google/googleOAuth";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleFetch } from "@/server/features/google/gatewayGoogle";
+import { markGoogleGrantReconnect } from "@/server/features/google/googleGrantReconnect";
 import {
   Ga4AdminApiError,
   Ga4DataApiError,
@@ -135,10 +136,16 @@ type Ga4PropertySummary = {
 
 type Ga4Property = z.infer<typeof propertySchema>;
 
-async function getGa4AccessToken(opts: {
-  userId: string;
-  ga4AccountId: string;
-}): Promise<string> {
+type Ga4Grant = { userId: string; ga4AccountId: string };
+
+const markReconnect = (opts: Ga4Grant) =>
+  markGoogleGrantReconnect({
+    providerId: GA4_OAUTH_PROVIDER_ID,
+    userId: opts.userId,
+    accountId: opts.ga4AccountId,
+  });
+
+async function getGa4AccessToken(opts: Ga4Grant): Promise<string> {
   try {
     return await getGoogleAccessToken({
       providerId: GA4_OAUTH_PROVIDER_ID,
@@ -154,6 +161,7 @@ async function getGa4AccessToken(opts: {
         "Google Analytics is temporarily unavailable.",
       );
     }
+    await markReconnect(opts);
     throw new Ga4TokenError(
       "Could not mint a Google Analytics access token.",
       error,
@@ -177,10 +185,7 @@ type Authenticated = { fetch: typeof fetch; headers: Record<string, string> };
  * once per client: behind the gateway, the gateway's fetch with the
  * member's token on it (gatewayGoogle.ts); otherwise OpenSEO's own grant.
  */
-async function authenticateGa4(opts: {
-  userId: string;
-  ga4AccountId: string;
-}): Promise<Authenticated> {
+async function authenticateGa4(opts: Ga4Grant): Promise<Authenticated> {
   if ((await getGoogleAccessMode()) === "gateway") {
     const gatewayFetch = await getGatewayGoogleFetch(opts.userId);
     if (!gatewayFetch) {
@@ -191,12 +196,17 @@ async function authenticateGa4(opts: {
     return { fetch: gatewayFetch, headers: {} };
   }
   return {
-    fetch,
+    // Only a 401 is the grant: GA4's 403 is a property access or API setting.
+    fetch: async (input, init) => {
+      const response = await fetch(input, init);
+      if (response.status === 401) await markReconnect(opts);
+      return response;
+    },
     headers: { Authorization: `Bearer ${await getGa4AccessToken(opts)}` },
   };
 }
 
-function memoizedGa4Access(opts: { userId: string; ga4AccountId: string }) {
+function memoizedGa4Access(opts: Ga4Grant) {
   let authenticated: Promise<Authenticated> | undefined;
   return () => (authenticated ??= authenticateGa4(opts));
 }

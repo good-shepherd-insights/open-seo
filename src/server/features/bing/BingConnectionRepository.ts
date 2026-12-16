@@ -41,6 +41,7 @@ async function saveGrant(input: {
       set: {
         ...input,
         siteUrl: null,
+        reconnectRequiredAt: null,
         updatedAt: sql`(current_timestamp)`,
       },
     });
@@ -57,6 +58,14 @@ async function updateTokens(
   await db
     .update(bingConnections)
     .set({ ...tokens, updatedAt: sql`(current_timestamp)` })
+    .where(eq(bingConnections.id, id));
+}
+
+/** Bing refused the grant; kept until the next consent (saveGrant). */
+async function markReconnect(id: string): Promise<void> {
+  await db
+    .update(bingConnections)
+    .set({ reconnectRequiredAt: new Date().toISOString() })
     .where(eq(bingConnections.id, id));
 }
 
@@ -77,6 +86,7 @@ export const BingConnectionRepository = {
   getByProjectId,
   saveGrant,
   updateTokens,
+  markReconnect,
   setSite,
   deleteByProjectId,
 };

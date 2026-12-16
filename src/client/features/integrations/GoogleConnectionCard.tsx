@@ -55,10 +55,16 @@ export function GoogleConnectionCard({
 
   const connectionOptions = googleConnectionOptions(provider, projectId);
   const connectionKey = connectionOptions.queryKey;
-  const connectionQuery = useQuery(connectionOptions);
+  // Data pages show this card when a read fails, which may have just marked
+  // the grant expired, so a cached status can't be trusted here.
+  const connectionQuery = useQuery({
+    ...connectionOptions,
+    refetchOnMount: "always",
+  });
   const connection = connectionQuery.data;
   const connectionUnavailable = connectionQuery.isError && !connection;
   const connected = Boolean(connection?.connected);
+  const expired = connection?.requiresReconnect === true;
   const hasGrant = Boolean(connection?.currentUserHasGrant);
   const canManage = connection?.canManage === true;
   const needsGoogleOAuthSetup =
@@ -157,6 +163,7 @@ export function GoogleConnectionCard({
           hidden={connectionQuery.isPending || connectionUnavailable}
           prominent={prominent}
           connected={connected}
+          expired={expired}
           setupRequired={needsGoogleOAuthSetup}
         />
       }
@@ -189,6 +196,9 @@ export function GoogleConnectionCard({
           detail={connection?.propertyDetail}
           canManageAccounts={hasGrant}
           email={connection?.connectedByEmail}
+          name={config.name}
+          expired={expired}
+          onReconnect={handleConnect}
           onChange={startPicking}
           onDisconnect={() => {
             setPropertyMutation.reset();
@@ -263,27 +273,37 @@ function ConnectionChangeError({ error }: { error: unknown }) {
 function ConnectionStatusPill({
   hidden,
   prominent,
-  connected: linked,
+  connected,
+  expired,
   setupRequired,
 }: {
   hidden: boolean;
   prominent?: boolean;
   connected: boolean;
+  expired: boolean;
   setupRequired: boolean;
 }) {
   // The pitch already says it isn't connected.
-  if (hidden || (prominent && !linked && !setupRequired)) return null;
-  const connected = linked && !setupRequired;
+  if (hidden || (prominent && !connected && !setupRequired)) return null;
+  const label = setupRequired
+    ? "Setup required"
+    : !connected
+      ? "Not connected"
+      : expired
+        ? "Reconnect needed"
+        : "Connected";
   return (
     <Badge
-      variant={connected ? "success" : setupRequired ? "warning" : "outline"}
+      variant={
+        label === "Connected"
+          ? "success"
+          : label === "Not connected"
+            ? "outline"
+            : "warning"
+      }
     >
       <span className="size-1.5 rounded-full bg-current" />
-      {connected
-        ? "Connected"
-        : setupRequired
-          ? "Setup required"
-          : "Not connected"}
+      {label}
     </Badge>
   );
 }

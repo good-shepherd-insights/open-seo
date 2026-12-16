@@ -184,6 +184,7 @@ export const {
   gscDaily,
   googleWriteAttempts,
   googleWriteLocks,
+  googleGrantReconnects,
   ga4Daily,
   businessReviews,
   domainSnapshots,

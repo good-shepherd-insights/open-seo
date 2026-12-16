@@ -74,7 +74,7 @@ beforeAll(async () => {
   await client.executeMultiple(`CREATE TABLE bing_connections (
     id text PRIMARY KEY, project_id text NOT NULL, organization_id text NOT NULL,
     site_url text, connected_by_user_id text NOT NULL, access_token text NOT NULL,
-    refresh_token text, access_token_expires_at text NOT NULL,
+    refresh_token text, access_token_expires_at text NOT NULL, reconnect_required_at text,
     created_at text NOT NULL DEFAULT (current_timestamp),
     updated_at text NOT NULL DEFAULT (current_timestamp));
     CREATE UNIQUE INDEX bing_connections_project_idx ON bing_connections (project_id);`);
@@ -196,6 +196,27 @@ describe("Bing OAuth", () => {
     await expect(oauth.getBingAccessToken(connection)).rejects.toBeInstanceOf(
       oauth.BingReconnectError,
     );
+  });
+
+  it("keeps a refused grant marked until the next consent", async () => {
+    const { BingService } = await import("./BingService");
+    mocks.fetch.mockResolvedValue(new Response("{}", { status: 400 }));
+    await expiredConnection();
+
+    expect(await BingService.getReport("project-1")).toEqual({
+      status: "reconnect",
+    });
+    expect(await BingService.getStatus("project-1")).toMatchObject({
+      requiresReconnect: true,
+    });
+
+    mocks.fetch.mockResolvedValue(
+      json({ access_token: "a2", expires_in: 3599 }),
+    );
+    await callback(await startState(), "user-1");
+    expect(await BingService.getStatus("project-1")).toMatchObject({
+      requiresReconnect: false,
+    });
   });
 });
 

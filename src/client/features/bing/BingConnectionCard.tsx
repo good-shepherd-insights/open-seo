@@ -9,6 +9,7 @@ import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { GoogleLinkErrorAlert } from "@/client/features/integrations/GoogleLinkErrorAlert";
+import { ReconnectNotice } from "@/client/features/integrations/ReconnectNotice";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { disconnectBing, startBingLink } from "@/serverFunctions/bing";
@@ -61,6 +62,7 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
   // The browser stays on the page until Bing's sign-in loads.
   const linking = link.isPending || link.isSuccess;
   const connected = Boolean(connection?.siteUrl);
+  const expired = connection?.requiresReconnect === true;
   const canManage = connection?.canManage === true;
   const picking =
     canManage && Boolean(connection?.linked) && (changing ?? !connected);
@@ -69,7 +71,9 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
     : !connection.configured
       ? "Not available"
       : connected
-        ? "Connected"
+        ? expired
+          ? "Reconnect needed"
+          : "Connected"
         : connection.linked
           ? "Setup required"
           : "Not connected";
@@ -83,9 +87,9 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
             variant={
               pill === "Connected"
                 ? "success"
-                : pill === "Setup required"
-                  ? "warning"
-                  : "outline"
+                : pill === "Not connected" || pill === "Not available"
+                  ? "outline"
+                  : "warning"
             }
           >
             <span className="size-1.5 rounded-full bg-current" />
@@ -123,6 +127,19 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
         />
       ) : connected ? (
         <div className="space-y-4">
+          {expired ? (
+            <ReconnectNotice name="Bing">
+              {canManage ? (
+                <Button
+                  size="sm"
+                  disabled={linking}
+                  onClick={() => link.mutate()}
+                >
+                  Reconnect
+                </Button>
+              ) : null}
+            </ReconnectNotice>
+          ) : null}
           <div className="min-w-0 space-y-1">
             <p className="break-words text-sm font-semibold">
               {connection.siteUrl}
