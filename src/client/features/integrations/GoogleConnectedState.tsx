@@ -34,12 +34,17 @@ export function GoogleConnectedState({
   return (
     <div className="space-y-4">
       {expired ? (
-        <ReconnectNotice name={name} ownGrant={ownGrant} ownerEmail={email}>
-          {canManage ? (
-            <Button size="sm" disabled={disabled} onClick={onReconnect}>
-              Reconnect
-            </Button>
-          ) : null}
+        <ReconnectNotice
+          name={name}
+          help={
+            ownGrant && canManage
+              ? undefined
+              : `Ask ${email ?? "the person who connected it"} to reconnect it${canManage ? ", or use Change to connect your own account" : ""}.`
+          }
+        >
+          <Button size="sm" disabled={disabled} onClick={onReconnect}>
+            Reconnect
+          </Button>
         </ReconnectNotice>
       ) : null}
       <div className="min-w-0">

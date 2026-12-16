@@ -14,7 +14,7 @@ export const getBingConnection = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(projectScopedSchema)
   .handler(async ({ context }) => ({
-    ...(await BingService.getStatus(context.projectId, context.userId)),
+    ...(await BingService.getStatus(context.projectId)),
     canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
   }));
 

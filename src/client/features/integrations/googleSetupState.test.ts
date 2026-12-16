@@ -147,7 +147,7 @@ describe("expired connection", () => {
       const html = renderSetup(surface, true, true, true, {
         requiresReconnect: true,
       });
-      expect(html).toContain(`Your ${name} connection expired`);
+      expect(html).toContain(`The ${name} connection expired`);
       expect(html).toContain("Reconnect to load your data.");
       expect(html).toMatch(/>Reconnect<\/button>/);
       expect(html).toContain("Reconnect needed");
@@ -179,6 +179,7 @@ describe("expired connection", () => {
     });
     expect(html).toContain("connection expired");
     expect(html).not.toMatch(/>Reconnect<\/button>/);
+    expect(html).not.toContain("use Change");
   });
 
   it("asks a teammate to get the owner to reconnect, or change it", () => {
@@ -188,7 +189,7 @@ describe("expired connection", () => {
     });
     expect(html).toContain("The Search Console connection expired");
     expect(html).toContain(
-      "This connection expired. Ask owner@example.com to reconnect, or use Change to connect your own account.",
+      "Ask owner@example.com to reconnect it, or use Change to connect your own account.",
     );
     expect(html).not.toMatch(/>Reconnect<\/button>/);
     expect(html).toContain("Change property or account");

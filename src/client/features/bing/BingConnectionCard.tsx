@@ -113,17 +113,19 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
           {expired ? (
             <ReconnectNotice
               name="Bing"
-              ownGrant={connection.connectedByCurrentUser}
+              help={
+                canManage
+                  ? undefined
+                  : "Ask someone who manages this project to reconnect it."
+              }
             >
-              {canManage ? (
-                <Button
-                  size="sm"
-                  disabled={linking}
-                  onClick={() => link.mutate()}
-                >
-                  {linking ? "Opening Bing…" : "Reconnect"}
-                </Button>
-              ) : null}
+              <Button
+                size="sm"
+                disabled={linking}
+                onClick={() => link.mutate()}
+              >
+                {linking ? "Opening Bing…" : "Reconnect"}
+              </Button>
             </ReconnectNotice>
           ) : null}
           <div className="min-w-0 space-y-1">

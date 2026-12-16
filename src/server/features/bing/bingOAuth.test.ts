@@ -208,7 +208,7 @@ describe("Bing OAuth", () => {
     await expect(BingService.getReport("project-1")).rejects.toMatchObject({
       code: "UPSTREAM_UNAVAILABLE",
     });
-    expect(await BingService.getStatus("project-1", "user-1")).toMatchObject({
+    expect(await BingService.getStatus("project-1")).toMatchObject({
       requiresReconnect: false,
     });
   });
@@ -224,22 +224,21 @@ describe("Bing OAuth", () => {
     expect(await BingService.getReport("project-1")).toEqual({
       status: "reconnect",
     });
-    expect(await BingService.getStatus("project-1", "user-1")).toMatchObject({
+    expect(await BingService.getStatus("project-1")).toMatchObject({
       requiresReconnect: true,
-      connectedByCurrentUser: true,
     });
 
     mocks.fetch.mockImplementation(async () =>
       json({ access_token: "a2", expires_in: 3599 }),
     );
     await callback(await startState(), "user-1");
-    expect(await BingService.getStatus("project-1", "user-1")).toMatchObject({
+    expect(await BingService.getStatus("project-1")).toMatchObject({
       requiresReconnect: false,
       siteUrl: "https://x/",
     });
     // A consent on a working grant may be another account: pick again.
     await callback(await startState(), "user-1");
-    expect(await BingService.getStatus("project-1", "user-1")).toMatchObject({
+    expect(await BingService.getStatus("project-1")).toMatchObject({
       siteUrl: null,
     });
   });

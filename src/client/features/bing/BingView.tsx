@@ -193,7 +193,11 @@ export function BingView({
   ) : reconnect ? (
     <ReconnectNotice
       name="Bing"
-      ownGrant={Boolean(connectionQuery.data?.connectedByCurrentUser)}
+      help={
+        connectionQuery.data?.canManage
+          ? undefined
+          : "Ask someone who manages this project to reconnect it."
+      }
     >
       <ConnectLink projectId={projectId} label="Reconnect" />
     </ReconnectNotice>

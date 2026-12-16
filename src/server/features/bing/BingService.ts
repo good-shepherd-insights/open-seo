@@ -30,7 +30,7 @@ async function withToken<T>(
   }
 }
 
-async function getStatus(projectId: string, userId: string) {
+async function getStatus(projectId: string) {
   const [connection, config] = await Promise.all([
     BingConnectionRepository.getByProjectId(projectId),
     getBingOAuthConfig(),
@@ -40,8 +40,6 @@ async function getStatus(projectId: string, userId: string) {
     linked: connection !== null,
     siteUrl: connection?.siteUrl ?? null,
     requiresReconnect: Boolean(connection?.reconnectRequiredAt),
-    // Only the grant's owner can renew it; others ask them or replace it.
-    connectedByCurrentUser: connection?.connectedByUserId === userId,
   };
 }
 
