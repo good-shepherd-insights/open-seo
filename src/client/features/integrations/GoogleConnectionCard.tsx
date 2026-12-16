@@ -55,12 +55,8 @@ export function GoogleConnectionCard({
 
   const connectionOptions = googleConnectionOptions(provider, projectId);
   const connectionKey = connectionOptions.queryKey;
-  // Data pages show this card when a read fails, which may have just marked
-  // the grant expired, so a cached status can't be trusted here.
-  const connectionQuery = useQuery({
-    ...connectionOptions,
-    refetchOnMount: "always",
-  });
+  const { connectionQuery, loading } =
+    useRecheckedConnection(connectionOptions);
   const connection = connectionQuery.data;
   const connectionUnavailable = connectionQuery.isError && !connection;
   const connected = Boolean(connection?.connected);
@@ -160,7 +156,7 @@ export function GoogleConnectionCard({
       icon={<Logo className="size-5" />}
       action={
         <ConnectionStatusPill
-          hidden={connectionQuery.isPending || connectionUnavailable}
+          hidden={loading || connectionUnavailable}
           prominent={prominent}
           connected={connected}
           expired={expired}
@@ -169,7 +165,7 @@ export function GoogleConnectionCard({
       }
     >
       <GoogleLinkErrorAlert provider={provider} className="mb-4" />
-      {connectionQuery.isPending ? (
+      {loading ? (
         <div
           role="status"
           aria-label="Loading connection"
@@ -259,6 +255,25 @@ export function GoogleConnectionCard({
       ) : null}
     </CardShell>
   );
+}
+
+/**
+ * Data pages show this card when a read fails, which may have just marked the
+ * grant expired, so the status is re-read on mount. Until that lands, a cached
+ * "Connected" that doesn't already say it expired shows as loading.
+ */
+function useRecheckedConnection(
+  options: ReturnType<typeof googleConnectionOptions>,
+) {
+  const [mountedAt] = React.useState(Date.now);
+  const connectionQuery = useQuery({ ...options, refetchOnMount: "always" });
+  const { data, dataUpdatedAt, isFetching, isPending } = connectionQuery;
+  const unchecked =
+    isFetching &&
+    dataUpdatedAt < mountedAt &&
+    data?.connected === true &&
+    !data.requiresReconnect;
+  return { connectionQuery, loading: isPending || unchecked };
 }
 
 function ConnectionChangeError({ error }: { error: unknown }) {

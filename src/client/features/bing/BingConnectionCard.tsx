@@ -66,35 +66,18 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
   const canManage = connection?.canManage === true;
   const picking =
     canManage && Boolean(connection?.linked) && (changing ?? !connected);
-  const pill = !connection
-    ? null
-    : !connection.configured
-      ? "Not available"
-      : connected
-        ? expired
-          ? "Reconnect needed"
-          : "Connected"
-        : connection.linked
-          ? "Setup required"
-          : "Not connected";
 
   return (
     <CardShell
       title="Bing Webmaster Tools"
       action={
-        pill ? (
-          <Badge
-            variant={
-              pill === "Connected"
-                ? "success"
-                : pill === "Not connected" || pill === "Not available"
-                  ? "outline"
-                  : "warning"
-            }
-          >
-            <span className="size-1.5 rounded-full bg-current" />
-            {pill}
-          </Badge>
+        connection ? (
+          <BingStatusPill
+            configured={connection.configured}
+            linked={connection.linked}
+            connected={connected}
+            expired={expired}
+          />
         ) : null
       }
     >
@@ -135,7 +118,7 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
                   disabled={linking}
                   onClick={() => link.mutate()}
                 >
-                  Reconnect
+                  {linking ? "Opening Bing…" : "Reconnect"}
                 </Button>
               ) : null}
             </ReconnectNotice>
@@ -264,5 +247,41 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
         />
       ) : null}
     </CardShell>
+  );
+}
+
+function BingStatusPill({
+  configured,
+  linked,
+  connected,
+  expired,
+}: {
+  configured: boolean;
+  linked: boolean;
+  connected: boolean;
+  expired: boolean;
+}) {
+  const pill = !configured
+    ? "Not available"
+    : connected
+      ? expired
+        ? "Reconnect needed"
+        : "Connected"
+      : linked
+        ? "Setup required"
+        : "Not connected";
+  return (
+    <Badge
+      variant={
+        pill === "Connected"
+          ? "success"
+          : pill === "Not connected" || pill === "Not available"
+            ? "outline"
+            : "warning"
+      }
+    >
+      <span className="size-1.5 rounded-full bg-current" />
+      {pill}
+    </Badge>
   );
 }

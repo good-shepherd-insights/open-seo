@@ -47,10 +47,12 @@ function renderSetup(
     connectionError,
     accounts,
     requiresReconnect = false,
+    rechecking = false,
   }: {
     connectionError?: "initial" | "refetch";
     accounts?: GooglePickerAccount[];
     requiresReconnect?: boolean;
+    rechecking?: boolean;
   } = {},
 ) {
   const client = new QueryClient({
@@ -72,6 +74,12 @@ function renderSetup(
       { accounts },
     );
   }
+  // The card re-reads the status on mount; unless `rechecking`, the cached
+  // status already came from that re-read.
+  client
+    .getQueryCache()
+    .find({ queryKey: [`${provider}Connection`, "project-a"] })
+    ?.setState({ dataUpdatedAt: rechecking ? 0 : Date.now() + 60_000 });
   if (connectionError) {
     client
       .getQueryCache()
@@ -147,6 +155,17 @@ describe("expired connection", () => {
     const html = renderSetup("gsc", true, true);
     expect(html).toContain("Connected");
     expect(html).not.toContain("connection expired");
+  });
+
+  it("holds a cached Connected while the status is re-read", () => {
+    const html = renderSetup("gsc", true, true, true, { rechecking: true });
+    expect(html).toContain("Loading connection");
+    expect(html).not.toContain("Connected");
+    const expired = renderSetup("gsc", true, true, true, {
+      rechecking: true,
+      requiresReconnect: true,
+    });
+    expect(expired).toContain("connection expired");
   });
 
   it("leaves the reconnect to someone who can manage connections", () => {

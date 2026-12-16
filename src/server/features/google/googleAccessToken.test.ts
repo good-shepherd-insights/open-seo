@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   selectLimit: vi.fn(),
   updateSet: vi.fn(),
   getAuth: vi.fn(),
+  markReconnect: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -29,6 +30,9 @@ vi.mock("@/db", () => ({
   },
 }));
 vi.mock("@/lib/auth", () => ({ getAuth: mocks.getAuth }));
+vi.mock("./googleGrantReconnect", () => ({
+  markGoogleGrantReconnect: mocks.markReconnect,
+}));
 vi.mock("./oauth-config", () => ({
   getGoogleOAuthClientConfig: mocks.getGoogleOAuthClientConfig,
 }));
@@ -37,6 +41,7 @@ describe("getGoogleAccessToken", () => {
   const userId = "user-1";
   const grant = {
     id: "account-row",
+    accountId: "google-sub",
     accessToken: "stored-access",
     refreshToken: "stored-refresh",
     accessTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1_000),
@@ -54,6 +59,7 @@ describe("getGoogleAccessToken", () => {
       }),
     });
     vi.stubGlobal("fetch", mocks.fetch);
+    mocks.markReconnect.mockClear();
   });
 
   it("returns the stored token while it is fresh", async () => {
@@ -105,17 +111,45 @@ describe("getGoogleAccessToken", () => {
       getGoogleAccessToken({ userId, providerId: "google-search-console" }),
     ).rejects.toThrow(/cannot be refreshed/);
     expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.markReconnect).toHaveBeenCalledWith({
+      userId,
+      providerId: "google-search-console",
+      accountId: "google-sub",
+    });
   });
 
-  it("rejects when Google refuses the refresh", async () => {
+  it("rejects and marks the grant when Google refuses the refresh", async () => {
     mocks.selectLimit.mockResolvedValue([
       { ...grant, accessTokenExpiresAt: null },
     ]);
-    mocks.fetch.mockResolvedValue(new Response("", { status: 400 }));
+    mocks.fetch.mockResolvedValue(
+      Response.json({ error: "invalid_grant" }, { status: 400 }),
+    );
 
     await expect(
       getGoogleAccessToken({ userId, providerId: "google-analytics" }),
     ).rejects.toThrow(/refused to refresh/);
     expect(mocks.updateSet).not.toHaveBeenCalled();
+    expect(mocks.markReconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a token endpoint 5xx", () => new Response("", { status: 503 })],
+    [
+      "a network error",
+      () => {
+        throw new TypeError("fetch failed");
+      },
+    ],
+  ])("leaves the grant unmarked on %s", async (_label, respond) => {
+    mocks.selectLimit.mockResolvedValue([
+      { ...grant, accessTokenExpiresAt: null },
+    ]);
+    mocks.fetch.mockImplementation(async () => respond());
+
+    await expect(
+      getGoogleAccessToken({ userId, providerId: "google-analytics" }),
+    ).rejects.toThrow();
+    expect(mocks.markReconnect).not.toHaveBeenCalled();
   });
 });

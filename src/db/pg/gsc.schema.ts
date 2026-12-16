@@ -168,7 +168,8 @@ export const googleWriteLocks = pgTable("google_write_locks", {
 
 // Google grants Google refused (revoked or expired), keyed like the Better Auth
 // `account` row they mark, whose schema is generated and can't hold the flag.
-// Set by the GSC and GA4 clients, deleted when a new consent saves the grant.
+// Set when Google refuses a refresh or answers 401, deleted when a new consent
+// saves the grant.
 export const googleGrantReconnects = pgTable(
   "google_grant_reconnects",
   {

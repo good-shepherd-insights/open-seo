@@ -151,7 +151,7 @@ describe("gscClient", () => {
 
   it.each([
     { status: 401, body: "unauthorized", marked: true },
-    { status: 403, body: "forbidden", marked: true },
+    { status: 403, body: "forbidden", marked: false },
     { status: 403, body: "SERVICE_DISABLED", marked: false },
     { status: 429, body: "slow down", marked: false },
   ])(
@@ -176,20 +176,6 @@ describe("gscClient", () => {
       );
     },
   );
-
-  it("does not mark the grant when a write is refused for its scope", async () => {
-    mocks.fetch.mockImplementation(
-      async () => new Response("no", { status: 403 }),
-    );
-    const client = createGscClient({ userId: "u1" });
-    await expect(
-      client.submitSitemap("https://x/", "https://x/sitemap.xml"),
-    ).rejects.toMatchObject({ status: 403 });
-    await expect(client.publishUrlUpdated("https://x/a")).rejects.toMatchObject(
-      { status: 403 },
-    );
-    expect(mocks.markReconnect).not.toHaveBeenCalled();
-  });
 
   it("maps 429 to a rate-limit GscApiError", async () => {
     mocks.fetch.mockResolvedValue(jsonResponse({ error: "slow down" }, 429));
@@ -217,11 +203,6 @@ describe("gscClient", () => {
     await expect(
       createGscClient({ userId: "u1" }).listSites(),
     ).rejects.toBeInstanceOf(GscTokenError);
-    expect(mocks.markReconnect).toHaveBeenCalledWith({
-      providerId: "google-search-console",
-      userId: "u1",
-      accountId: undefined,
-    });
   });
 
   it("reports a token endpoint timeout as an outage, not a revoked grant", async () => {
@@ -231,6 +212,5 @@ describe("gscClient", () => {
     await expect(
       createGscClient({ userId: "u1" }).listSites(),
     ).rejects.toMatchObject({ name: "GscApiError", status: 504 });
-    expect(mocks.markReconnect).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the whole Google grant lifecycle: consent, callback, refresh, revoke */
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -34,7 +35,10 @@ import {
   getCodeVerifier,
 } from "./googleOAuthState";
 import { ownGoogleCallbackDisabled } from "./googleAccess";
-import { clearGoogleGrantReconnect } from "./googleGrantReconnect";
+import {
+  clearGoogleGrantReconnect,
+  markGoogleGrantReconnect,
+} from "./googleGrantReconnect";
 import { allowGrantedWrite } from "@/server/features/gsc/services/allowGrantedWrite";
 import { GOOGLE_WRITE_SCOPES, type GoogleWriteKind } from "@/shared/gsc";
 
@@ -183,9 +187,9 @@ async function upsertGrant(input: {
   await clearGoogleGrantReconnect(accountValues);
 }
 
-/** Google's token endpoint; null when it rejects the grant. A slow endpoint
- *  rejects with a TimeoutError instead, which callers must not read as a
- *  revoked grant. */
+/** Google's token endpoint; null when it refuses the grant (400
+ *  invalid_grant, 401). Any other failure throws (a slow endpoint with a
+ *  TimeoutError), which callers must not read as a revoked grant. */
 async function fetchTokens(params: Record<string, string>) {
   const response = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
@@ -193,7 +197,10 @@ async function fetchTokens(params: Record<string, string>) {
     body: new URLSearchParams(params),
     signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
   });
-  if (!response.ok) return null;
+  if (response.status === 400 || response.status === 401) return null;
+  if (!response.ok) {
+    throw new Error(`Google's token endpoint answered ${response.status}.`);
+  }
   return googleTokenResponseSchema.parse(await response.json());
 }
 
@@ -368,6 +375,7 @@ export async function getGoogleAccessToken(input: {
   const [grant] = await db
     .select({
       id: account.id,
+      accountId: account.accountId,
       accessToken: account.accessToken,
       refreshToken: account.refreshToken,
       accessTokenExpiresAt: account.accessTokenExpiresAt,
@@ -387,7 +395,11 @@ export async function getGoogleAccessToken(input: {
   const fresh =
     expiresAt !== undefined && expiresAt - Date.now() > ACCESS_TOKEN_SKEW_MS;
   if (fresh && grant.accessToken) return decrypt(grant.accessToken);
+  // Only Google's own refusal marks the grant: an outage must not.
+  const markDead = () =>
+    markGoogleGrantReconnect({ ...input, accountId: grant.accountId });
   if (!grant.refreshToken) {
+    await markDead();
     // Google only issues a refresh token on the first consent, so a grant
     // without one cannot recover once its access token expires. Failing here
     // lets the GSC/GA4 clients ask for a reconnect instead of sending a dead
@@ -410,6 +422,7 @@ export async function getGoogleAccessToken(input: {
     grant_type: "refresh_token",
   });
   if (!tokens) {
+    await markDead();
     throw new Error(`Google refused to refresh the ${input.providerId} grant.`);
   }
   await db
