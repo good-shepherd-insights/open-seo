@@ -163,7 +163,7 @@ export function createGscClient(opts: {
       fetch: refreshingFetch(() => {
         tokenPromise = undefined;
         return getToken(true);
-      }),
+      }, GSC_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${await getToken()}` },
     };
   }

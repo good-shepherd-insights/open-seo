@@ -162,6 +162,12 @@ describe("gscClient", () => {
     expect(
       new Headers(mocks.fetch.mock.calls[1][1]?.headers).get("authorization"),
     ).toBe("Bearer tok_new");
+    // The retry has its own timeout, not what was left of the first call's.
+    const [first, retry] = mocks.fetch.mock.calls.map(
+      (call) => call[1]?.signal,
+    );
+    expect(retry).toBeInstanceOf(AbortSignal);
+    expect(retry).not.toBe(first);
   });
 
   it("answers the 401 when the refresh fails too", async () => {

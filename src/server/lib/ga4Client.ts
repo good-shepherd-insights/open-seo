@@ -201,7 +201,7 @@ async function authenticateGa4(opts: {
       // The client's later calls send the refreshed token too.
       headers.Authorization = `Bearer ${token}`;
       return token;
-    }),
+    }, GA4_TIMEOUT_MS),
     headers,
   };
 }
