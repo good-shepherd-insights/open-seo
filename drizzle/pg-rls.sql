@@ -34,7 +34,7 @@ revoke all on function guard.put from public;
 do $$
 declare
   t text; fk record; cond text;
-  accounts text[] := array['user','session','account','verification','organization','member','invitation','apikey','guest_accounts','account_deletion_requests','user_signup_campaigns','every_app_transfers','every_app_transfer_users','telemetry_state','agent_wallet_nonces'];
+  accounts text[] := array['user','session','account','verification','organization','member','invitation','apikey','guest_accounts','account_deletion_requests','user_signup_campaigns','every_app_transfers','every_app_transfer_users','telemetry_state','agent_wallet_nonces','google_grant_reconnects'];
 begin
   for t in select tablename from pg_tables where schemaname = 'public' loop
     execute format('alter table public.%I enable row level security', t);
@@ -85,5 +85,13 @@ select guard.put('account', 'tenant', 'seo_app', $$provider_id in ('google-searc
       where c.connected_by_user_id = account.user_id and (c.gsc_account_id = account.account_id or c.gsc_account_id is null))
     or provider_id = 'google-analytics' and exists (select from public.ga4_connections c
       where c.connected_by_user_id = account.user_id and c.ga4_account_id = account.account_id)))$$);
+-- A grant's reconnect mark is seen and set wherever its grant is usable.
+grant select, insert, delete on public.google_grant_reconnects to seo_app;
+select guard.put('google_grant_reconnects', 'tenant', 'seo_app', $$provider_id in ('google-search-console', 'google-analytics') and (
+  user_id = (select guard.usr()) or user_id in (select m.user_id from public.member m) and (
+    provider_id = 'google-search-console' and exists (select from public.gsc_connections c
+      where c.connected_by_user_id = google_grant_reconnects.user_id and (c.gsc_account_id = google_grant_reconnects.account_id or c.gsc_account_id is null))
+    or provider_id = 'google-analytics' and exists (select from public.ga4_connections c
+      where c.connected_by_user_id = google_grant_reconnects.user_id and c.ga4_account_id = google_grant_reconnects.account_id)))$$);
 
 commit;

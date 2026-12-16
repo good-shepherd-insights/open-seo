@@ -187,9 +187,19 @@ async function upsertGrant(input: {
   await clearGoogleGrantReconnect(accountValues);
 }
 
-/** Google's token endpoint; null when it refuses the grant (400
- *  invalid_grant, 401). Any other failure throws (a slow endpoint with a
- *  TimeoutError), which callers must not read as a revoked grant. */
+/** OAuth's invalid_grant (RFC 6749 section 5.2): the code or refresh token is
+ *  revoked, expired or wrong. Every other token error (invalid_client, 5xx) is
+ *  a setup fault or an outage, which reconnecting can't fix. */
+export async function isInvalidGrant(response: Response) {
+  if (response.status !== 400 && response.status !== 401) return false;
+  const body: unknown = await response.json().catch(() => null);
+  return z.object({ error: z.literal("invalid_grant") }).safeParse(body)
+    .success;
+}
+
+/** Google's token endpoint; null on invalid_grant. Any other failure throws
+ *  (a slow endpoint with a TimeoutError), which callers must not read as a
+ *  revoked grant. */
 async function fetchTokens(params: Record<string, string>) {
   const response = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
@@ -197,7 +207,7 @@ async function fetchTokens(params: Record<string, string>) {
     body: new URLSearchParams(params),
     signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
   });
-  if (response.status === 400 || response.status === 401) return null;
+  if (await isInvalidGrant(response)) return null;
   if (!response.ok) {
     throw new Error(`Google's token endpoint answered ${response.status}.`);
   }
@@ -371,6 +381,9 @@ export async function getGoogleAccessToken(input: {
   userId: string;
   providerId: string;
   accountId?: string;
+  /** Google answered 401 to the stored token, which can be revoked while it
+   *  still looks fresh. */
+  forceRefresh?: boolean;
 }): Promise<string> {
   const [grant] = await db
     .select({
@@ -394,12 +407,16 @@ export async function getGoogleAccessToken(input: {
   const expiresAt = grant.accessTokenExpiresAt?.getTime();
   const fresh =
     expiresAt !== undefined && expiresAt - Date.now() > ACCESS_TOKEN_SKEW_MS;
-  if (fresh && grant.accessToken) return decrypt(grant.accessToken);
-  // Only Google's own refusal marks the grant: an outage must not.
-  const markDead = () =>
-    markGoogleGrantReconnect({ ...input, accountId: grant.accountId });
+  if (fresh && grant.accessToken && !input.forceRefresh) {
+    return decrypt(grant.accessToken);
+  }
+  const key = {
+    userId: input.userId,
+    providerId: input.providerId,
+    accountId: grant.accountId,
+  };
   if (!grant.refreshToken) {
-    await markDead();
+    await markGoogleGrantReconnect(key);
     // Google only issues a refresh token on the first consent, so a grant
     // without one cannot recover once its access token expires. Failing here
     // lets the GSC/GA4 clients ask for a reconnect instead of sending a dead
@@ -421,8 +438,9 @@ export async function getGoogleAccessToken(input: {
     refresh_token: await decrypt(grant.refreshToken),
     grant_type: "refresh_token",
   });
+  // Only invalid_grant marks the grant: an outage or a setup fault throws.
   if (!tokens) {
-    await markDead();
+    await markGoogleGrantReconnect(key);
     throw new Error(`Google refused to refresh the ${input.providerId} grant.`);
   }
   await db
@@ -439,6 +457,7 @@ export async function getGoogleAccessToken(input: {
       updatedAt: new Date(),
     })
     .where(eq(account.id, grant.id));
+  await clearGoogleGrantReconnect(key);
   return tokens.access_token;
 }
 

@@ -3,15 +3,11 @@ import { createGscClient, GscApiError, GscTokenError } from "./gscClient";
 
 const mocks = vi.hoisted(() => ({
   getAccessToken: vi.fn(),
-  markReconnect: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
 }));
 
 vi.mock("@/server/features/google/googleOAuth", () => ({
   getGoogleAccessToken: mocks.getAccessToken,
-}));
-vi.mock("@/server/features/google/googleGrantReconnect", () => ({
-  markGoogleGrantReconnect: mocks.markReconnect,
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -25,7 +21,7 @@ describe("gscClient", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    mocks.markReconnect.mockClear();
+    vi.clearAllMocks();
   });
 
   it("lists sites with a bearer token", async () => {
@@ -149,33 +145,44 @@ describe("gscClient", () => {
     ).rejects.toBeInstanceOf(GscApiError);
   });
 
-  it.each([
-    { status: 401, body: "unauthorized", marked: true },
-    { status: 403, body: "forbidden", marked: false },
-    { status: 403, body: "SERVICE_DISABLED", marked: false },
-    { status: 429, body: "slow down", marked: false },
-  ])(
-    "marks the grant for reconnect on $status $body: $marked",
-    async ({ status, body, marked }) => {
-      mocks.fetch.mockResolvedValue(new Response(body, { status }));
-      await expect(
-        createGscClient({ userId: "u1", gscAccountId: "sub-a" }).listSites(),
-      ).rejects.toMatchObject({ status });
-      expect(mocks.markReconnect.mock.calls).toEqual(
-        marked
-          ? [
-              [
-                {
-                  providerId: "google-search-console",
-                  userId: "u1",
-                  accountId: "sub-a",
-                },
-              ],
-            ]
-          : [],
-      );
-    },
-  );
+  it("refreshes a token Google rejects and retries the call once", async () => {
+    mocks.getAccessToken
+      .mockResolvedValueOnce("tok_revoked")
+      .mockResolvedValueOnce("tok_new");
+    mocks.fetch
+      .mockResolvedValueOnce(new Response("", { status: 401 }))
+      .mockResolvedValueOnce(jsonResponse({ siteEntry: [] }));
+
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).resolves.toEqual([]);
+    expect(mocks.getAccessToken).toHaveBeenLastCalledWith(
+      expect.objectContaining({ forceRefresh: true }),
+    );
+    expect(
+      new Headers(mocks.fetch.mock.calls[1][1]?.headers).get("authorization"),
+    ).toBe("Bearer tok_new");
+  });
+
+  it("answers the 401 when the refresh fails too", async () => {
+    mocks.getAccessToken
+      .mockResolvedValueOnce("tok_revoked")
+      .mockRejectedValueOnce(new Error("invalid_grant"));
+    mocks.fetch.mockResolvedValue(new Response("", { status: 401 }));
+
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not refresh on a 403", async () => {
+    mocks.fetch.mockResolvedValue(new Response("", { status: 403 }));
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
+  });
 
   it("maps 429 to a rate-limit GscApiError", async () => {
     mocks.fetch.mockResolvedValue(jsonResponse({ error: "slow down" }, 429));

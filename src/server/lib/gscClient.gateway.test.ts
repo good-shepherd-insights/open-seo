@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   getGatewayGoogleFetch: vi.fn(),
   gatewayFetch: vi.fn<typeof fetch>(),
   fetch: vi.fn<typeof fetch>(),
-  markReconnect: vi.fn(),
 }));
 
 vi.mock("@/server/features/google/googleOAuth", () => ({
@@ -17,9 +16,6 @@ vi.mock("@/server/features/google/googleAccess", () => ({
 }));
 vi.mock("@/server/features/google/gatewayGoogle", () => ({
   getGatewayGoogleFetch: mocks.getGatewayGoogleFetch,
-}));
-vi.mock("@/server/features/google/googleGrantReconnect", () => ({
-  markGoogleGrantReconnect: mocks.markReconnect,
 }));
 
 import { createGa4AdminClient, createGa4DataClient } from "./ga4Client";
@@ -103,7 +99,7 @@ describe("Google clients behind the Every App gateway", () => {
         ga4AccountId: "everyapp",
       }).listProperties(),
     ).rejects.toMatchObject({ status: 401 });
-    expect(mocks.markReconnect).not.toHaveBeenCalled();
+    expect(mocks.getAccessToken).not.toHaveBeenCalled();
   });
 
   it("says Google isn't reachable when the gateway fetch is missing", async () => {

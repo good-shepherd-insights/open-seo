@@ -55,12 +55,11 @@ export function GoogleConnectionCard({
 
   const connectionOptions = googleConnectionOptions(provider, projectId);
   const connectionKey = connectionOptions.queryKey;
-  const { connectionQuery, loading } =
+  const { connectionQuery, loading, expired } =
     useRecheckedConnection(connectionOptions);
   const connection = connectionQuery.data;
   const connectionUnavailable = connectionQuery.isError && !connection;
   const connected = Boolean(connection?.connected);
-  const expired = connection?.requiresReconnect === true;
   const hasGrant = Boolean(connection?.currentUserHasGrant);
   const canManage = connection?.canManage === true;
   const needsGoogleOAuthSetup =
@@ -194,6 +193,7 @@ export function GoogleConnectionCard({
           email={connection?.connectedByEmail}
           name={config.name}
           expired={expired}
+          ownGrant={connection?.connectedByCurrentUser === true}
           onReconnect={handleConnect}
           onChange={startPicking}
           onDisconnect={() => {
@@ -273,7 +273,11 @@ function useRecheckedConnection(
     dataUpdatedAt < mountedAt &&
     data?.connected === true &&
     !data.requiresReconnect;
-  return { connectionQuery, loading: isPending || unchecked };
+  return {
+    connectionQuery,
+    loading: isPending || unchecked,
+    expired: data?.requiresReconnect === true,
+  };
 }
 
 function ConnectionChangeError({ error }: { error: unknown }) {

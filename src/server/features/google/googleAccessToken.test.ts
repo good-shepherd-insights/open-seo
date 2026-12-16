@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   updateSet: vi.fn(),
   getAuth: vi.fn(),
   markReconnect: vi.fn(),
+  clearReconnect: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -32,6 +33,7 @@ vi.mock("@/db", () => ({
 vi.mock("@/lib/auth", () => ({ getAuth: mocks.getAuth }));
 vi.mock("./googleGrantReconnect", () => ({
   markGoogleGrantReconnect: mocks.markReconnect,
+  clearGoogleGrantReconnect: mocks.clearReconnect,
 }));
 vi.mock("./oauth-config", () => ({
   getGoogleOAuthClientConfig: mocks.getGoogleOAuthClientConfig,
@@ -59,7 +61,7 @@ describe("getGoogleAccessToken", () => {
       }),
     });
     vi.stubGlobal("fetch", mocks.fetch);
-    mocks.markReconnect.mockClear();
+    vi.clearAllMocks();
   });
 
   it("returns the stored token while it is fresh", async () => {
@@ -96,6 +98,27 @@ describe("getGoogleAccessToken", () => {
     expect(mocks.updateSet).toHaveBeenCalledWith(
       expect.objectContaining({ accessToken: "new-access" }),
     );
+    // A refresh that works heals a grant marked for reconnect.
+    expect(mocks.clearReconnect).toHaveBeenCalledWith({
+      userId,
+      providerId: "google-analytics",
+      accountId: "google-sub",
+    });
+  });
+
+  it("refreshes a fresh-looking token when Google rejected it", async () => {
+    mocks.selectLimit.mockResolvedValue([grant]);
+    mocks.fetch.mockResolvedValue(
+      Response.json({ access_token: "new-access", expires_in: 3600 }),
+    );
+
+    await expect(
+      getGoogleAccessToken({
+        userId,
+        providerId: "google-analytics",
+        forceRefresh: true,
+      }),
+    ).resolves.toBe("new-access");
   });
 
   it("rejects an expired grant that has no refresh token", async () => {
@@ -135,6 +158,10 @@ describe("getGoogleAccessToken", () => {
 
   it.each([
     ["a token endpoint 5xx", () => new Response("", { status: 503 })],
+    [
+      "invalid_client",
+      () => Response.json({ error: "invalid_client" }, { status: 401 }),
+    ],
     [
       "a network error",
       () => {

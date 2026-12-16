@@ -191,7 +191,10 @@ export function BingView({
       isRetrying={reportQuery.isFetching}
     />
   ) : reconnect ? (
-    <ReconnectNotice name="Bing">
+    <ReconnectNotice
+      name="Bing"
+      ownGrant={Boolean(connectionQuery.data?.connectedByCurrentUser)}
+    >
       <ConnectLink projectId={projectId} label="Reconnect" />
     </ReconnectNotice>
   ) : undefined;

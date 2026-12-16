@@ -4,7 +4,7 @@ import { serviceUnavailable } from "@/shared/errors";
 import { getGoogleAccessToken } from "@/server/features/google/googleOAuth";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleFetch } from "@/server/features/google/gatewayGoogle";
-import { markGoogleGrantReconnect } from "@/server/features/google/googleGrantReconnect";
+import { refreshingFetch } from "@/server/features/google/refreshingFetch";
 import {
   Ga4AdminApiError,
   Ga4DataApiError,
@@ -136,15 +136,16 @@ type Ga4PropertySummary = {
 
 type Ga4Property = z.infer<typeof propertySchema>;
 
-async function getGa4AccessToken(opts: {
-  userId: string;
-  ga4AccountId: string;
-}): Promise<string> {
+async function getGa4AccessToken(
+  opts: { userId: string; ga4AccountId: string },
+  forceRefresh?: boolean,
+): Promise<string> {
   try {
     return await getGoogleAccessToken({
       providerId: GA4_OAUTH_PROVIDER_ID,
       userId: opts.userId,
       accountId: opts.ga4AccountId,
+      forceRefresh,
     });
   } catch (error) {
     // A slow token endpoint is an outage, not a revoked grant: don't ask the
@@ -191,21 +192,17 @@ async function authenticateGa4(opts: {
     }
     return { fetch: gatewayFetch, headers: {} };
   }
+  const headers = {
+    Authorization: `Bearer ${await getGa4AccessToken(opts)}`,
+  };
   return {
-    // Google revoked the grant, even while its cached token looks fresh.
-    // Only a 401 says so: GA4's 403 is property access or an API setting.
-    fetch: async (input, init) => {
-      const response = await fetch(input, init);
-      if (response.status === 401) {
-        await markGoogleGrantReconnect({
-          providerId: GA4_OAUTH_PROVIDER_ID,
-          userId: opts.userId,
-          accountId: opts.ga4AccountId,
-        });
-      }
-      return response;
-    },
-    headers: { Authorization: `Bearer ${await getGa4AccessToken(opts)}` },
+    fetch: refreshingFetch(async () => {
+      const token = await getGa4AccessToken(opts, true);
+      // The client's later calls send the refreshed token too.
+      headers.Authorization = `Bearer ${token}`;
+      return token;
+    }),
+    headers,
   };
 }
 

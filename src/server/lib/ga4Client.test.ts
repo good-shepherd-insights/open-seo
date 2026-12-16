@@ -9,15 +9,11 @@ import {
 
 const mocks = vi.hoisted(() => ({
   getAccessToken: vi.fn(),
-  markReconnect: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
 }));
 
 vi.mock("@/server/features/google/googleOAuth", () => ({
   getGoogleAccessToken: mocks.getAccessToken,
-}));
-vi.mock("@/server/features/google/googleGrantReconnect", () => ({
-  markGoogleGrantReconnect: mocks.markReconnect,
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -120,9 +116,6 @@ describe("ga4Client admin API", () => {
         Ga4AdminApiError,
       );
       await expect(client.listProperties()).rejects.toMatchObject({ status });
-      // Only Google's 401 says the grant itself is dead.
-      expect(mocks.markReconnect).toHaveBeenCalledTimes(status === 401 ? 2 : 0);
-      mocks.markReconnect.mockClear();
     },
   );
 
@@ -227,6 +220,36 @@ describe("ga4Client data API", () => {
 
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
     expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes a token Google rejects, and keeps the new one", async () => {
+    mocks.getAccessToken
+      .mockResolvedValueOnce("revoked")
+      .mockResolvedValueOnce("fresh");
+    mocks.fetch
+      .mockResolvedValueOnce(new Response("", { status: 401 }))
+      .mockImplementation(async () => Response.json({ rowCount: 0 }));
+    const client = createGa4DataClient({
+      userId: "user_1",
+      ga4AccountId: "account_1",
+      propertyId: "properties/123",
+    });
+
+    await client.runReport(reportRequest);
+    await client.runReport(reportRequest);
+
+    const auth = (call: number) =>
+      new Headers(mocks.fetch.mock.calls[call][1]?.headers).get(
+        "authorization",
+      );
+    expect([auth(0), auth(1), auth(2)]).toEqual([
+      "Bearer revoked",
+      "Bearer fresh",
+      "Bearer fresh",
+    ]);
+    expect(mocks.getAccessToken).toHaveBeenLastCalledWith(
+      expect.objectContaining({ forceRefresh: true }),
+    );
   });
 
   it("returns a report Google accepts after refusing it with a 429", async () => {

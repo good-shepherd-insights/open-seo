@@ -23,8 +23,9 @@ async function getByProjectId(
   return rows[0] ?? null;
 }
 
-/** A new consent replaces the project's grant; the site is picked again,
- *  since the Microsoft account may be a different one. */
+/** A new consent replaces the project's grant. The site is picked again,
+ *  since the Microsoft account may be a different one, unless the consent
+ *  reconnects a grant Bing refused. */
 async function saveGrant(input: {
   projectId: string;
   organizationId: string;
@@ -40,7 +41,7 @@ async function saveGrant(input: {
       target: bingConnections.projectId,
       set: {
         ...input,
-        siteUrl: null,
+        siteUrl: sql`case when ${bingConnections.reconnectRequiredAt} is null then null else ${bingConnections.siteUrl} end`,
         reconnectRequiredAt: null,
         updatedAt: sql`(current_timestamp)`,
       },
@@ -63,10 +64,15 @@ async function updateTokens(
 
 /** Bing refused the grant; kept until the next consent (saveGrant). */
 async function markReconnect(id: string): Promise<void> {
-  await db
-    .update(bingConnections)
-    .set({ reconnectRequiredAt: new Date().toISOString() })
-    .where(eq(bingConnections.id, id));
+  try {
+    await db
+      .update(bingConnections)
+      .set({ reconnectRequiredAt: new Date().toISOString() })
+      .where(eq(bingConnections.id, id));
+  } catch (error) {
+    // The caller still answers "reconnect"; a lost mark must not fail it.
+    console.error("bing.grant.reconnect_mark_failed", { error });
+  }
 }
 
 async function setSite(projectId: string, siteUrl: string): Promise<void> {

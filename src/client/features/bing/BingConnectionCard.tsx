@@ -111,7 +111,10 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
       ) : connected ? (
         <div className="space-y-4">
           {expired ? (
-            <ReconnectNotice name="Bing">
+            <ReconnectNotice
+              name="Bing"
+              ownGrant={connection.connectedByCurrentUser}
+            >
               {canManage ? (
                 <Button
                   size="sm"

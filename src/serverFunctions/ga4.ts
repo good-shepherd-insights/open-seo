@@ -57,6 +57,7 @@ export const getGa4Connection = createServerFn({ method: "POST" })
             accountId: connection.ga4AccountId,
           })
         : false,
+      connectedByCurrentUser: connection?.connectedByUserId === context.userId,
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
       currentUserHasGrant,
       googleOAuthConfigured,

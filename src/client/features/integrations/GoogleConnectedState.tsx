@@ -7,6 +7,7 @@ export function GoogleConnectedState({
   email,
   name,
   expired,
+  ownGrant,
   onReconnect,
   onChange,
   onDisconnect,
@@ -21,6 +22,7 @@ export function GoogleConnectedState({
   name: string;
   /** Google refused the grant: show it and offer a new sign-in. */
   expired: boolean;
+  ownGrant: boolean;
   onReconnect: () => void;
   onChange: () => void;
   onDisconnect: () => void;
@@ -32,7 +34,7 @@ export function GoogleConnectedState({
   return (
     <div className="space-y-4">
       {expired ? (
-        <ReconnectNotice name={name}>
+        <ReconnectNotice name={name} ownGrant={ownGrant} ownerEmail={email}>
           {canManage ? (
             <Button size="sm" disabled={disabled} onClick={onReconnect}>
               Reconnect

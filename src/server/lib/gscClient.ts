@@ -1,7 +1,7 @@
 import { getGoogleAccessToken } from "@/server/features/google/googleOAuth";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleFetch } from "@/server/features/google/gatewayGoogle";
-import { markGoogleGrantReconnect } from "@/server/features/google/googleGrantReconnect";
+import { refreshingFetch } from "@/server/features/google/refreshingFetch";
 import {
   GSC_OAUTH_PROVIDER_ID,
   type GscPlatformProperty,
@@ -120,11 +120,12 @@ export function createGscClient(opts: {
   // One mint per client: a client lives for a single service call, and
   // concurrent requests (inspectUrls fans out) must not race the refresh.
   let tokenPromise: Promise<string> | undefined;
-  function getToken(): Promise<string> {
+  function getToken(forceRefresh?: boolean): Promise<string> {
     tokenPromise ??= getGoogleAccessToken({
       providerId: GSC_OAUTH_PROVIDER_ID,
       userId: opts.userId,
       accountId: opts.gscAccountId,
+      forceRefresh,
     }).catch((error: unknown) => {
       tokenPromise = undefined;
       // A slow token endpoint is an outage, not a revoked grant: request()
@@ -157,20 +158,12 @@ export function createGscClient(opts: {
       return { fetch: gatewayFetch, headers: {} };
     }
     return {
-      // Google revoked the grant, even while its cached token looks fresh.
-      // Only a 401 says so: a 403 can be one property's access, a write
-      // permission, or a disabled API.
-      fetch: async (input, init) => {
-        const response = await fetch(input, init);
-        if (response.status === 401) {
-          await markGoogleGrantReconnect({
-            providerId: GSC_OAUTH_PROVIDER_ID,
-            userId: opts.userId,
-            accountId: opts.gscAccountId,
-          });
-        }
-        return response;
-      },
+      // shortcut: concurrent 401s on one client each refresh; dedupe them if
+      // Google ever rate-limits refreshes.
+      fetch: refreshingFetch(() => {
+        tokenPromise = undefined;
+        return getToken(true);
+      }),
       headers: { Authorization: `Bearer ${await getToken()}` },
     };
   }

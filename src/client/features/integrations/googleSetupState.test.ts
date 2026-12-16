@@ -48,11 +48,14 @@ function renderSetup(
     accounts,
     requiresReconnect = false,
     rechecking = false,
+    teammate = false,
   }: {
     connectionError?: "initial" | "refetch";
     accounts?: GooglePickerAccount[];
     requiresReconnect?: boolean;
     rechecking?: boolean;
+    /** The grant is another member's. */
+    teammate?: boolean;
   } = {},
 ) {
   const client = new QueryClient({
@@ -63,6 +66,8 @@ function renderSetup(
   client.setQueryData([`${provider}Connection`, "project-a"], {
     connected,
     requiresReconnect,
+    connectedByCurrentUser: !teammate,
+    connectedByEmail: teammate ? "owner@example.com" : null,
     currentUserHasGrant: hasGrant,
     canManage,
     googleOAuthConfigured: true,
@@ -174,6 +179,19 @@ describe("expired connection", () => {
     });
     expect(html).toContain("connection expired");
     expect(html).not.toMatch(/>Reconnect<\/button>/);
+  });
+
+  it("asks a teammate to get the owner to reconnect, or change it", () => {
+    const html = renderSetup("gsc", true, true, true, {
+      requiresReconnect: true,
+      teammate: true,
+    });
+    expect(html).toContain("The Search Console connection expired");
+    expect(html).toContain(
+      "This connection expired. Ask owner@example.com to reconnect, or use Change to connect your own account.",
+    );
+    expect(html).not.toMatch(/>Reconnect<\/button>/);
+    expect(html).toContain("Change property or account");
   });
 });
 

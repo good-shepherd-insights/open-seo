@@ -37,9 +37,10 @@ async function grantWhere(key: GrantKey) {
   };
 }
 
-/** Google refused the grant: the connection says so until a new consent. */
+/** Google refused the grant (invalid_grant, or no refresh token): the
+ *  connection says so until a new consent or a refresh that works. */
 export async function markGoogleGrantReconnect(key: GrantKey) {
-  try {
+  await logFailure("mark", key, async () => {
     const grant = await grantWhere(key);
     if (!grant) return;
     await db
@@ -49,20 +50,33 @@ export async function markGoogleGrantReconnect(key: GrantKey) {
         reconnectRequiredAt: new Date().toISOString(),
       })
       .onConflictDoNothing();
-  } catch (error) {
-    // The caller is already failing with Google's refusal; keep that error.
-    console.error("google.grant.reconnect_mark_failed", {
-      providerId: key.providerId,
-      error,
-    });
-  }
+  });
 }
 
 export async function clearGoogleGrantReconnect(
   key: GrantKey & { accountId: string },
 ) {
-  const grant = await grantWhere(key);
-  if (grant) await db.delete(googleGrantReconnects).where(grant.where);
+  await logFailure("clear", key, async () => {
+    const grant = await grantWhere(key);
+    if (grant) await db.delete(googleGrantReconnects).where(grant.where);
+  });
+}
+
+/** The mark only drives a notice: failing to write it must not fail the
+ *  token call or consent around it. */
+async function logFailure(
+  action: string,
+  key: GrantKey,
+  write: () => Promise<void>,
+) {
+  try {
+    await write();
+  } catch (error) {
+    console.error(`google.grant.reconnect_${action}_failed`, {
+      providerId: key.providerId,
+      error,
+    });
+  }
 }
 
 export async function googleGrantNeedsReconnect(

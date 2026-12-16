@@ -60,6 +60,7 @@ export const getGscConnection = createServerFn({ method: "POST" })
             accountId: connection.gscAccountId,
           })
         : false,
+      connectedByCurrentUser: connection?.connectedByUserId === context.userId,
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
       currentUserHasGrant,
       googleOAuthConfigured,
