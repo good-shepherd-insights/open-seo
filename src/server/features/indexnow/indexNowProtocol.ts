@@ -1,7 +1,8 @@
 import { INDEXNOW_MAX_URLS, type IndexNowOutcome } from "@/shared/indexnow";
 import { readBoundedText } from "@/server/lib/scrape";
 
-/** Shared endpoint: every participating engine gets each submission (indexnow.org/faq). */
+/** Shared endpoint: every participating engine gets each submission
+ *  (indexnow.org/faq). Env INDEXNOW_ENDPOINT replaces it, for a stand-in on dev. */
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 /** Our choice; faq: don't resend unchanged URLs. */
 export const INDEXNOW_REPEAT_WINDOW_MS = 10 * 60_000;
@@ -26,6 +27,7 @@ export interface IndexNowBatch {
 }
 
 interface PostDeps {
+  endpoint: string;
   fetch: typeof fetch;
   sleep: (ms: number) => Promise<void>;
   now: () => Date;
@@ -118,11 +120,11 @@ export function retryAt(headers: Headers, now: Date): Date {
 async function postOnce(
   batch: IndexNowBatch,
   body: string,
-  fetchFn: typeof fetch,
+  deps: PostDeps,
 ): Promise<{ status: number; headers: Headers } | null> {
   let response: Response;
   try {
-    response = await fetchFn(INDEXNOW_ENDPOINT, {
+    response = await deps.fetch(deps.endpoint, {
       method: "POST",
       headers: { "content-type": "application/json; charset=utf-8" },
       body,
@@ -159,7 +161,7 @@ export async function postBatch(
   const body = JSON.stringify(batch);
   let httpStatus: number | null = null;
   for (let attempt = 0; ; attempt++) {
-    const answer = await postOnce(batch, body, deps.fetch);
+    const answer = await postOnce(batch, body, deps);
     if (answer) {
       httpStatus = answer.status;
       const outcome = classify(answer.status);

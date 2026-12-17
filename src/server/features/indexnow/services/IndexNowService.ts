@@ -1,7 +1,9 @@
+import { z } from "zod";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { IndexNowRepository } from "@/server/features/indexnow/IndexNowRepository";
 import {
   groupByHost,
+  INDEXNOW_ENDPOINT,
   INDEXNOW_REPEAT_WINDOW_MS,
   keyFileUrl,
   postBatch,
@@ -11,6 +13,7 @@ import { ProjectRepository } from "@/server/features/projects/repositories/Proje
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { AppError } from "@/server/lib/errors";
 import { publicFetch } from "@/server/lib/public-fetch";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { readBoundedText } from "@/server/lib/scrape";
 import { WriteLock } from "@/server/lib/writeLock";
 import { INDEXNOW_USER_AGENT, PRODUCT_NAME } from "@/shared/branding";
@@ -191,6 +194,20 @@ const OUTCOME_MESSAGES: Record<IndexNowOutcome, string> = {
   unreachable: "IndexNow didn't answer after three tries. Try again later.",
 };
 
+/** Where lists go: INDEXNOW_ENDPOINT (a stand-in on dev) or the real one. */
+async function endpoint() {
+  const configured = await getOptionalEnvValue("INDEXNOW_ENDPOINT");
+  if (configured === undefined) return INDEXNOW_ENDPOINT;
+  const parsed = z.string().url().safeParse(configured);
+  if (!parsed.success) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      `INDEXNOW_ENDPOINT must be a full URL, such as https://host/indexnow: got "${configured}".`,
+    );
+  }
+  return parsed.data;
+}
+
 function refusalFor(builder: IndexNowBuilder | null): string | null {
   if (builder === "other") return null;
   if (!builder)
@@ -206,7 +223,13 @@ function refusalFor(builder: IndexNowBuilder | null): string | null {
 async function sendHost(
   scope: ProjectScope,
   caller: IndexNowCaller,
-  input: { host: string; key: string; urls: string[]; leftOut: LeftOut[] },
+  input: {
+    host: string;
+    key: string;
+    urls: string[];
+    leftOut: LeftOut[];
+    endpoint: string;
+  },
 ): Promise<SubmitHostResult> {
   const { host, key } = input;
   const now = new Date();
@@ -269,6 +292,7 @@ async function sendHost(
         attested: caller.attested,
       });
       last = await postBatch(batch, {
+        endpoint: input.endpoint,
         fetch,
         sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         now: () => new Date(),
@@ -320,6 +344,7 @@ async function submit(
     );
   }
 
+  const sendTo = await endpoint();
   const { domain, key } = await setUp(scope);
   const grouped = groupByHost(domain, urls);
   const leftOut: LeftOut[] = [...grouped.leftOut];
@@ -329,11 +354,15 @@ async function submit(
   }
   // Hosts are independent (each has its own lock), so send them together.
   const hosts = await Promise.all(
-    entries
-      .slice(0, INDEXNOW_MAX_HOSTS)
-      .map(([host, hostUrls]) =>
-        sendHost(scope, caller, { host, key, urls: hostUrls, leftOut }),
-      ),
+    entries.slice(0, INDEXNOW_MAX_HOSTS).map(([host, hostUrls]) =>
+      sendHost(scope, caller, {
+        host,
+        key,
+        urls: hostUrls,
+        leftOut,
+        endpoint: sendTo,
+      }),
+    ),
   );
   return { hosts, leftOut };
 }

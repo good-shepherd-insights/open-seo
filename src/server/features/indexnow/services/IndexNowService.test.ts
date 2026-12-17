@@ -1,6 +1,6 @@
 import { sortBy } from "remeda";
 import { z } from "zod";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INDEXNOW_ATTESTATION, INDEXNOW_MAX_HOSTS } from "@/shared/indexnow";
 import { IndexNowService, type IndexNowCaller } from "./IndexNowService";
 
@@ -57,7 +57,10 @@ beforeEach(async () => {
   fetchMock.mockReset();
   fetchMock.mockImplementation(async () => new Response(null, { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
+  // The real address unless a test sets one, whatever the shell exports.
+  vi.stubEnv("INDEXNOW_ENDPOINT", "");
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("IndexNowService.submit refusals", () => {
   it.each([
@@ -146,6 +149,23 @@ describe("IndexNowService.submit", () => {
       },
       { host: "www.openseo.so", outcome: "received" },
     ]);
+  });
+
+  it("sends to INDEXNOW_ENDPOINT when it is set", async () => {
+    vi.stubEnv("INDEXNOW_ENDPOINT", "https://stub.example/indexnow");
+    await IndexNowService.submit(scope, app, [PAGE]);
+    expect(posts().map((post) => post.url)).toEqual([
+      "https://stub.example/indexnow",
+    ]);
+  });
+
+  it("refuses an INDEXNOW_ENDPOINT that isn't a full URL, sending nothing", async () => {
+    vi.stubEnv("INDEXNOW_ENDPOINT", "stub.example/indexnow");
+    await expect(IndexNowService.submit(scope, app, [PAGE])).rejects.toThrow(
+      "INDEXNOW_ENDPOINT must be a full URL",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await rows()).toEqual([]);
   });
 
   it("leaves out pages sent in the last 10 minutes", async () => {

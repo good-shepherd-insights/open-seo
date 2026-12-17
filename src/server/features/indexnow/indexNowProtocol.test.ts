@@ -117,7 +117,12 @@ describe("postBatch", () => {
     return fetch;
   };
   const run = (fetch: typeof globalThis.fetch) =>
-    postBatch(batch, { fetch, sleep, now: () => NOW });
+    postBatch(batch, {
+      endpoint: INDEXNOW_ENDPOINT,
+      fetch,
+      sleep,
+      now: () => NOW,
+    });
 
   beforeEach(() => {
     sleep.mockClear();
