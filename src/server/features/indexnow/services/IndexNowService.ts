@@ -1,32 +1,72 @@
-import { DASHBOARD_URL } from "@/shared/branding";
+import { requireOrgPermission } from "@/server/auth/org-gate";
+import { IndexNowRepository } from "@/server/features/indexnow/IndexNowRepository";
+import {
+  groupByHost,
+  INDEXNOW_REPEAT_WINDOW_MS,
+  keyFileUrl,
+  postBatch,
+  toBatches,
+} from "@/server/features/indexnow/indexNowProtocol";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
-import { publicFetch } from "@/server/lib/public-fetch";
 import { AppError } from "@/server/lib/errors";
+import { publicFetch } from "@/server/lib/public-fetch";
 import { readBoundedText } from "@/server/lib/scrape";
+import { WriteLock } from "@/server/lib/writeLock";
+import { INDEXNOW_USER_AGENT, PRODUCT_NAME } from "@/shared/branding";
+import {
+  BUILT_IN_BUILDERS,
+  INDEXNOW_ATTESTATION,
+  INDEXNOW_BUILDER_NAMES,
+  INDEXNOW_MAX_HOSTS,
+  INDEXNOW_TAKEN_OUTCOMES,
+  NO_FILE_BUILDERS,
+  type IndexNowBuilder,
+  type IndexNowOutcome,
+  type IndexNowSource,
+} from "@/shared/indexnow";
 
-// IndexNow engines share every submission with each other, so one accepted
-// request reaches all of them. Bing goes first as the largest participant. Bing
-// and some other engines rate-limit shared hosting IPs, including Cloudflare
-// Workers', so a rate limit, server error or timeout moves on to the next one.
-const INDEXNOW_ENDPOINTS = [
-  "https://www.bing.com/indexnow",
-  "https://yandex.com/indexnow",
-  "https://indexnow.yep.com/indexnow",
-];
-const REQUEST_TIMEOUT_MS = 10_000;
+const KEY_CHECK_TIMEOUT_MS = 10_000;
+// How long a host's send holds its lock: three tries with their waits
+// (indexNowProtocol) finish well inside it.
+const SEND_LOCK_MS = 2 * 60_000;
+const HISTORY_LIMIT = 50;
 
 interface ProjectScope {
   projectId: string;
   organizationId: string;
 }
 
-interface IndexNowHostResult {
+/** Who is sending: a person in the app (who ticked the box), or an agent or
+ *  API client acting for them. */
+export interface IndexNowCaller {
+  userId: string;
+  role: string;
+  source: IndexNowSource;
+  attested: boolean;
+}
+
+type KeyFileStatus =
+  | "found"
+  | "missing"
+  | "wrong_content"
+  // Any redirect: IndexNow reads the file itself, not where it points.
+  | "moved"
+  // No answer, a block page, a server error, or an unreadable body.
+  | "unreachable";
+
+interface SubmitHostResult {
   host: string;
   urlCount: number;
-  status: "submitted" | "failed";
+  status: IndexNowOutcome | "not_sent";
   message: string;
+  retryAt: string | null;
 }
+
+type LeftOut = {
+  url: string;
+  reason: "off_site" | "duplicate" | "sent_recently" | "too_many_hosts";
+};
 
 async function loadProject(scope: ProjectScope) {
   const project = await ProjectRepository.getProjectForOrganization(
@@ -38,8 +78,11 @@ async function loadProject(scope: ProjectScope) {
 }
 
 async function getSetup(scope: ProjectScope) {
-  const project = await loadProject(scope);
-  return { domain: project.domain, key: project.indexnowKey };
+  const [project, builder] = await Promise.all([
+    loadProject(scope),
+    IndexNowRepository.getBuilder(scope.projectId),
+  ]);
+  return { domain: project.domain, key: project.indexnowKey, builder };
 }
 
 /** The project's key, created on first use. The project needs a website. */
@@ -52,7 +95,7 @@ async function setUp(scope: ProjectScope) {
     );
   }
   if (project.indexnowKey) {
-    return { domain: project.domain, key: project.indexnowKey, created: false };
+    return { domain: project.domain, key: project.indexnowKey };
   }
   await ProjectRepository.setIndexNowKeyIfMissing(
     scope.projectId,
@@ -62,81 +105,58 @@ async function setUp(scope: ProjectScope) {
   // Re-read: a concurrent first use may have saved its key instead.
   const saved = await loadProject(scope);
   if (!saved.indexnowKey) throw new AppError("NOT_FOUND");
-  return { domain: project.domain, key: saved.indexnowKey, created: true };
+  return { domain: project.domain, key: saved.indexnowKey };
 }
 
-type KeyFileStatus =
-  | "found"
-  | "missing"
-  | "wrong_content"
-  | "redirects"
-  // Redirects to the same file on another host, like a bare domain that
-  // forwards everything to www. Its pages live on that other host.
-  | "moved"
-  | "unreachable"
-  // A bot wall, server error, timeout or stalled body: the file may be fine.
-  | "unknown";
+/** Saves what the site is built on. Choosing "other" means sending from
+ *  here, which needs the key. */
+async function setBuilder(
+  scope: ProjectScope,
+  caller: Pick<IndexNowCaller, "userId" | "role">,
+  builder: IndexNowBuilder,
+) {
+  requireOrgPermission(caller, { integration: ["manage"] });
+  if (builder === "other") await setUp(scope);
+  await IndexNowRepository.setBuilder(scope.projectId, builder, caller.userId);
+  return { builder };
+}
 
 async function checkKeyFile(host: string, key: string): Promise<KeyFileStatus> {
-  const url = `https://${host}/${key}.txt`;
   let response: Response;
   try {
     // publicFetch, not fetch: the standalone edition's gateway pins the
     // address it checked, so a domain can't rebind to an internal host.
-    response = await publicFetch(await normalizeAndValidateStartUrl(url), {
-      headers: {
-        "user-agent": `MarylandInsights-IndexNow/1.0 (+${DASHBOARD_URL})`,
+    response = await publicFetch(
+      await normalizeAndValidateStartUrl(keyFileUrl(host, key)),
+      {
+        headers: {
+          "user-agent": INDEXNOW_USER_AGENT,
+        },
+        redirect: "manual",
+        signal: AbortSignal.timeout(KEY_CHECK_TIMEOUT_MS),
       },
-      redirect: "manual",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (error) {
-    return error instanceof DOMException && error.name === "TimeoutError"
-      ? "unknown"
-      : "unreachable";
+    );
+  } catch {
+    return "unreachable";
   }
   if (!response.ok) {
     void response.body?.cancel().catch(() => {});
     if (response.status === 404 || response.status === 410) return "missing";
-    if (response.status >= 300 && response.status < 400) {
-      const target = URL.parse(response.headers.get("location") ?? "", url);
-      return target &&
-        target.hostname !== host &&
-        target.pathname === `/${key}.txt`
-        ? "moved"
-        : "redirects";
-    }
-    return "unknown";
+    if (response.status >= 300 && response.status < 400) return "moved";
+    return "unreachable";
   }
-  const body = await readBoundedText(response).catch(() => undefined);
-  if (body === undefined) return "unknown";
-  return body?.trim() === key ? "found" : "wrong_content";
+  // null: no body, or over the size cap.
+  const body = await readBoundedText(response).catch(() => null);
+  if (body === null) return "unreachable";
+  return body.trim() === key ? "found" : "wrong_content";
 }
 
-/**
- * Catches the setup mistakes engines would otherwise reject later: a missing
- * file, a page served in its place, or a redirect (engines want the file
- * itself). Anything inconclusive returns null and the submission goes ahead.
- */
-async function findKeyFileProblem(
-  host: string,
-  key: string,
-): Promise<string | null> {
-  switch (await checkKeyFile(host, key)) {
-    case "missing":
-      return `No key file at the root of https://${host}. Upload it there, then try again.`;
-    case "wrong_content":
-      return `The key file on https://${host} should contain only the key.`;
-    case "redirects":
-    case "moved":
-      return `The key file on https://${host} redirects. Upload it to https://${host} itself.`;
-    default:
-      return null;
-  }
-}
-
-/** Where the key file is hosted, for the bare domain and its www host. */
-async function checkKeyFiles(scope: ProjectScope) {
+/** The key file on the bare domain and its www host. */
+async function checkKeyFiles(
+  scope: ProjectScope,
+  caller: Pick<IndexNowCaller, "userId" | "role">,
+) {
+  requireOrgPermission(caller, { integration: ["manage"] });
   const project = await loadProject(scope);
   const domain = project.domain;
   const key = project.indexnowKey;
@@ -150,132 +170,185 @@ async function checkKeyFiles(scope: ProjectScope) {
   return { hosts };
 }
 
-function describeResponse(
-  status: number,
-  urlCount: number,
-  host: string,
-): Pick<IndexNowHostResult, "status" | "message"> {
-  const urls = `${urlCount} URL${urlCount === 1 ? "" : "s"}`;
-  switch (status) {
-    case 200:
-      return { status: "submitted", message: `Submitted ${urls}.` };
-    case 202:
-      return {
-        status: "submitted",
-        message: `Submitted ${urls}. Search engines will verify the key file on https://${host} first.`,
-      };
-    case 403:
-      return {
-        status: "failed",
-        message: `The key wasn't accepted. Check that the key file on https://${host} contains only the key.`,
-      };
-    case 429:
-      return {
-        status: "failed",
-        message:
-          "Search engines are refusing submissions right now. Try again later, and only submit pages that changed.",
-      };
-    default:
-      return {
-        status: "failed",
-        message: `IndexNow returned HTTP ${status}.`,
-      };
-  }
+const KEY_FILE_PROBLEMS: Record<Exclude<KeyFileStatus, "found">, string> = {
+  missing: "The key file isn't at the top folder of {host}.",
+  wrong_content: "The key file on {host} doesn't hold only the key.",
+  moved:
+    "The key file on {host} sends visitors to another address. IndexNow needs it to open where it is.",
+  unreachable: "Couldn't open the key file on {host}.",
+};
+
+const OUTCOME_MESSAGES: Record<IndexNowOutcome, string> = {
+  received: "IndexNow received them.",
+  key_pending:
+    "IndexNow received them and is still checking your key file. Keep it in place.",
+  bad_request: "IndexNow refused the request.",
+  key_rejected:
+    "IndexNow didn't accept your key file. Check that it opens and holds only the key.",
+  wrong_host:
+    "IndexNow said these pages aren't on {host}. Check the key file on that exact address.",
+  rate_limited: `IndexNow asked to slow down. ${PRODUCT_NAME} won't send for {host} before the time shown.`,
+  unreachable: "IndexNow didn't answer after three tries. Try again later.",
+};
+
+function refusalFor(builder: IndexNowBuilder | null): string | null {
+  if (builder === "other") return null;
+  if (!builder)
+    return "Set up IndexNow in Site Audit first: choose what your site is built on.";
+  const name = INDEXNOW_BUILDER_NAMES[builder];
+  if (BUILT_IN_BUILDERS.includes(builder))
+    return `${name} already sends your changes to IndexNow, so ${PRODUCT_NAME} doesn't send for this site.`;
+  if (NO_FILE_BUILDERS.includes(builder))
+    return `${name} can't host the key file IndexNow needs, so ${PRODUCT_NAME} can't send for this site.`;
+  return `Your ${name} plugin sends your changes. To send from ${PRODUCT_NAME} instead, choose to add the key file in Site Audit.`;
 }
 
-/** The engine's status code, or undefined when it didn't respond. */
-async function postToEngine(
-  endpoint: string,
-  host: string,
-  body: string,
-): Promise<number | undefined> {
-  let response: Response;
+async function sendHost(
+  scope: ProjectScope,
+  caller: IndexNowCaller,
+  input: { host: string; key: string; urls: string[]; leftOut: LeftOut[] },
+): Promise<SubmitHostResult> {
+  const { host, key } = input;
+  const now = new Date();
+  const notSent = (message: string, retryAt: Date | null = null) => ({
+    host,
+    urlCount: 0,
+    status: "not_sent" as const,
+    message: message.replace("{host}", host),
+    retryAt: retryAt?.toISOString() ?? null,
+  });
+
+  const file = await checkKeyFile(host, key);
+  if (file !== "found") return notSent(KEY_FILE_PROBLEMS[file]);
+
+  const lockKey = `${scope.projectId}:indexnow:${host}`;
+  const taken = await WriteLock.take({
+    key: lockKey,
+    projectId: scope.projectId,
+    until: new Date(now.getTime() + SEND_LOCK_MS),
+    now,
+  });
+  if (!taken) {
+    const retryAt = await IndexNowRepository.retryAfter(
+      scope.projectId,
+      host,
+      now,
+    );
+    return retryAt
+      ? notSent(OUTCOME_MESSAGES.rate_limited, retryAt)
+      : notSent(
+          "Another list for {host} is being sent. Try again in a minute.",
+        );
+  }
+
+  let urlCount = 0;
+  let last: Awaited<ReturnType<typeof postBatch>> | undefined;
   try {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "content-type": "application/json; charset=utf-8" },
-      body,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    // Holding the lock, so these reads and writes can't race another send.
+    await IndexNowRepository.markInterrupted(scope.projectId, host);
+    const sent = await IndexNowRepository.sentSince(
+      scope.projectId,
+      host,
+      new Date(now.getTime() - INDEXNOW_REPEAT_WINDOW_MS),
+    );
+    const urls = input.urls.filter((url) => {
+      if (!sent.has(url)) return true;
+      input.leftOut.push({ url, reason: "sent_recently" });
+      return false;
     });
-  } catch (error) {
-    console.warn(
-      `indexnow.submit ${endpoint} network error for ${host}`,
-      error,
-    );
-    return undefined;
+    if (urls.length === 0)
+      return notSent("Every page here was sent in the last 10 minutes.");
+    for (const batch of toBatches(host, key, urls)) {
+      const id = await IndexNowRepository.start({
+        projectId: scope.projectId,
+        sentBy: caller.userId,
+        source: caller.source,
+        host,
+        urls: batch.urlList,
+        attestationVersion: INDEXNOW_ATTESTATION.version,
+        attested: caller.attested,
+      });
+      last = await postBatch(batch, {
+        fetch,
+        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        now: () => new Date(),
+      });
+      await IndexNowRepository.finish(id, last);
+      if (!INDEXNOW_TAKEN_OUTCOMES.includes(last.outcome)) break;
+      urlCount += batch.urlList.length;
+    }
+  } finally {
+    // A "too many sends" answer holds the host until IndexNow's time.
+    await WriteLock.setUntil(lockKey, last?.retryAt ?? new Date());
   }
-  if (response.ok) {
-    void response.body?.cancel().catch(() => {});
-  } else {
-    const detail = await readBoundedText(response).catch(() => null);
-    console.warn(
-      `indexnow.submit ${endpoint} HTTP ${response.status} for ${host}: ${detail?.slice(0, 200) ?? ""}`,
-    );
-  }
-  return response.status;
-}
-
-async function submitHost(
-  host: string,
-  key: string,
-  urlList: string[],
-): Promise<IndexNowHostResult> {
-  const base = { host, urlCount: urlList.length };
-  const problem = await findKeyFileProblem(host, key);
-  if (problem) return { ...base, status: "failed", message: problem };
-
-  const body = JSON.stringify({ host, key, urlList });
-  let status: number | undefined;
-  for (const endpoint of INDEXNOW_ENDPOINTS) {
-    status = await postToEngine(endpoint, host, body);
-    if (status !== undefined && status !== 429 && status < 500) break;
-  }
-  if (status === undefined) {
-    return {
-      ...base,
-      status: "failed",
-      message: "IndexNow didn't respond. Try again later.",
-    };
-  }
-  return { ...base, ...describeResponse(status, urlList.length, host) };
+  if (!last) return notSent("Nothing was sent.");
+  return {
+    host,
+    urlCount,
+    status: last.outcome,
+    message: OUTCOME_MESSAGES[last.outcome].replaceAll("{host}", host),
+    retryAt: last.retryAt?.toISOString() ?? null,
+  };
 }
 
 /**
- * Sends URLs on the project's website to IndexNow, one request per host.
- * URLs off the website are skipped rather than failing the whole call.
+ * The one way pages are sent to IndexNow, from the app, SAM or the API. Only
+ * members who manage integrations may send; an agent or API client only once
+ * a person on the project has ticked the current confirmation in the app.
  */
-async function submitUrls(scope: ProjectScope, urls: string[]) {
-  const { domain, key, created } = await setUp(scope);
-
-  const byHost = new Map<string, Set<string>>();
-  const skipped: string[] = [];
-  for (const raw of urls) {
-    const url = URL.parse(raw.trim());
-    const host = url?.hostname ?? "";
-    if (
-      !url ||
-      (url.protocol !== "https:" && url.protocol !== "http:") ||
-      (host !== domain && !host.endsWith(`.${domain}`))
-    ) {
-      skipped.push(raw);
-      continue;
-    }
-    url.hash = "";
-    const hostUrls = byHost.get(host) ?? new Set<string>();
-    hostUrls.add(url.toString());
-    byHost.set(host, hostUrls);
+async function submit(
+  scope: ProjectScope,
+  caller: IndexNowCaller,
+  urls: string[],
+) {
+  requireOrgPermission(caller, { integration: ["manage"] });
+  const refusal = refusalFor(
+    await IndexNowRepository.getBuilder(scope.projectId),
+  );
+  if (refusal) throw new AppError("VALIDATION_ERROR", refusal);
+  const confirmed =
+    caller.source === "app"
+      ? caller.attested
+      : await IndexNowRepository.hasAttestation(
+          scope.projectId,
+          INDEXNOW_ATTESTATION.version,
+        );
+  if (!confirmed) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Someone on this project needs to send once from Site Audit and tick the confirmation first.",
+    );
   }
 
-  const hosts: IndexNowHostResult[] = [];
-  for (const [host, hostUrls] of byHost) {
-    hosts.push(await submitHost(host, key, [...hostUrls]));
+  const { domain, key } = await setUp(scope);
+  const grouped = groupByHost(domain, urls);
+  const leftOut: LeftOut[] = [...grouped.leftOut];
+  const entries = [...grouped.hosts];
+  for (const [, hostUrls] of entries.slice(INDEXNOW_MAX_HOSTS)) {
+    for (const url of hostUrls) leftOut.push({ url, reason: "too_many_hosts" });
   }
-  return { key, keyCreated: created, hosts, skipped };
+  // Hosts are independent (each has its own lock), so send them together.
+  const hosts = await Promise.all(
+    entries
+      .slice(0, INDEXNOW_MAX_HOSTS)
+      .map(([host, hostUrls]) =>
+        sendHost(scope, caller, { host, key, urls: hostUrls, leftOut }),
+      ),
+  );
+  return { hosts, leftOut };
+}
+
+async function getHistory(scope: ProjectScope) {
+  await loadProject(scope);
+  return {
+    rows: await IndexNowRepository.history(scope.projectId, HISTORY_LIMIT),
+  };
 }
 
 export const IndexNowService = {
   getSetup,
-  setUp,
+  setBuilder,
   checkKeyFiles,
-  submitUrls,
+  submit,
+  getHistory,
 } as const;

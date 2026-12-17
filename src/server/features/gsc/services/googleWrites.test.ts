@@ -91,7 +91,7 @@ beforeEach(async () => {
   allowed.clear();
   await testDb.client.executeMultiple(`
     DELETE FROM google_write_attempts;
-    DELETE FROM google_write_locks;
+    DELETE FROM write_locks;
     DELETE FROM account;
     DELETE FROM user;
     INSERT INTO user (id, name, email) VALUES ('user', 'User', 'user@example.com');

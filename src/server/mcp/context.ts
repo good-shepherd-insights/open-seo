@@ -31,6 +31,11 @@ export type ToolAuthContext = {
   // (src/server/auth/guest-accounts.ts). Tools read it as "this is a guest";
   // the value is the claim cookie's secret and never goes in a response.
   guestClaimToken?: string;
+  // Which entry point built the props: SAM's own MCP server or the REST API.
+  // Absent for MCP clients. clientId can't tell these apart (SAM and
+  // self-host transports are both null; REST and MCP API keys are both
+  // "api_key"), so each entry point stamps itself.
+  caller?: "sam" | "api";
   // Set for an API key limited to one project and for SAM's chat project:
   // every call must name that project (instrumentMcpToolHandler), except the
   // public lookups.
@@ -82,6 +87,8 @@ const applicationAuthContextSchema = z.object({
   guestClaimToken: z.string().min(1).optional(),
   // The one project a credential is limited to; see ToolAuthContext.
   projectId: z.string().min(1).optional(),
+  // Stamped by the entry point that built these props; see ToolAuthContext.
+  caller: z.enum(["sam", "api"]).optional(),
   // The approved agent wallet that signed in; see ToolAuthContext.
   agentWalletId: z.string().min(1).optional(),
   // Set per request by handleMcpApiKeyRequest for an x402-paid call, never

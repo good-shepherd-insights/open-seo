@@ -673,6 +673,20 @@
       "when": 1797454757883,
       "tag": "0095_rare_wendell_rand",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "6",
+      "when": 1797474036701,
+      "tag": "0096_lumpy_black_queen",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "6",
+      "when": 1797474116506,
+      "tag": "0097_supreme_hairball",
+      "breakpoints": true
     }
   ]
 }

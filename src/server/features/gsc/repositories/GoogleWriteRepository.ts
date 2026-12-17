@@ -1,11 +1,7 @@
-import { and, desc, eq, gt, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, gt, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  account,
-  googleWriteAttempts,
-  googleWriteLocks,
-  gscConnections,
-} from "@/db/schema";
+import { account, googleWriteAttempts, gscConnections } from "@/db/schema";
+import { WriteLock } from "@/server/lib/writeLock";
 import {
   GOOGLE_WRITE_WINDOW_MS,
   GSC_OAUTH_PROVIDER_ID,
@@ -84,31 +80,24 @@ async function reserve(input: {
   attestationVersion: string;
   now: Date;
 }): Promise<boolean> {
-  const now = input.now.toISOString();
-  const lockedUntil = new Date(
-    input.now.getTime() + GOOGLE_WRITE_WINDOW_MS,
-  ).toISOString();
-  const taken = await db
-    .insert(googleWriteLocks)
-    .values({ key: lockKey(input), lockedUntil })
-    .onConflictDoUpdate({
-      target: googleWriteLocks.key,
-      set: { lockedUntil },
-      setWhere: lt(googleWriteLocks.lockedUntil, now),
-    })
-    .returning({ key: googleWriteLocks.key });
+  const taken = await WriteLock.take({
+    key: lockKey(input),
+    projectId: input.projectId,
+    until: new Date(input.now.getTime() + GOOGLE_WRITE_WINDOW_MS),
+    now: input.now,
+  });
   const row = {
     id: input.id,
     projectId: input.projectId,
-    userId: input.userId,
+    sentBy: input.userId,
     kind: input.kind,
     siteUrl: input.siteUrl,
     targetUrl: input.targetUrl,
     attestationVersion: input.attestationVersion,
     attested: true,
-    createdAt: now,
+    createdAt: input.now.toISOString(),
   };
-  if (taken.length === 0) {
+  if (!taken) {
     await db.insert(googleWriteAttempts).values({
       ...row,
       result: "refused",
@@ -130,9 +119,11 @@ async function recordRefusal(input: {
   attestationVersion: string;
   error: string;
 }) {
+  const { userId, ...rest } = input;
   await db.insert(googleWriteAttempts).values({
     id: crypto.randomUUID(),
-    ...input,
+    ...rest,
+    sentBy: userId,
     attested: true,
     result: "refused",
     createdAt: new Date().toISOString(),
@@ -152,10 +143,7 @@ async function finish(id: string, result: AttemptResult, error?: string) {
     });
   // Only a definite refusal from Google frees the window (classifySendError).
   if (result === "failed" && attempt) {
-    await db
-      .update(googleWriteLocks)
-      .set({ lockedUntil: new Date().toISOString() })
-      .where(eq(googleWriteLocks.key, lockKey(attempt)));
+    await WriteLock.setUntil(lockKey(attempt), new Date());
   }
 }
 

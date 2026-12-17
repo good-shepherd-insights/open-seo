@@ -137,7 +137,9 @@ export const googleWriteAttempts = sqliteTable(
     projectId: text("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
-    userId: text("user_id").notNull(),
+    // Not "user_id": drizzle/pg-rls.sql limits a user_id table to that one
+    // user, and the project's members share the 24-hour window.
+    sentBy: text("sent_by").notNull(),
     // "sitemap" or "indexing" (GoogleWriteKind).
     kind: text("kind").notNull(),
     // The Search Console property, verbatim.
@@ -164,13 +166,6 @@ export const googleWriteAttempts = sqliteTable(
     ),
   ],
 );
-
-// One row per write window (project + sitemap property or Indexing page).
-// Taken with a single conditional upsert so two requests cannot both send.
-export const googleWriteLocks = sqliteTable("google_write_locks", {
-  key: text("key").primaryKey(),
-  lockedUntil: text("locked_until").notNull(),
-});
 
 // Google grants Google refused (revoked or expired), keyed like the Better Auth
 // `account` row they mark, whose schema is generated and can't hold the flag.

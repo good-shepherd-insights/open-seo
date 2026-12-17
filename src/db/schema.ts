@@ -17,6 +17,8 @@ import * as sqliteEveryAppTransfer from "./every-app-transfer.schema";
 import * as sqliteHistory from "./history.schema";
 import * as sqliteHistoryOffsite from "./history-offsite.schema";
 import * as sqliteAgentWallets from "./agent-wallets.schema";
+import * as sqliteIndexNow from "./indexnow.schema";
+import * as sqliteLocks from "./locks.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
 import * as pgReports from "./pg/reports.schema";
@@ -35,6 +37,8 @@ import * as pgEveryAppTransfer from "./pg/every-app-transfer.schema";
 import * as pgHistory from "./pg/history.schema";
 import * as pgHistoryOffsite from "./pg/history-offsite.schema";
 import * as pgAgentWallets from "./pg/agent-wallets.schema";
+import * as pgIndexNow from "./pg/indexnow.schema";
+import * as pgLocks from "./pg/locks.schema";
 
 // Canonical schema barrel. Repositories import their tables from here and the
 // provider-aware `db` from "@/db", so each repository is written ONCE for both
@@ -63,7 +67,9 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteEveryAppTransfer &
   typeof sqliteHistory &
   typeof sqliteHistoryOffsite &
-  typeof sqliteAgentWallets;
+  typeof sqliteAgentWallets &
+  typeof sqliteIndexNow &
+  typeof sqliteLocks;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -86,6 +92,8 @@ const runtimeSchema =
         ...pgHistory,
         ...pgHistoryOffsite,
         ...pgAgentWallets,
+        ...pgIndexNow,
+        ...pgLocks,
       }
     : {
         ...sqliteApp,
@@ -106,6 +114,8 @@ const runtimeSchema =
         ...sqliteHistory,
         ...sqliteHistoryOffsite,
         ...sqliteAgentWallets,
+        ...sqliteIndexNow,
+        ...sqliteLocks,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -183,7 +193,9 @@ export const {
   everyAppTransferUsers,
   gscDaily,
   googleWriteAttempts,
-  googleWriteLocks,
+  writeLocks,
+  indexnowSettings,
+  indexnowSubmissions,
   googleGrantReconnects,
   ga4Daily,
   businessReviews,

@@ -1,200 +1,265 @@
+import { sortBy } from "remeda";
+import { z } from "zod";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { IndexNowService } from "./IndexNowService";
+import { INDEXNOW_ATTESTATION, INDEXNOW_MAX_HOSTS } from "@/shared/indexnow";
+import { IndexNowService, type IndexNowCaller } from "./IndexNowService";
 
-const { getProject, setKey } = vi.hoisted(() => ({
-  getProject: vi.fn(),
-  setKey: vi.fn(),
-}));
-vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
-  ProjectRepository: {
-    getProjectForOrganization: getProject,
-    setIndexNowKeyIfMissing: setKey,
-  },
-}));
+// Real SQLite with every migration; only the network is faked: the key file
+// check (publicFetch) and the IndexNow POST (global fetch).
+const { testDb, publicFetch } = await vi.hoisted(async () => {
+  const { createAiVisibilityTestDb } =
+    await import("@/server/features/ai-visibility/aiVisibilityTestDb");
+  return { testDb: await createAiVisibilityTestDb(), publicFetch: vi.fn() };
+});
+vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
+vi.mock("@/db", () => ({ db: testDb.db }));
+vi.mock("@/server/lib/public-fetch", () => ({ publicFetch }));
 // The SSRF guard resolves DNS; these tests only cover IndexNow behavior.
 vi.mock("@/server/lib/audit/url-policy", () => ({
   normalizeAndValidateStartUrl: async (url: string) => url,
 }));
 
-const KEY = "abc123def456";
-const scope = { projectId: "p1", organizationId: "o1" };
+const KEY = "0123456789abcdef0123456789abcdef";
+const scope = { projectId: "project", organizationId: "organization" };
+const owner = { userId: "user-1", role: "owner" };
+const app: IndexNowCaller = { ...owner, source: "app", attested: true };
+const sam: IndexNowCaller = { ...owner, source: "sam", attested: false };
+const PAGE = "https://openseo.so/pricing";
 const fetchMock = vi.fn<typeof fetch>();
 
-const ENGINES = ["www.bing.com", "yandex.com", "indexnow.yep.com"];
-const engineOf = (input: Parameters<typeof fetch>[0]) => {
-  const { hostname } = new URL(
-    input instanceof Request ? input.url : input.toString(),
+// Hosts are sent at the same time, so compare in host order.
+const posts = () =>
+  sortBy(
+    fetchMock.mock.calls.map(([input, init]) => ({
+      url: z.string().parse(input),
+      body: z
+        .object({ host: z.string() })
+        .catchall(z.unknown())
+        .parse(JSON.parse(z.string().parse(init?.body))),
+    })),
+    (post) => post.body.host,
   );
-  return ENGINES.includes(hostname) ? hostname : null;
-};
+const rows = async () =>
+  (
+    await testDb.client.execute(
+      "SELECT host, source, attested, attestation_version, outcome, url_count, retry_at FROM indexnow_submissions ORDER BY host, created_at",
+    )
+  ).rows.map((row) => ({ ...row }));
 
-// Key files answer with `keyFile`; engines answer in ENGINES order with
-// `engines`, and with 200 past the end of the list.
-function respond(keyFile: Response, ...engines: Response[]) {
-  fetchMock.mockImplementation(async (input) => {
-    const engine = engineOf(input);
-    if (!engine) return keyFile.clone();
-    return (
-      engines[ENGINES.indexOf(engine)]?.clone() ??
-      new Response(null, { status: 200 })
-    );
-  });
-}
-
-function submissions() {
-  return fetchMock.mock.calls.flatMap(([input, init]) => {
-    const engine = engineOf(input);
-    if (!engine) return [];
-    const body: unknown =
-      typeof init?.body === "string" ? JSON.parse(init.body) : null;
-    return [{ engine, body }];
-  });
-}
-
-beforeEach(() => {
+beforeEach(async () => {
+  await testDb.seedProject();
+  await testDb.client.executeMultiple(`
+    DELETE FROM indexnow_submissions; DELETE FROM indexnow_settings; DELETE FROM write_locks;
+    UPDATE projects SET indexnow_key = '${KEY}' WHERE id = 'project';
+  `);
+  publicFetch.mockReset();
+  publicFetch.mockImplementation(async () => new Response(KEY));
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async () => new Response(null, { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
-  getProject.mockResolvedValue({ domain: "example.com", indexnowKey: KEY });
-  respond(new Response(KEY));
 });
 
-describe("IndexNowService.submitUrls", () => {
-  it("submits one request per host on the project's website and skips the rest", async () => {
-    const result = await IndexNowService.submitUrls(scope, [
-      "https://example.com/a#section",
-      "https://www.example.com/b",
-      "https://example.com/a",
-      "https://notexample.com/c",
-      "not a url",
-    ]);
+describe("IndexNowService.submit refusals", () => {
+  it.each([
+    [null, "Set up IndexNow in Site Audit first"],
+    ["wix", "Wix already sends your changes"],
+    ["squarespace", "Squarespace can't host the key file"],
+    ["wordpress", "Your WordPress plugin sends your changes"],
+  ] as const)("refuses builder %s without sending", async (builder, text) => {
+    if (builder) await IndexNowService.setBuilder(scope, owner, builder);
+    await expect(IndexNowService.submit(scope, app, [PAGE])).rejects.toThrow(
+      text,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
-    expect(submissions().map((submission) => submission.body)).toEqual([
-      { host: "example.com", key: KEY, urlList: ["https://example.com/a"] },
+  it("refuses a member who can't manage integrations", async () => {
+    await expect(
+      IndexNowService.submit(scope, { ...app, role: "member" }, [PAGE]),
+    ).rejects.toThrow();
+    await expect(
+      IndexNowService.setBuilder(scope, { ...owner, role: "member" }, "other"),
+    ).rejects.toThrow();
+  });
+
+  it("refuses SAM until a person has confirmed in the app", async () => {
+    await IndexNowService.setBuilder(scope, owner, "other");
+    await expect(IndexNowService.submit(scope, sam, [PAGE])).rejects.toThrow(
+      "tick the confirmation first",
+    );
+    await expect(
+      IndexNowService.submit(scope, { ...app, attested: false }, [PAGE]),
+    ).rejects.toThrow("tick the confirmation first");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await IndexNowService.submit(scope, app, [PAGE]);
+    const result = await IndexNowService.submit(scope, sam, [
+      "https://openseo.so/about",
+    ]);
+    expect(result.hosts[0]?.status).toBe("received");
+    expect(await rows()).toMatchObject([
+      { source: "app", attested: 1 },
+      { source: "sam", attested: 0 },
+    ]);
+  });
+});
+
+describe("IndexNowService.submit", () => {
+  beforeEach(() => IndexNowService.setBuilder(scope, owner, "other"));
+
+  it("sends one list per host to the shared address with keyLocation", async () => {
+    const result = await IndexNowService.submit(scope, app, [
+      PAGE,
+      "https://www.openseo.so/blog",
+      "https://elsewhere.com/x",
+    ]);
+    expect(posts()).toEqual([
       {
-        host: "www.example.com",
-        key: KEY,
-        urlList: ["https://www.example.com/b"],
+        url: "https://api.indexnow.org/indexnow",
+        body: {
+          host: "openseo.so",
+          key: KEY,
+          keyLocation: `https://openseo.so/${KEY}.txt`,
+          urlList: [PAGE],
+        },
+      },
+      {
+        url: "https://api.indexnow.org/indexnow",
+        body: {
+          host: "www.openseo.so",
+          key: KEY,
+          keyLocation: `https://www.openseo.so/${KEY}.txt`,
+          urlList: ["https://www.openseo.so/blog"],
+        },
       },
     ]);
-    expect(result.hosts.map((host) => host.status)).toEqual([
-      "submitted",
-      "submitted",
+    expect(result.leftOut).toEqual([
+      { url: "https://elsewhere.com/x", reason: "off_site" },
     ]);
-    expect(result.skipped).toHaveLength(2);
+    expect(await rows()).toMatchObject([
+      {
+        source: "app",
+        attested: 1,
+        attestation_version: INDEXNOW_ATTESTATION.version,
+        outcome: "received",
+        url_count: 1,
+      },
+      { host: "www.openseo.so", outcome: "received" },
+    ]);
   });
 
-  it("creates the key on first use and returns the saved one", async () => {
-    getProject.mockResolvedValueOnce({
-      domain: "example.com",
-      indexnowKey: null,
+  it("leaves out pages sent in the last 10 minutes", async () => {
+    await IndexNowService.submit(scope, app, [PAGE]);
+    const again = await IndexNowService.submit(scope, app, [
+      PAGE,
+      "https://openseo.so/new",
+    ]);
+    expect(again.leftOut).toEqual([{ url: PAGE, reason: "sent_recently" }]);
+    expect(posts()[1]?.body.urlList).toEqual(["https://openseo.so/new"]);
+  });
+
+  it("sends at most INDEXNOW_MAX_HOSTS hosts and leaves out the rest", async () => {
+    const urls = Array.from(
+      { length: INDEXNOW_MAX_HOSTS + 1 },
+      (_, i) => `https://s${String(i).padStart(2, "0")}.openseo.so/`,
+    );
+    const result = await IndexNowService.submit(scope, app, urls);
+    expect(result.hosts).toHaveLength(INDEXNOW_MAX_HOSTS);
+    expect(fetchMock).toHaveBeenCalledTimes(INDEXNOW_MAX_HOSTS);
+    expect(result.leftOut).toEqual([
+      { url: urls[INDEXNOW_MAX_HOSTS], reason: "too_many_hosts" },
+    ]);
+  });
+
+  it("marks a list left as sending by a stopped send as interrupted", async () => {
+    await testDb.client.execute(`
+      INSERT INTO indexnow_submissions (id, project_id, sent_by, source, host,
+        url_count, urls_json, attestation_version, attested, outcome, created_at)
+      VALUES ('stale', 'project', 'user-1', 'app', 'openseo.so', 1, '[]', 'v',
+        1, 'sending', '2026-12-17T00:00:00.000Z')`);
+    await IndexNowService.submit(scope, app, [PAGE]);
+    expect(
+      (
+        await testDb.client.execute(
+          "SELECT outcome FROM indexnow_submissions WHERE id = 'stale'",
+        )
+      ).rows[0]?.outcome,
+    ).toBe("interrupted");
+  });
+
+  it("sends nothing when the key file isn't in place", async () => {
+    publicFetch.mockImplementation(
+      async () => new Response(null, { status: 404 }),
+    );
+    const result = await IndexNowService.submit(scope, app, [PAGE]);
+    expect(result.hosts[0]).toMatchObject({
+      status: "not_sent",
+      urlCount: 0,
+      message: "The key file isn't at the top folder of openseo.so.",
     });
-
-    const result = await IndexNowService.submitUrls(scope, [
-      "https://example.com/a",
-    ]);
-
-    expect(setKey).toHaveBeenCalledOnce();
-    // The re-read wins, so a key saved by a parallel call is the one used.
-    expect(result).toMatchObject({ key: KEY, keyCreated: true });
-  });
-
-  it("refuses a project without a website before creating a key", async () => {
-    getProject.mockResolvedValue({ domain: null, indexnowKey: null });
-
-    await expect(
-      IndexNowService.submitUrls(scope, ["https://example.com/a"]),
-    ).rejects.toThrow("Add the project's website");
-    expect(setKey).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await rows()).toEqual([]);
   });
 
   it.each([
-    ["is missing", new Response("Not found", { status: 404 })],
-    ["holds a different page", new Response("<html>Home</html>")],
-    [
-      "redirects",
-      new Response(null, {
-        status: 301,
-        headers: { location: "https://www.example.com/" },
-      }),
-    ],
-    [
-      "redirects to the same file on www",
-      new Response(null, {
-        status: 301,
-        headers: { location: `https://www.example.com/${KEY}.txt` },
-      }),
-    ],
-  ])("doesn't submit when the key file %s", async (_case, keyFile) => {
-    respond(keyFile);
-
-    const result = await IndexNowService.submitUrls(scope, [
-      "https://example.com/a",
-    ]);
-
-    expect(submissions()).toEqual([]);
-    expect(result.hosts[0]?.status).toBe("failed");
+    [301, "moved"],
+    [503, "unreachable"],
+  ])("treats a key file answering %i as not in place", async (status) => {
+    publicFetch.mockImplementation(async () => new Response(null, { status }));
+    const result = await IndexNowService.submit(scope, app, [PAGE]);
+    expect(result.hosts[0]?.status).toBe("not_sent");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("submits anyway when a bot wall hides the key file", async () => {
-    respond(
-      new Response("Forbidden", { status: 403 }),
-      new Response(null, { status: 202 }),
+  it("does not retry a rejected key", async () => {
+    fetchMock.mockImplementation(
+      async () => new Response(null, { status: 403 }),
     );
-
-    const result = await IndexNowService.submitUrls(scope, [
-      "https://example.com/a",
-    ]);
-
-    expect(submissions()).toHaveLength(1);
-    expect(result.hosts[0]?.status).toBe("submitted");
+    const result = await IndexNowService.submit(scope, app, [PAGE]);
+    expect(result.hosts[0]).toMatchObject({
+      status: "key_rejected",
+      urlCount: 0,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("moves on to the next engine when one rate-limits", async () => {
-    respond(
-      new Response(KEY),
-      new Response(null, { status: 429 }),
-      new Response(null, { status: 202 }),
+  it("holds the host until IndexNow's retry time after too many sends", async () => {
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(null, { status: 429, headers: { "retry-after": "3600" } }),
     );
+    const first = await IndexNowService.submit(scope, app, [PAGE]);
+    expect(first.hosts[0]?.status).toBe("rate_limited");
+    const retryAt = first.hosts[0]?.retryAt;
+    expect(Date.parse(retryAt ?? "") - Date.now()).toBeGreaterThan(3500_000);
 
-    const result = await IndexNowService.submitUrls(scope, [
-      "https://example.com/a",
+    const second = await IndexNowService.submit(scope, app, [
+      "https://openseo.so/other",
     ]);
-
-    expect(submissions().map((submission) => submission.engine)).toEqual([
-      "www.bing.com",
-      "yandex.com",
-    ]);
-    expect(result.hosts[0]?.status).toBe("submitted");
-  });
-
-  it("reports a key IndexNow rejects without trying other engines", async () => {
-    respond(new Response(KEY), new Response(null, { status: 403 }));
-
-    const result = await IndexNowService.submitUrls(scope, [
-      "https://example.com/a",
-    ]);
-
-    expect(submissions()).toHaveLength(1);
-    expect(result.hosts[0]?.status).toBe("failed");
-    expect(result.hosts[0]?.message).toContain("https://example.com");
+    expect(second.hosts[0]).toMatchObject({ status: "not_sent", retryAt });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("IndexNowService.checkKeyFiles", () => {
-  it("tells a host that forwards to www apart from a missing file", async () => {
-    fetchMock.mockImplementation(async (input) =>
-      input === `https://example.com/${KEY}.txt`
-        ? new Response(null, {
-            status: 301,
-            headers: { location: `https://www.example.com/${KEY}.txt` },
-          })
-        : new Response("Not found", { status: 404 }),
+  it("refuses a member who can't manage integrations", async () => {
+    await expect(
+      IndexNowService.checkKeyFiles(scope, { ...owner, role: "member" }),
+    ).rejects.toThrow();
+    expect(publicFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("IndexNowService.setBuilder", () => {
+  it("creates the key only when sending from here", async () => {
+    await testDb.client.execute(
+      "UPDATE projects SET indexnow_key = NULL WHERE id = 'project'",
     );
-
-    const result = await IndexNowService.checkKeyFiles(scope);
-
-    expect(result.hosts).toEqual([
-      { host: "example.com", status: "moved" },
-      { host: "www.example.com", status: "missing" },
-    ]);
+    await IndexNowService.setBuilder(scope, owner, "wix");
+    expect((await IndexNowService.getSetup(scope)).key).toBeNull();
+    await IndexNowService.setBuilder(scope, owner, "other");
+    const setup = await IndexNowService.getSetup(scope);
+    expect(setup).toMatchObject({ builder: "other", domain: "openseo.so" });
+    expect(setup.key).toMatch(/^[0-9a-f]{32}$/);
   });
 });

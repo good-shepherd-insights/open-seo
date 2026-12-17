@@ -94,4 +94,12 @@ select guard.put('google_grant_reconnects', 'tenant', 'seo_app', $$provider_id i
     or provider_id = 'google-analytics' and exists (select from public.ga4_connections c
       where c.connected_by_user_id = google_grant_reconnects.user_id and c.ga4_account_id = google_grant_reconnects.account_id)))$$);
 
+-- The generated policy would show a NULL project_id to every tenant. Locks
+-- carried over from google_write_locks have one, but their key starts with
+-- the project id (GoogleWriteRepository lockKey: `${projectId}:...`), so such
+-- a row belongs to that project's tenant only, who can take it again
+-- (WriteLock.take then fills project_id).
+select guard.put('write_locks', 'tenant', 'seo_app', $$project_id in (select x.id from public.projects x)
+  or project_id is null and split_part(key, ':', 1) in (select x.id from public.projects x)$$);
+
 commit;

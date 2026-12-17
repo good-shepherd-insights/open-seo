@@ -53,6 +53,7 @@ export async function handleSamMcpRequest(request: Request): Promise<Response> {
     scopes: [MCP_SCOPE],
     // Every call is held to the chat's project (instrumentMcpToolHandler).
     projectId: pass.projectId,
+    caller: "sam",
   });
 
   const server = new McpServer(

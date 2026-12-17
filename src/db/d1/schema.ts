@@ -19,3 +19,5 @@ export * from "../every-app-transfer.schema";
 export * from "../history.schema";
 export * from "../history-offsite.schema";
 export * from "../agent-wallets.schema";
+export * from "../indexnow.schema";
+export * from "../locks.schema";

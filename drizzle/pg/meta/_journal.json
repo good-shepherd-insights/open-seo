@@ -519,6 +519,20 @@
       "when": 1797454765214,
       "tag": "0073_chubby_retro_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797474102710,
+      "tag": "0074_motionless_the_fury",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797474121013,
+      "tag": "0075_calm_william_stryker",
+      "breakpoints": true
     }
   ]
 }
