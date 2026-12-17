@@ -147,6 +147,14 @@ describe("postBatch", () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("calls fetch unbound, as Workers requires", async () => {
+    const fetch = vi.fn(function (this: unknown) {
+      if (this !== undefined) throw new TypeError("Illegal invocation");
+      return Promise.resolve(new Response(null, { status: 200 }));
+    });
+    expect((await run(fetch)).outcome).toBe("received");
+  });
+
   it("retries a 503 after 5 s", async () => {
     const fetch = send(
       new Response("busy", { status: 503 }),

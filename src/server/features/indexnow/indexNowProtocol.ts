@@ -120,11 +120,13 @@ export function retryAt(headers: Headers, now: Date): Date {
 async function postOnce(
   batch: IndexNowBatch,
   body: string,
-  deps: PostDeps,
+  { endpoint, fetch }: PostDeps,
 ): Promise<{ status: number; headers: Headers } | null> {
   let response: Response;
   try {
-    response = await deps.fetch(deps.endpoint, {
+    // Called unbound: Workers' fetch throws "Illegal invocation" when called
+    // as a method of another object (deps.fetch(...)).
+    response = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json; charset=utf-8" },
       body,
