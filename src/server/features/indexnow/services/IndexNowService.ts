@@ -339,7 +339,8 @@ async function submit(
         );
   if (!confirmed) {
     throw new AppError(
-      "VALIDATION_ERROR",
+      // The request is fine; this caller may not send yet.
+      "FORBIDDEN",
       "Someone on this project needs to send once from Site Audit and tick the confirmation first.",
     );
   }

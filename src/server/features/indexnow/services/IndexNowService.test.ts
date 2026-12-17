@@ -87,9 +87,9 @@ describe("IndexNowService.submit refusals", () => {
 
   it("refuses SAM until a person has confirmed in the app", async () => {
     await IndexNowService.setBuilder(scope, owner, "other");
-    await expect(IndexNowService.submit(scope, sam, [PAGE])).rejects.toThrow(
-      "tick the confirmation first",
-    );
+    const refused = IndexNowService.submit(scope, sam, [PAGE]);
+    await expect(refused).rejects.toThrow("tick the confirmation first");
+    await expect(refused).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       IndexNowService.submit(scope, { ...app, attested: false }, [PAGE]),
     ).rejects.toThrow("tick the confirmation first");
