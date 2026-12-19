@@ -51,6 +51,7 @@ import { Route as ApiSamMcpRouteImport } from './routes/api/sam/mcp'
 import { Route as ApiSamUsageRouteImport } from './routes/api/sam/usage'
 import { Route as ApiV1ToolRouteImport } from './routes/api/v1/$tool'
 import { Route as ApiV1OpenapiDotjsonRouteImport } from './routes/api/v1/openapi[.]json'
+import { Route as ApiZitadelEventsRouteImport } from './routes/api/zitadel/events'
 import { Route as ETokenIndexRouteImport } from './routes/e/$token/index'
 import { Route as ETokenWidgetRouteImport } from './routes/e/$token/$widget'
 import { Route as ETokenDataRouteImport } from './routes/e/$token/data'
@@ -310,6 +311,11 @@ const ApiV1ToolRoute = ApiV1ToolRouteImport.update({
 const ApiV1OpenapiDotjsonRoute = ApiV1OpenapiDotjsonRouteImport.update({
   id: '/api/v1/openapi.json',
   path: '/api/v1/openapi.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiZitadelEventsRoute = ApiZitadelEventsRouteImport.update({
+  id: '/api/zitadel/events',
+  path: '/api/zitadel/events',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ETokenIndexRoute = ETokenIndexRouteImport.update({
@@ -623,6 +629,7 @@ export interface FileRoutesByFullPath {
   '/api/sam/usage': typeof ApiSamUsageRoute
   '/api/v1/$tool': typeof ApiV1ToolRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/zitadel/events': typeof ApiZitadelEventsRoute
   '/e/$token/$widget': typeof ETokenWidgetRoute
   '/e/$token/data': typeof ETokenDataRoute
   '/report-map/$grant/copyright': typeof ReportMapGrantCopyrightRoute
@@ -711,6 +718,7 @@ export interface FileRoutesByTo {
   '/api/sam/usage': typeof ApiSamUsageRoute
   '/api/v1/$tool': typeof ApiV1ToolRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/zitadel/events': typeof ApiZitadelEventsRoute
   '/e/$token/$widget': typeof ETokenWidgetRoute
   '/e/$token/data': typeof ETokenDataRoute
   '/report-map/$grant/copyright': typeof ReportMapGrantCopyrightRoute
@@ -801,6 +809,7 @@ export interface FileRoutesById {
   '/api/sam/usage': typeof ApiSamUsageRoute
   '/api/v1/$tool': typeof ApiV1ToolRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/api/zitadel/events': typeof ApiZitadelEventsRoute
   '/e/$token/$widget': typeof ETokenWidgetRoute
   '/e/$token/data': typeof ETokenDataRoute
   '/report-map/$grant/copyright': typeof ReportMapGrantCopyrightRoute
@@ -893,6 +902,7 @@ export interface FileRouteTypes {
     | '/api/sam/usage'
     | '/api/v1/$tool'
     | '/api/v1/openapi.json'
+    | '/api/zitadel/events'
     | '/e/$token/$widget'
     | '/e/$token/data'
     | '/report-map/$grant/copyright'
@@ -981,6 +991,7 @@ export interface FileRouteTypes {
     | '/api/sam/usage'
     | '/api/v1/$tool'
     | '/api/v1/openapi.json'
+    | '/api/zitadel/events'
     | '/e/$token/$widget'
     | '/e/$token/data'
     | '/report-map/$grant/copyright'
@@ -1070,6 +1081,7 @@ export interface FileRouteTypes {
     | '/api/sam/usage'
     | '/api/v1/$tool'
     | '/api/v1/openapi.json'
+    | '/api/zitadel/events'
     | '/e/$token/$widget'
     | '/e/$token/data'
     | '/report-map/$grant/copyright'
@@ -1149,6 +1161,7 @@ export interface RootRouteChildren {
   ApiSamUsageRoute: typeof ApiSamUsageRoute
   ApiV1ToolRoute: typeof ApiV1ToolRoute
   ApiV1OpenapiDotjsonRoute: typeof ApiV1OpenapiDotjsonRoute
+  ApiZitadelEventsRoute: typeof ApiZitadelEventsRoute
   ETokenWidgetRoute: typeof ETokenWidgetRoute
   ETokenDataRoute: typeof ETokenDataRoute
   ReportMapGrantCopyrightRoute: typeof ReportMapGrantCopyrightRoute
@@ -1458,6 +1471,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/openapi.json'
       fullPath: '/api/v1/openapi.json'
       preLoaderRoute: typeof ApiV1OpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/zitadel/events': {
+      id: '/api/zitadel/events'
+      path: '/api/zitadel/events'
+      fullPath: '/api/zitadel/events'
+      preLoaderRoute: typeof ApiZitadelEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/e/$token/': {
@@ -2038,6 +2058,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSamUsageRoute: ApiSamUsageRoute,
   ApiV1ToolRoute: ApiV1ToolRoute,
   ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
+  ApiZitadelEventsRoute: ApiZitadelEventsRoute,
   ETokenWidgetRoute: ETokenWidgetRoute,
   ETokenDataRoute: ETokenDataRoute,
   ReportMapGrantCopyrightRoute: ReportMapGrantCopyrightRoute,

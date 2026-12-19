@@ -97,6 +97,9 @@ export default defineConfig(
         "SHIELD_PUBLISHABLE_KEY",
         // Public. OPENAI_SIWC_CLIENT_SECRET does not share this prefix.
         "OPENAI_SIWC_CLIENT_ID",
+        // Public. ZITADEL_CLIENT_SECRET and ZITADEL_PRIVATE_URL share no prefix.
+        "ZITADEL_ISSUER",
+        "ZITADEL_CLIENT_ID",
       ],
       server: {
         allowedHosts,

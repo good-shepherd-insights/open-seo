@@ -19,6 +19,7 @@ import * as sqliteHistoryOffsite from "./history-offsite.schema";
 import * as sqliteAgentWallets from "./agent-wallets.schema";
 import * as sqliteIndexNow from "./indexnow.schema";
 import * as sqliteLocks from "./locks.schema";
+import * as sqliteZitadel from "./zitadel.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
 import * as pgReports from "./pg/reports.schema";
@@ -39,6 +40,7 @@ import * as pgHistoryOffsite from "./pg/history-offsite.schema";
 import * as pgAgentWallets from "./pg/agent-wallets.schema";
 import * as pgIndexNow from "./pg/indexnow.schema";
 import * as pgLocks from "./pg/locks.schema";
+import * as pgZitadel from "./pg/zitadel.schema";
 
 // Canonical schema barrel. Repositories import their tables from here and the
 // provider-aware `db` from "@/db", so each repository is written ONCE for both
@@ -69,7 +71,8 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteHistoryOffsite &
   typeof sqliteAgentWallets &
   typeof sqliteIndexNow &
-  typeof sqliteLocks;
+  typeof sqliteLocks &
+  typeof sqliteZitadel;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -94,6 +97,7 @@ const runtimeSchema =
         ...pgAgentWallets,
         ...pgIndexNow,
         ...pgLocks,
+        ...pgZitadel,
       }
     : {
         ...sqliteApp,
@@ -116,6 +120,7 @@ const runtimeSchema =
         ...sqliteAgentWallets,
         ...sqliteIndexNow,
         ...sqliteLocks,
+        ...sqliteZitadel,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -194,6 +199,8 @@ export const {
   gscDaily,
   googleWriteAttempts,
   writeLocks,
+  zitadelOrganizations,
+  zitadelGrants,
   indexnowSettings,
   indexnowSubmissions,
   googleGrantReconnects,

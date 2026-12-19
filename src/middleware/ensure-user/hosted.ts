@@ -3,6 +3,7 @@ import { getActiveOrganizationId } from "@/lib/auth-session";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { resolveActiveHostedOrganization } from "@/server/auth/default-hosted-organization";
 import { AppError } from "@/server/lib/errors";
+import { unlessZitadel } from "@/server/zitadel/team";
 import { authConfigMissing, unauthenticated } from "@/shared/errors";
 import type { EnsuredUserContext } from "./types";
 
@@ -51,7 +52,7 @@ export async function resolveHostedContext(
   const authApi = getAuth().api;
   const resolved = await resolveActiveHostedOrganization(
     session.user.id,
-    (body) => authApi.createOrganization({ body }),
+    (body) => unlessZitadel(() => authApi.createOrganization({ body })),
   );
 
   await authApi.setActiveOrganization({

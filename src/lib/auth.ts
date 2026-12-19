@@ -16,7 +16,6 @@ import { pgDb } from "@/db/pg/client";
 import * as pgSchema from "@/db/pg/schema";
 import { getDatabaseProvider } from "@/db/provider";
 import { z } from "zod";
-import { CURRENT_TERMS_VERSION } from "@/shared/terms";
 import { getAuthMode, isHostedAuthMode, usesBetterAuth } from "@/lib/auth-mode";
 import { AppError } from "@/server/lib/errors";
 import { assertCanAddMember } from "@/server/billing/plan-limits";
@@ -30,6 +29,18 @@ import {
   hasHostedTurnstileConfig,
 } from "@/lib/auth-turnstile";
 import { resolveSignInHostedOrganization } from "@/server/auth/default-hosted-organization";
+import {
+  zitadelOn,
+  zitadelOnly,
+  zitadelSignInPlugins,
+} from "@/server/zitadel/sign-in";
+import { refuseTeamChangeInApp } from "@/server/zitadel/team";
+import {
+  isZitadelCallback,
+  signInZitadelWorkspace,
+  termsAcceptance,
+  type ZitadelApi,
+} from "@/server/zitadel/workspace";
 import { onInvitationAccepted } from "@/server/auth/invited-member";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { GoogleAccountService } from "@/server/features/google/GoogleAccountService";
@@ -123,6 +134,8 @@ function createAuth() {
   // first visit, invitation links, or the operator's commands
   // (src/server/standalone/admin.ts), so nothing is ever verified by email.
   const standalone = getAuthMode(env.AUTH_MODE) === "password";
+  // Zitadel owns sign-in when configured: no passwords or other providers.
+  const zitadel = zitadelOn(env);
   const bypassEmail =
     standalone || Reflect.get(env, "BYPASS_EMAIL_VERIFICATION") === "true";
   const baseAuthConfig = createBaseAuthConfig(
@@ -143,6 +156,7 @@ function createAuth() {
               // second owner and leaving — the path that would re-mint a
               // fresh org + free-plan grant at next sign-in.
               beforeCreateInvitation: async ({ invitation }) => {
+                refuseTeamChangeInApp();
                 if (
                   invitation.role !== "admin" &&
                   invitation.role !== "member"
@@ -159,6 +173,7 @@ function createAuth() {
                 );
               },
               beforeAcceptInvitation: async ({ invitation, user }) => {
+                refuseTeamChangeInApp();
                 const existing = await AuthRepository.getMembership(
                   user.id,
                   invitation.organizationId,
@@ -285,6 +300,7 @@ function createAuth() {
       requireEmailVerification: !bypassEmail,
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
+      ...(zitadel ? { enabled: false } : {}),
       // Standalone: the operator's create-user call must not mint a session
       // for anyone, and there is no email to carry a reset link.
       ...(standalone
@@ -298,19 +314,21 @@ function createAuth() {
             },
           }),
     },
-    emailVerification: bypassEmail
-      ? undefined
-      : {
-          sendOnSignUp: true,
-          autoSignInAfterVerification: true,
-          sendVerificationEmail: async ({ user, url }) => {
-            await sendHostedVerificationEmail({
-              email: user.email,
-              confirmationUrl: url,
-            });
+    emailVerification:
+      bypassEmail || zitadel
+        ? undefined
+        : {
+            sendOnSignUp: true,
+            autoSignInAfterVerification: true,
+            sendVerificationEmail: async ({ user, url }) => {
+              await sendHostedVerificationEmail({
+                email: user.email,
+                confirmationUrl: url,
+              });
+            },
           },
-        },
     socialProviders: getSocialProviders(),
+    ...(zitadel ? zitadelOnly(baseAuthConfig, env) : {}),
     // Where Google and ChatGPT sign-in failures land (canceled consent screen,
     // replayed callback URLs). Without this the default /api/auth/error page 302s to
     // `/?error=...` and the dashboard silently discards the code. Self-hosted
@@ -322,7 +340,10 @@ function createAuth() {
     plugins: [
       ...baseAuthConfig.plugins,
       ...(usesBetterAuth(env.AUTH_MODE) ? [createApiKeyPlugin()] : []),
-      ...(isHostedAuthMode(env.AUTH_MODE) ? chatGptSignInPlugins(env) : []),
+      ...(isHostedAuthMode(env.AUTH_MODE) && !zitadel
+        ? chatGptSignInPlugins(env)
+        : []),
+      ...(zitadel ? zitadelSignInPlugins(env) : []),
       // Openfort's embedded wallet checks the person's session by calling
       // /api/auth/get-session with the session token as a Bearer token.
       ...(isHostedAuthMode(env.AUTH_MODE) && env.OPENFORT_PUBLISHABLE_KEY
@@ -465,7 +486,7 @@ function createAuth() {
             // visitor who hasn't opted in where opt-in is required.
             const choices = requestPrivacyChoices(ctx?.request);
             const now = new Date();
-            // Every hosted signup path (email form, Google or ChatGPT on the
+            // Every hosted signup path but Zitadel (email form, Google or ChatGPT on the
             // sign-up or sign-in page) shows the Terms clickwrap next to its
             // button.
             return {
@@ -476,8 +497,7 @@ function createAuth() {
                   ctx?.request?.headers.get("cf-ipcountry"),
                 ),
                 productUpdatesChangedAt: now,
-                termsAcceptedVersion: CURRENT_TERMS_VERSION,
-                termsAcceptedAt: now,
+                ...termsAcceptance(ctx, now),
               },
             };
           },
@@ -515,6 +535,18 @@ function createAuth() {
             // in exactly the inviter's org. createOrganization is injected so
             // the helper needn't import auth.ts and create a cycle.
             await assertNotScheduledForDeletion(session.userId);
+            // Zitadel decides the organization and role (src/server/zitadel),
+            // and no other path may mint a session while it is on.
+            if (zitadel && !isZitadelCallback(ctx)) {
+              throw new APIError("FORBIDDEN");
+            }
+            if (isZitadelCallback(ctx)) {
+              const activeOrganizationId = await signInZitadelWorkspace(
+                session.userId,
+                zitadelApi,
+              );
+              return { data: { ...session, activeOrganizationId } };
+            }
             await claimGuestFromCookie(
               ctx?.request?.headers ?? ctx?.headers,
               session.userId,
@@ -538,6 +570,13 @@ function createAuth() {
 
   return auth;
 }
+
+// What src/server/zitadel/workspace.ts may do through Better Auth.
+const zitadelApi: ZitadelApi = {
+  createOrganization: (body): Promise<{ id: string }> =>
+    getAuth().api.createOrganization({ body }),
+  addMember: (body): Promise<unknown> => getAuth().api.addMember({ body }),
+};
 
 let authInstance: ReturnType<typeof createAuth> | null = null;
 

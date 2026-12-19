@@ -147,6 +147,28 @@ async function createGuest(ip: string) {
 }
 
 describe("guest accounts", () => {
+  it("offers no guest when Zitadel owns sign-in", async () => {
+    Object.assign(mockEnv, {
+      ZITADEL_ISSUER: "https://login.example.com",
+      ZITADEL_CLIENT_ID: "c",
+      ZITADEL_CLIENT_SECRET: "s",
+    });
+    try {
+      await expect(
+        guests.checkGuestEligibility(
+          connectRequest("203.0.113.7"),
+          CLAUDE_CALLBACK,
+        ),
+      ).resolves.toEqual({ eligible: false, reason: "zitadel" });
+    } finally {
+      Object.assign(mockEnv, {
+        ZITADEL_ISSUER: undefined,
+        ZITADEL_CLIENT_ID: undefined,
+        ZITADEL_CLIENT_SECRET: undefined,
+      });
+    }
+  });
+
   it("allows two guests per IP, ever", async () => {
     await createGuest("203.0.113.7");
     await createGuest("203.0.113.7");

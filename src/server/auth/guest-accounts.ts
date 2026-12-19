@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { isHostedAuthMode } from "@/lib/auth-mode";
+import { zitadelOn } from "@/server/zitadel/sign-in";
 import { getHostedTurnstileSecretKey } from "@/lib/auth-turnstile";
 import { guestEmail } from "@/shared/guest-account";
 import { requestPrivacyChoices } from "@/shared/privacy-choices";
@@ -70,6 +71,8 @@ export async function checkGuestEligibility(
   if (!isHostedAuthMode(env.AUTH_MODE)) {
     return { eligible: false, reason: "not_hosted" };
   }
+  // Every account starts in Zitadel.
+  if (zitadelOn(env)) return { eligible: false, reason: "zitadel" };
   if (!sendsCodeToAgent(redirectUri)) {
     return { eligible: false, reason: "redirect_uri" };
   }

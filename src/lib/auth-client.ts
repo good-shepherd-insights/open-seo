@@ -10,6 +10,10 @@ import { captureClientEvent, resetAnalyticsUser } from "@/client/lib/posthog";
 import { userAdditionalFields } from "@/lib/auth-options";
 import { orgAccessControl, orgRoles } from "@/lib/org-permissions";
 import { getSignInHrefForLocation } from "@/lib/auth-redirect";
+import {
+  usesZitadelClient,
+  zitadelSignOutUrl,
+} from "@/client/features/zitadel/zitadel";
 
 export const authClient = createAuthClient({
   baseURL: typeof window !== "undefined" ? window.location.origin : "",
@@ -20,7 +24,7 @@ export const authClient = createAuthClient({
     // disagrees with the server.
     organizationClient({ ac: orgAccessControl, roles: orgRoles }),
     inferAdditionalFields({ user: userAdditionalFields }),
-    // signIn.oauth2, for Sign in with ChatGPT (hosted only).
+    // signIn.oauth2, for Sign in with ChatGPT or Zitadel (hosted only).
     genericOAuthClient(),
   ],
 });
@@ -43,7 +47,9 @@ export function signOutAndRedirect() {
   void authClient.signOut({
     fetchOptions: {
       onSuccess: () => {
-        window.location.assign(signInHref);
+        window.location.assign(
+          usesZitadelClient() ? zitadelSignOutUrl() : signInHref,
+        );
       },
     },
   });

@@ -3,6 +3,7 @@ import { hasOrgPermission } from "@/lib/org-permissions";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { TeamAccessRepository } from "@/server/auth/repositories/TeamAccessRepository";
 import { AppError } from "@/server/lib/errors";
+import { assertTeamChangeInApp } from "@/server/zitadel/team";
 
 // A teammate opens every project (Admin) or only the picked ones (Member).
 // null picks every project.
@@ -65,6 +66,8 @@ export async function setTeamMemberAccess(
     throw new AppError("FORBIDDEN");
   }
   const access = await resolveTeamAccess(context.organizationId, projectIds);
+  // Picks are Waypoint's; the role (admin or member) is Zitadel's.
+  if (access.role !== target.role) assertTeamChangeInApp();
   await TeamAccessRepository.setMemberAccess(
     memberId,
     access.role,

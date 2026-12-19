@@ -4,6 +4,7 @@ import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { AppError } from "@/server/lib/errors";
+import { assertTeamChangeInApp } from "@/server/zitadel/team";
 
 // billing:manage is the owner-only statement.
 const OWNER_PERMISSION: OrgPermissionRequest = { billing: ["manage"] };
@@ -17,6 +18,7 @@ export async function transferOrganizationOwnership(
   newOwnerMemberId: string,
 ) {
   requireOrgPermission(context, OWNER_PERMISSION);
+  assertTeamChangeInApp();
 
   const newOwner = await AuthRepository.getMemberInOrganization(
     newOwnerMemberId,
