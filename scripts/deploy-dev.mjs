@@ -13,6 +13,7 @@ import { ZITADEL_PROVIDER_ID } from "../src/shared/zitadel.ts";
 const BYTES_PER_KIB = 1024;
 const MS_PER_SECOND = 1000;
 const POLL_MS = 5000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 function fail(message) {
   console.error(`deploy failed: ${message}`);
@@ -43,6 +44,9 @@ const budget = JSON.parse(
   readFileSync(new URL("../budget.json", import.meta.url), "utf8"),
 );
 
+// The build is measured from disk and the commit is deployed: they must match.
+if (run("git", ["status", "--porcelain"]).trim())
+  fail("uncommitted changes: commit them or set them aside first");
 run("pnpm", ["-s", "build"]);
 for (const [dir, maxKiB] of Object.entries(budget.gzipKiB)) {
   const kib =
@@ -60,7 +64,11 @@ run("systemctl", ["--user", "restart", service]);
 
 const deadline = Date.now() + budget.devStartupSeconds * MS_PER_SECOND;
 const signIn = async () =>
-  (await fetch(`${url}/sign-in`).catch(() => null))?.status;
+  (
+    await fetch(`${url}/sign-in`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    }).catch(() => null)
+  )?.status;
 while ((await signIn()) !== 200) {
   if (Date.now() > deadline)
     fail(`/sign-in not 200 within ${budget.devStartupSeconds}s`);
@@ -72,11 +80,15 @@ const start = await fetch(`${url}/api/auth/sign-in/oauth2`, {
   method: "POST",
   headers: { "content-type": "application/json", origin: url },
   body: JSON.stringify({ providerId: ZITADEL_PROVIDER_ID, callbackURL: "/" }),
+  signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 });
 const { url: authorize } = await start.json().catch(() => ({}));
 if (start.status !== 200 || typeof authorize !== "string")
   fail(`sign-in start answered ${start.status}`);
-const login = await fetch(authorize, { redirect: "manual" });
+const login = await fetch(authorize, {
+  redirect: "manual",
+  signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+});
 const loginPage = login.headers.get("location") ?? "";
 console.log(`sign-in start: 200; Zitadel: ${login.status}`);
 if (login.status !== 302 || !loginPage.includes("/login"))

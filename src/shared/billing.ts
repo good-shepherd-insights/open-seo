@@ -67,7 +67,10 @@ const PLAN_TOP_UP_DISCOUNTS = [
 ] as const;
 /** Dollars as the billing pages show them: "$5", "$1,000", "$4.77". */
 export const formatUsd = (usd: number) =>
-  `$${usd.toLocaleString("en-US", { minimumFractionDigits: usd % 1 ? 2 : 0 })}`;
+  `$${usd.toLocaleString("en-US", {
+    minimumFractionDigits: usd % 1 ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
 /** "Save 5%, 8% from $100, 10% from $500 and 12% from $1,000." */
 export const PLAN_TOP_UP_DISCOUNT_TIERS = `Save ${new Intl.ListFormat(
   "en-GB",
