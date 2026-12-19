@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BrandIcon } from "@/client/components/BrandIdentity";
+import { BrandWordmark } from "@/client/components/BrandIdentity";
 import {
   Tooltip,
   TooltipContent,
@@ -21,9 +21,9 @@ export function OnboardingCard({
 }) {
   return (
     <div className="w-full max-w-xl py-8">
-      <span className="mx-auto flex size-9 items-center justify-center rounded-[9px] bg-white">
-        <BrandIcon className="size-7 object-contain" />
-      </span>
+      <div className="flex justify-center text-foreground">
+        <BrandWordmark />
+      </div>
       <main className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm md:mt-12 md:p-10">
         <nav className="-mt-3 mb-5 flex gap-2" aria-label="Onboarding steps">
           {steps.map((label, index) => (
@@ -37,7 +37,7 @@ export function OnboardingCard({
                 className="group flex min-h-7 flex-1 cursor-pointer items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
               >
                 <span
-                  className={`h-1 w-full rounded-full transition-colors group-hover:bg-primary/70 ${index === step - 1 ? "bg-primary" : "bg-border"}`}
+                  className={`h-1 w-full rounded-full transition-colors group-hover:bg-primary/70 ${index < step - 1 ? "bg-success" : index === step - 1 ? "bg-primary" : "bg-border"}`}
                 />
               </TooltipTrigger>
               <TooltipContent>{label}</TooltipContent>
