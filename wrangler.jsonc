@@ -65,7 +65,8 @@
       "binding": "AUDIT_ENGINE",
       "service": "open-seo-audit",
     },
-    // billing-management (its own repo): products reach it only here.
+    // billing-management (its own repo): reached only by service binding
+    // (here and in wrangler.audit.jsonc).
     {
       "binding": "BILLING",
       "service": "billing-management",
