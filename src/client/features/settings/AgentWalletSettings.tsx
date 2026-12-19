@@ -31,7 +31,11 @@ import { projectsQueryOptions } from "@/client/features/projects/projectQueries"
 import { CreateSessionKeyDialog } from "@/client/features/settings/CreateSessionKeyDialog";
 import { CopyButton } from "@/client/components/CopyButton";
 import { useSession } from "@/lib/auth-client";
-import { agentWalletApprovalMessage } from "@/shared/agent-wallets";
+import {
+  agentWalletApprovalMessage,
+  spendCapField,
+} from "@/shared/agent-wallets";
+import { formatUsd } from "@/shared/billing";
 import {
   createAgentWallet,
   listAgentWallets,
@@ -43,9 +47,6 @@ type AgentWallet = Awaited<ReturnType<typeof listAgentWallets>>[number];
 
 const QUERY_KEY = ["agentWallets"];
 const ALL_PROJECTS = "all";
-
-const usd = (value: number) =>
-  value.toLocaleString(undefined, { style: "currency", currency: "USD" });
 
 export function AgentWalletSettings() {
   const queryClient = useQueryClient();
@@ -140,10 +141,10 @@ export function AgentWalletSettings() {
                           : "All projects"}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {usd(wallet.spentUsd)}
+                        {formatUsd(wallet.spentUsd)}
                         {wallet.spendCapUsd == null
                           ? ""
-                          : ` of ${usd(wallet.spendCapUsd)}`}
+                          : ` of ${formatUsd(wallet.spendCapUsd)}`}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {wallet.lastUsedAt
@@ -241,13 +242,7 @@ const addWalletSchema = z.object({
     .string()
     .trim()
     .regex(/^0x[0-9a-fA-F]+$/, "Paste the 0x signature the agent returned"),
-  spendCap: z
-    .string()
-    .trim()
-    .refine((value) => {
-      const cap = Number(value);
-      return value === "" || (cap > 0 && cap <= 10_000);
-    }, "Enter an amount up to $10,000"),
+  spendCap: spendCapField,
 });
 
 function AddAgentWalletDialog({

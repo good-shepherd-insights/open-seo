@@ -47,6 +47,9 @@ import {
 import {
   BILLING_ROUTE,
   BILLING_TABS,
+  formatUsd,
+  PLAN_TOP_UP_DISCOUNT_RANGE,
+  PLAN_TOP_UP_DISCOUNT_TIERS,
   SUBSCRIBE_ROUTE,
   TOP_UP_MAX_USD,
   TOP_UP_MIN_USD,
@@ -84,9 +87,6 @@ export const Route = createFileRoute("/_app/billing")({
 });
 
 const TOP_UP_PRESETS = ["20", "100", "500", "1000", "5000"];
-
-const formatUsd = (usd: number) =>
-  `$${usd.toLocaleString("en-US", { minimumFractionDigits: usd % 1 ? 2 : 0 })}`;
 
 type BillingAction = "plan" | "topUp";
 
@@ -272,8 +272,8 @@ function BillingPage() {
                   ) : null}
                   <p className="text-sm text-muted-foreground">
                     {isFreePlan
-                      ? "On the Plan, packs are 5% to 12% off."
-                      : "Save 5%, 8% from $100, 10% from $500 and 12% from $1,000."}
+                      ? `On the Plan, packs are ${PLAN_TOP_UP_DISCOUNT_RANGE} off.`
+                      : PLAN_TOP_UP_DISCOUNT_TIERS}
                   </p>
                   {showTopUpError ? (
                     <p className="text-sm text-destructive">

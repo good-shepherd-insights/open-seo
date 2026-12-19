@@ -17,17 +17,21 @@ import {
 } from "@/client/lib/error-messages";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { createStarterOfferCheckout } from "@/serverFunctions/billing";
+import { formatUsd, FREE_CREDITS_USD, STARTER_OFFER } from "@/shared/billing";
 import { ONBOARDING_STEPS } from "./onboardingModel";
 
+const OFFER_USD = formatUsd(STARTER_OFFER.priceUsd);
+const FREE_USD = formatUsd(FREE_CREDITS_USD);
+const OFFER_TOTAL_USD = formatUsd(STARTER_OFFER.totalCreditsUsd);
 const OPTIONS = {
-  five: {
-    title: "$5 of credits",
-    price: "$1 once",
-    note: "Five times the free credits. A one-time charge, not a subscription.",
+  offer: {
+    title: `${OFFER_TOTAL_USD} of credits`,
+    price: `${OFFER_USD} once`,
+    note: `${STARTER_OFFER.totalCreditsUsd / FREE_CREDITS_USD} times the free credits. A one-time charge, not a subscription.`,
     badge: "Best value",
   },
-  one: {
-    title: "$1 of credits",
+  free: {
+    title: `${FREE_USD} of credits`,
     price: "Free",
     note: "No card needed. You can buy more anytime.",
     badge: null,
@@ -35,8 +39,9 @@ const OPTIONS = {
 } as const;
 
 /**
- * Third onboarding step: start with Free's $1 of credits, or pay $1 once for
- * $5. Stripe returns here with `credits` set to paid or canceled.
+ * Third onboarding step: start with Free's credits, or pay STARTER_OFFER's
+ * price once for more. Stripe returns here with `credits` set to paid or
+ * canceled.
  */
 export function CreditOnboardingStep({
   credits,
@@ -48,7 +53,7 @@ export function CreditOnboardingStep({
   onBack: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [pick, setPick] = useState<keyof typeof OPTIONS>("five");
+  const [pick, setPick] = useState<keyof typeof OPTIONS>("offer");
   const { totalRemaining, accountQuery } = useCreditBalance();
   const paid = credits === "paid";
   // Billing says the offer is spent (bought, or a paid plan): nothing to pick.
@@ -84,9 +89,9 @@ export function CreditOnboardingStep({
     ? "Continue"
     : opening
       ? "Opening Stripe…"
-      : pick === "five"
-        ? "Pay $1 and continue"
-        : "Continue with $1 free";
+      : pick === "offer"
+        ? `Pay ${OFFER_USD} and continue`
+        : `Continue with ${FREE_USD} free`;
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -101,11 +106,13 @@ export function CreditOnboardingStep({
       {done ? (
         <Alert>
           <AlertTitle>
-            {paid ? "$5 of credits added" : "Your credits are ready"}
+            {paid
+              ? `${OFFER_TOTAL_USD} of credits added`
+              : "Your credits are ready"}
           </AlertTitle>
           <AlertDescription>
-            {paid && "You paid $1. "}Your balance is $
-            {totalRemaining.toFixed(2)}.
+            {paid && `You paid ${OFFER_USD}. `}Your balance is{" "}
+            {formatUsd(totalRemaining)}.
           </AlertDescription>
         </Alert>
       ) : (
@@ -124,13 +131,13 @@ export function CreditOnboardingStep({
               <AlertDescription>
                 {getStandardErrorMessage(checkout.error)}{" "}
                 {getErrorCode(checkout.error) === "STARTER_OFFER_USED"
-                  ? "Continue with $1 of free credits."
-                  : "Try again, or start with $1 of free credits."}
+                  ? `Continue with ${FREE_USD} of free credits.`
+                  : `Try again, or start with ${FREE_USD} of free credits.`}
               </AlertDescription>
             </Alert>
           )}
           <div className="flex flex-col gap-3" role="radiogroup">
-            {(["five", "one"] as const).map((key) => {
+            {(["offer", "free"] as const).map((key) => {
               const option = OPTIONS[key];
               const on = pick === key;
               return (
@@ -165,8 +172,8 @@ export function CreditOnboardingStep({
             })}
           </div>
           <p className="text-xs text-muted-foreground">
-            Card payments go through Stripe. The $5 offer is for new accounts,
-            once.
+            Card payments go through Stripe. The {OFFER_TOTAL_USD} offer is for
+            new accounts, once.
           </p>
         </>
       )}
@@ -178,7 +185,7 @@ export function CreditOnboardingStep({
             className="font-semibold"
             disabled={opening}
             onClick={() =>
-              done || pick === "one" ? onNext() : checkout.mutate()
+              done || pick === "free" ? onNext() : checkout.mutate()
             }
           >
             {label} {!opening && <ArrowRight className="size-4" />}
