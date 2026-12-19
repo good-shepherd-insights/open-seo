@@ -15,7 +15,6 @@ import {
   readCookie,
   RETURNING_BROWSER_COOKIE,
 } from "@/server/auth/guest-cookies";
-import { autumn } from "@/server/billing/autumn";
 import { FeatureFlag, isFeatureFlagOn } from "@/server/lib/featureFlags";
 
 // Someone connecting an AI agent over MCP without an OpenSEO session gets a
@@ -251,16 +250,6 @@ async function claimGuestAccount(claimToken: string, userId: string) {
       userId,
       guest.organizationId,
     );
-  }
-  // The billing customer was created with the guest's placeholder email, so
-  // receipts for the credits they buy next would go nowhere.
-  const owner = await AuthRepository.getOrganizationOwner(guest.organizationId);
-  if (owner) {
-    await autumn.customers
-      .update({ customerId: guest.organizationId, email: owner.email })
-      .catch((error: unknown) =>
-        console.error("guest.claim billing email update failed", error),
-      );
   }
 }
 

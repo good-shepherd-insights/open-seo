@@ -109,8 +109,11 @@ declare namespace Cloudflare {
     // Loops mailing list for product-update emails (hosted only). Unset skips
     // the list sync with a warning.
     LOOPS_PRODUCT_UPDATES_LIST_ID?: string;
-    AUTUMN_SECRET_KEY?: string;
-    AUTUMN_WEBHOOK_SECRET?: string;
+    /** billing-management: its address, this product's API key, and the
+     *  secret its events are signed with. */
+    BILLING_URL?: string;
+    BILLING_API_KEY?: string;
+    BILLING_WEBHOOK_SECRET?: string;
     // Dub referral conversion tracking (hosted only); all Dub code no-ops
     // when unset.
     DUB_API_KEY?: string;

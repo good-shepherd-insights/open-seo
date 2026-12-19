@@ -16,11 +16,6 @@ const EAGER_DENYLIST: Array<{
   requiresCodeSplitting?: boolean;
 }> = [
   {
-    requiresCodeSplitting: true,
-    pattern: /node_modules\/autumn-js\//,
-    expected: "lazy-loaded behind the facade in src/server/billing/autumn.ts",
-  },
-  {
     // The barrel (index.*) is allowed — the load hook rewrites its content to
     // re-export English only — as is en.* itself. Every other locale module
     // must stay out; if the load-hook swap ever regresses, the real barrel

@@ -161,10 +161,8 @@ export async function eraseAccountStorage(
     await env.AUDIT_ENGINE.destroyScratchpad(auditId);
     await env.KV.delete(`audit-progress:${auditId}`);
   }
-  // The autumn:customer-ensured KV markers are deliberately left alone: they
-  // hold no personal data (org id key, "1" value), expire on their own 24h
-  // TTL, and clearing them would let an in-flight authenticated request
-  // re-create the Autumn customer before the Postgres delete lands.
+  // autumn:customer-ensured KV markers from before billing-management hold no
+  // personal data (org id key, "1" value) and expire on their own 24h TTL.
 
   // Dub referral pins key on user/org ids and store a referral click
   // identifier. The Dub-side customer record (pseudonymous external id) is

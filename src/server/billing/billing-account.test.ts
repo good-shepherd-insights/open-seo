@@ -5,11 +5,12 @@ import {
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
 } from "@/shared/billing";
+import { balance, billingAccount } from "@/server/billing-management/testing";
 
-const { getOrCreateMock } = vi.hoisted(() => ({ getOrCreateMock: vi.fn() }));
+const { accountMock } = vi.hoisted(() => ({ accountMock: vi.fn() }));
 
-vi.mock("@/server/billing/autumn", () => ({
-  autumn: { customers: { getOrCreate: getOrCreateMock } },
+vi.mock("@/server/billing-management/client", () => ({
+  billing: { account: accountMock },
 }));
 
 import { getOrganizationBillingAccount } from "./billing-account";
@@ -19,38 +20,39 @@ const context = {
   userEmail: "owner@example.com",
   userId: "user_1",
 };
+const plan = (id: string, name: string, extra = {}) => ({
+  id,
+  name,
+  status: "active",
+  priced: true,
+  pastDue: false,
+  canceledAt: null,
+  ...extra,
+});
 
 describe("getOrganizationBillingAccount", () => {
   it("follows the paid entitlement for the plan and reads credits in USD", async () => {
-    getOrCreateMock.mockResolvedValueOnce({
-      id: "org_1",
-      flags: {
-        [AUTUMN_PAID_PLAN_FEATURE_ID]: { planId: "friends_and_family_2" },
-        [AUTUMN_MANAGED_ACCESS_FEATURE_ID]: {},
-      },
-      balances: {
-        [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: {
-          remaining: 1500,
-          nextResetAt: 1_790_000_000_000,
-          // Credits left from the plan before an upgrade share the balance
-          // until the refill; they are not part of the monthly grant.
-          breakdown: [
-            { planId: null, includedGrant: 7000 },
-            { planId: "friends_and_family_2", includedGrant: 20000 },
-          ],
+    accountMock.mockResolvedValueOnce(
+      billingAccount({
+        flags: {
+          [AUTUMN_PAID_PLAN_FEATURE_ID]: { plan: "friends_and_family_2" },
+          [AUTUMN_MANAGED_ACCESS_FEATURE_ID]: { plan: null },
         },
-        [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: { remaining: 2500 },
-      },
-      subscriptions: [
-        {
-          planId: "friends_and_family_2",
-          pastDue: true,
-          plan: { name: "Friends & Family" },
+        balances: {
+          [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: {
+            ...balance(1500, 27000),
+            resetsAt: 1_790_000_000_000,
+            // Credits left from the plan before an upgrade share the balance
+            // until the refill; they are not part of the monthly grant.
+            grants: { free: 7000, friends_and_family_2: 20000 },
+          },
+          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: balance(2500),
         },
-      ],
-      purchases: [],
-      sendEmailReceipts: true,
-    });
+        plans: [
+          plan("friends_and_family_2", "Friends & Family", { pastDue: true }),
+        ],
+      }),
+    );
 
     await expect(getOrganizationBillingAccount(context)).resolves.toEqual({
       planStatus: "paid",
@@ -69,19 +71,13 @@ describe("getOrganizationBillingAccount", () => {
       hasSamAddon: false,
     });
     // The organization is the billing identity.
-    expect(getOrCreateMock).toHaveBeenCalledWith({
-      customerId: "org_1",
-      email: "owner@example.com",
-      expand: ["subscriptions.plan"],
-    });
+    expect(accountMock).toHaveBeenCalledWith("org_1");
 
-    getOrCreateMock.mockResolvedValueOnce({
-      id: "org_1",
-      flags: { [AUTUMN_MANAGED_ACCESS_FEATURE_ID]: {} },
-      balances: {},
-      subscriptions: [{ pastDue: false }],
-      purchases: [],
-    });
+    accountMock.mockResolvedValueOnce(
+      billingAccount({
+        flags: { [AUTUMN_MANAGED_ACCESS_FEATURE_ID]: { plan: null } },
+      }),
+    );
 
     await expect(getOrganizationBillingAccount(context)).resolves.toMatchObject(
       { planStatus: "free", paidPlanId: null, hasManagedAccess: true },
@@ -89,17 +85,18 @@ describe("getOrganizationBillingAccount", () => {
   });
 
   it("gives no refill date for a paid plan canceled at period end", async () => {
-    getOrCreateMock.mockResolvedValueOnce({
-      id: "org_1",
-      flags: { [AUTUMN_PAID_PLAN_FEATURE_ID]: { planId: "base-plan" } },
-      balances: {
-        [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: {
-          nextResetAt: 1_790_000_000_000,
+    accountMock.mockResolvedValueOnce(
+      billingAccount({
+        flags: { [AUTUMN_PAID_PLAN_FEATURE_ID]: { plan: "base-plan" } },
+        balances: {
+          [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: {
+            ...balance(0),
+            resetsAt: 1_790_000_000_000,
+          },
         },
-      },
-      subscriptions: [{ planId: "base-plan", canceledAt: 1_789_000_000_000 }],
-      purchases: [],
-    });
+        plans: [plan("base-plan", "Plan", { canceledAt: 1_789_000_000_000 })],
+      }),
+    );
 
     await expect(getOrganizationBillingAccount(context)).resolves.toMatchObject(
       { monthlyRefillsAt: null },
@@ -107,37 +104,24 @@ describe("getOrganizationBillingAccount", () => {
   });
 
   it("reads auto-reload in USD with the cycle's spend against the budget and the last failure", async () => {
-    getOrCreateMock.mockResolvedValueOnce({
-      id: "org_1",
-      flags: {},
-      balances: {
-        [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: { remaining: 12000 },
-      },
-      subscriptions: [],
-      purchases: [{ planId: "credit-top-up" }],
-      billingControls: {
-        autoTopups: [
-          {
-            featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
+    accountMock.mockResolvedValueOnce(
+      billingAccount({
+        balances: {
+          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: balance(12000),
+        },
+        purchases: ["credit-top-up"],
+        autoTopUps: {
+          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: {
             enabled: true,
             threshold: 5000,
             quantity: 20000,
-            purchaseLimit: { interval: "month", intervalCount: 1, limit: 11 },
+            maxPurchasesPerMonth: 11,
+            budget: { limit: 100000, used: 42500 },
+            failure: { reason: "charge_failed", at: 1_000 },
           },
-        ],
-        usageLimits: [
-          {
-            featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-            enabled: true,
-            limit: 100000,
-            interval: "month",
-            anchor: "billing_cycle",
-            usage: 42500,
-          },
-        ],
-      },
-      metadata: { autoReloadFailure: { reason: "charge_failed", at: 1_000 } },
-    });
+        },
+      }),
+    );
 
     await expect(getOrganizationBillingAccount(context)).resolves.toMatchObject(
       {
@@ -150,23 +134,9 @@ describe("getOrganizationBillingAccount", () => {
           failure: { reason: "charge_failed", at: 1_000 },
         },
         // Credits above the threshold: the failed reload is retried by
-        // Autumn when they run low, not charged again now.
+        // billing when they run low, not charged again now.
         autoReloadPrimesOnEnable: false,
       },
     );
-  });
-
-  it("fails instead of showing the empty customer Autumn returns when it fails open", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    getOrCreateMock.mockResolvedValueOnce({
-      id: null,
-      flags: {},
-      balances: {},
-      subscriptions: [],
-    });
-
-    await expect(getOrganizationBillingAccount(context)).rejects.toMatchObject({
-      code: "UPSTREAM_UNAVAILABLE",
-    });
   });
 });

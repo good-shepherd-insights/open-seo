@@ -35,6 +35,11 @@ export function zitadelErrorCopy(code: string | undefined) {
         title: "This sign-in can't be used",
         description: `It doesn't match an existing ${PRODUCT_NAME} account. Ask your company's admin to move that account to this sign-in.`,
       };
+    case "billing_unavailable":
+      return {
+        title: "Sign-in couldn't finish",
+        description: "Billing didn't answer. Try signing in again shortly.",
+      };
     default:
       return null;
   }

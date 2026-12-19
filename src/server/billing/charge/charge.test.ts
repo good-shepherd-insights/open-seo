@@ -7,67 +7,58 @@ import type { PaidAction } from "@/shared/prices";
 
 type Pool = "monthly" | "topup";
 
-const { autumn, balances, agentWallets, isHosted } = vi.hoisted(() => {
+const { billing, balances, agentWallets, isHosted } = vi.hoisted(() => {
   const pools = { monthly: 0, topup: 0, budgetSpent: false };
   const locks = new Map<string, { pool: Pool; credits: number }>();
   return {
     balances: pools,
     isHosted: vi.fn(),
     agentWallets: { getById: vi.fn(), addSpent: vi.fn() },
-    // Autumn's lock is atomic: a hold the balance can't cover is refused.
-    autumn: {
-      check: vi.fn(
+    // Billing's hold is atomic: a hold the balance can't cover is refused.
+    billing: {
+      hold: vi.fn(
         async (args: {
-          featureId: string;
-          requiredBalance: number;
-          lock: { lockId: string };
-        }): Promise<{
-          allowed: boolean;
-          balance: { remaining: number } | null;
-        }> => {
+          id: string;
+          feature: string;
+          amount: number;
+          properties: Record<string, unknown>;
+        }) => {
           const pool: Pool =
-            args.featureId === "usage_credits" ? "monthly" : "topup";
+            args.feature === "usage_credits" ? "monthly" : "topup";
           // A spent auto-reload budget refuses top-up with credits left.
           if (
-            pools[pool] < args.requiredBalance ||
+            pools[pool] < args.amount ||
             (pool === "topup" && pools.budgetSpent)
           )
-            return { allowed: false, balance: { remaining: pools[pool] } };
-          pools[pool] -= args.requiredBalance;
-          locks.set(args.lock.lockId, { pool, credits: args.requiredBalance });
-          return { allowed: true, balance: { remaining: pools[pool] } };
+            return { allowed: false, remaining: pools[pool] };
+          pools[pool] -= args.amount;
+          locks.set(args.id, { pool, credits: args.amount });
+          return { allowed: true, remaining: pools[pool] };
         },
       ),
-      balances: {
-        finalize: vi.fn(
-          async (args: {
-            lockId: string;
-            action: "confirm" | "release";
-            overrideValue?: number;
-          }) => {
-            const lock = locks.get(args.lockId);
-            if (!lock) throw new Error("Lock not found");
-            locks.delete(args.lockId);
-            pools[lock.pool] += lock.credits - (args.overrideValue ?? 0);
-            return { success: true };
-          },
-        ),
-      },
+      settle: vi.fn(
+        async (
+          id: string,
+          amount: number,
+          _properties: Record<string, unknown>,
+        ) => {
+          const lock = locks.get(id);
+          if (!lock) return { settled: false };
+          locks.delete(id);
+          pools[lock.pool] += lock.credits - amount;
+          return { settled: true };
+        },
+      ),
     },
   };
 });
 
 vi.mock("cloudflare:workers", () => ({
-  // The Autumn customer is known to exist.
-  env: { KV: { get: async () => "1" } },
   waitUntil: () => {
     throw new Error("no request");
   },
 }));
-vi.mock("@/server/billing/autumn", () => ({
-  autumn,
-  AUTUMN_TRACK_RETRY_OPTIONS: {},
-}));
+vi.mock("@/server/billing-management/client", () => ({ billing }));
 vi.mock("@/server/features/agent-wallets/AgentWalletRepository", () => ({
   AgentWalletRepository: agentWallets,
 }));
@@ -123,12 +114,10 @@ describe("charge", () => {
       detail: "example.com",
       creditFeature: "keyword_research",
     };
-    expect(autumn.check.mock.calls[0][0]).toMatchObject({
+    expect(billing.hold.mock.calls[0][0]).toMatchObject({
       properties: record,
     });
-    expect(autumn.balances.finalize.mock.calls[0][0]).toMatchObject({
-      properties: record,
-    });
+    expect(billing.settle.mock.calls[0][2]).toMatchObject(record);
   });
 
   it("settles at the provider's cost when it is under the quote", async () => {
@@ -241,50 +230,12 @@ describe("charge", () => {
     expect(sendCreditsExhaustedEvent).not.toHaveBeenCalled();
   });
 
-  it("retries a fail-open hold once on the same lock, then fails closed", async () => {
-    autumn.check
-      .mockResolvedValueOnce({ allowed: true, balance: null })
-      .mockResolvedValueOnce({ allowed: true, balance: null });
-    await expect(charge(customer, lookup, input, ok)).rejects.toMatchObject({
-      code: "INTERNAL_ERROR",
-    });
-    const [first, second] = autumn.check.mock.calls.map(
-      ([args]) => args.lock.lockId,
-    );
-    expect(first).toBe(second);
-    expect(ok).not.toHaveBeenCalled();
-  });
-
-  it("reads a retried hold's lock_already_exists as held", async () => {
-    autumn.check
-      .mockResolvedValueOnce({ allowed: true, balance: null })
-      .mockRejectedValueOnce(
-        Object.assign(new Error("409"), { body: "lock_already_exists" }),
-      );
-    expect(await charge(customer, lookup, input, ok)).toBe("result");
-  });
-
-  it("reads a retried finalize's Lock not found as settled", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    autumn.balances.finalize
-      .mockRejectedValueOnce(Object.assign(new Error("503"), { body: "" }))
-      .mockRejectedValueOnce(
-        Object.assign(new Error("400"), { body: "Lock not found" }),
-      );
-    await charge(customer, lookup, input, ok);
-    expect(autumn.balances.finalize).toHaveBeenCalledTimes(2);
-    expect(error).not.toHaveBeenCalledWith(
-      "[autumn] finalize failed",
-      expect.anything(),
-    );
-  });
-
   it("charges an x402 payer, not the organization's credits", async () => {
     const payer = { maxUsd: 1, usedUsd: 0 };
     ok.mockResolvedValue({ data: "result", billing: { costUsd: 0.002 } });
     await charge({ ...customer, payer }, lookup, input, ok);
     expect(payer.usedUsd).toBeCloseTo(creditsForProviderUsd(0.002) / 1000);
-    expect(autumn.check).not.toHaveBeenCalled();
+    expect(billing.hold).not.toHaveBeenCalled();
     expect(balances.monthly).toBe(1000);
   });
 });

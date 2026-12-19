@@ -46,7 +46,6 @@ import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/ind
 import { Route as AppSettingsOrganizationRouteImport } from './routes/_app/settings/organization'
 import { Route as AuthenticatedOnboardingIndexRouteImport } from './routes/_authenticated.onboarding.index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as ApiAutumnSplatRouteImport } from './routes/api/autumn/$'
 import { Route as ApiSamMcpRouteImport } from './routes/api/sam/mcp'
 import { Route as ApiSamUsageRouteImport } from './routes/api/sam/usage'
 import { Route as ApiV1ToolRouteImport } from './routes/api/v1/$tool'
@@ -286,11 +285,6 @@ const AuthenticatedOnboardingIndexRoute =
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAutumnSplatRoute = ApiAutumnSplatRouteImport.update({
-  id: '/api/autumn/$',
-  path: '/api/autumn/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSamMcpRoute = ApiSamMcpRouteImport.update({
@@ -624,7 +618,6 @@ export interface FileRoutesByFullPath {
   '/help/openrouter-api-key': typeof AppHelpOpenrouterApiKeyRoute
   '/settings/organization': typeof AppSettingsOrganizationRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/sam/mcp': typeof ApiSamMcpRoute
   '/api/sam/usage': typeof ApiSamUsageRoute
   '/api/v1/$tool': typeof ApiV1ToolRoute
@@ -713,7 +706,6 @@ export interface FileRoutesByTo {
   '/help/openrouter-api-key': typeof AppHelpOpenrouterApiKeyRoute
   '/settings/organization': typeof AppSettingsOrganizationRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/sam/mcp': typeof ApiSamMcpRoute
   '/api/sam/usage': typeof ApiSamUsageRoute
   '/api/v1/$tool': typeof ApiV1ToolRoute
@@ -804,7 +796,6 @@ export interface FileRoutesById {
   '/_app/help/openrouter-api-key': typeof AppHelpOpenrouterApiKeyRoute
   '/_app/settings/organization': typeof AppSettingsOrganizationRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/sam/mcp': typeof ApiSamMcpRoute
   '/api/sam/usage': typeof ApiSamUsageRoute
   '/api/v1/$tool': typeof ApiV1ToolRoute
@@ -897,7 +888,6 @@ export interface FileRouteTypes {
     | '/help/openrouter-api-key'
     | '/settings/organization'
     | '/api/auth/$'
-    | '/api/autumn/$'
     | '/api/sam/mcp'
     | '/api/sam/usage'
     | '/api/v1/$tool'
@@ -986,7 +976,6 @@ export interface FileRouteTypes {
     | '/help/openrouter-api-key'
     | '/settings/organization'
     | '/api/auth/$'
-    | '/api/autumn/$'
     | '/api/sam/mcp'
     | '/api/sam/usage'
     | '/api/v1/$tool'
@@ -1076,7 +1065,6 @@ export interface FileRouteTypes {
     | '/_app/help/openrouter-api-key'
     | '/_app/settings/organization'
     | '/api/auth/$'
-    | '/api/autumn/$'
     | '/api/sam/mcp'
     | '/api/sam/usage'
     | '/api/v1/$tool'
@@ -1156,7 +1144,6 @@ export interface RootRouteChildren {
   RReportIdRoute: typeof RReportIdRoute
   SkillsNameRoute: typeof SkillsNameRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
-  ApiAutumnSplatRoute: typeof ApiAutumnSplatRoute
   ApiSamMcpRoute: typeof ApiSamMcpRoute
   ApiSamUsageRoute: typeof ApiSamUsageRoute
   ApiV1ToolRoute: typeof ApiV1ToolRoute
@@ -1436,13 +1423,6 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/autumn/$': {
-      id: '/api/autumn/$'
-      path: '/api/autumn/$'
-      fullPath: '/api/autumn/$'
-      preLoaderRoute: typeof ApiAutumnSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/sam/mcp': {
@@ -2053,7 +2033,6 @@ const rootRouteChildren: RootRouteChildren = {
   RReportIdRoute: RReportIdRoute,
   SkillsNameRoute: SkillsNameRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
-  ApiAutumnSplatRoute: ApiAutumnSplatRoute,
   ApiSamMcpRoute: ApiSamMcpRoute,
   ApiSamUsageRoute: ApiSamUsageRoute,
   ApiV1ToolRoute: ApiV1ToolRoute,

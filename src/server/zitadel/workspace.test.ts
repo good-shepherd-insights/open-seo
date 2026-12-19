@@ -17,6 +17,8 @@ vi.mock("@/server/billing/plan-limits", async () => {
     },
   };
 });
+const linkBilling = vi.hoisted(() => vi.fn(async () => ({ org: "org-1" })));
+vi.mock("@/server/billing-management/client", () => ({ linkBilling }));
 const { isZitadelCallback, readWorkspace, signInZitadelWorkspace } =
   await import("./workspace");
 
@@ -143,6 +145,20 @@ describe("signInZitadelWorkspace", () => {
     await expect(signInZitadelWorkspace("bob", api)).rejects.toMatchObject({
       body: { code: "plan_limit_reached" },
     });
+  });
+
+  it("links the company for billing, and refuses while billing is down", async () => {
+    await signedIn("ada", { owner: { [ORG]: "d" } });
+    await signInZitadelWorkspace("ada", api);
+    expect(linkBilling).toHaveBeenCalledOnce();
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    linkBilling.mockRejectedValueOnce(new Error("down"));
+    await signedIn("bob", { member: { [ORG]: "d" } });
+    await expect(signInZitadelWorkspace("bob", api)).rejects.toMatchObject({
+      body: { code: "billing_unavailable" },
+    });
+    expect(await role("bob")).toEqual([]);
   });
 });
 

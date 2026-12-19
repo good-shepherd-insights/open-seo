@@ -6,36 +6,33 @@ import {
 } from "@/shared/billing";
 import { prices } from "@/shared/prices";
 
-interface CheckCallArg {
-  customerId: string;
-  featureId: string;
-  requiredBalance?: number;
-  lock?: { lockId: string };
-}
-
-interface CheckResult {
-  allowed: boolean;
-  balance: { remaining: number } | null;
-}
-
-interface FinalizeCallArg {
-  lockId: string;
-  action: "confirm" | "release";
-  overrideValue?: number;
+interface HoldArg {
+  id: string;
+  organizationId: string;
+  feature: string;
+  amount: number;
+  properties: Record<string, unknown>;
 }
 
 const {
-  checkMock,
-  finalizeMock,
+  holdMock,
+  settleMock,
   getOrCreateMock,
   isHostedServerAuthModeMock,
   mockEnv,
   agentWallets,
 } = vi.hoisted(() => ({
   agentWallets: { getById: vi.fn(), addSpent: vi.fn() },
-  checkMock: vi.fn<(arg: CheckCallArg) => Promise<CheckResult>>(),
-  finalizeMock:
-    vi.fn<(arg: FinalizeCallArg) => Promise<{ success: boolean }>>(),
+  holdMock:
+    vi.fn<(arg: HoldArg) => Promise<{ allowed: boolean; remaining: number }>>(),
+  settleMock:
+    vi.fn<
+      (
+        id: string,
+        amount: number,
+        properties: object,
+      ) => Promise<{ settled: boolean }>
+    >(),
   getOrCreateMock: vi.fn(),
   isHostedServerAuthModeMock: vi.fn(),
   mockEnv: {},
@@ -46,16 +43,12 @@ vi.mock("cloudflare:workers", () => ({
   waitUntil: vi.fn(),
 }));
 
-vi.mock("@/server/billing/autumn", () => ({
-  autumn: {
-    check: checkMock,
-    balances: { finalize: finalizeMock },
-  },
-  AUTUMN_TRACK_RETRY_OPTIONS: {},
+vi.mock("@/server/billing-management/client", () => ({
+  billing: { hold: holdMock, settle: settleMock },
 }));
 
 // Keep the real subscription module (reserve/settle run against the mocked
-// autumn facade) and only stub the customer lookup, so the hold logic stays
+// billing client) and only stub the customer lookup, so the hold logic stays
 // exercised end to end through the client.
 vi.mock("@/server/billing/subscription", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
@@ -166,18 +159,15 @@ const ESTIMATED_CREDITS = prices.backlinksSummary.credits(backlinksInput);
 function setupHostedMode() {
   isHostedServerAuthModeMock.mockResolvedValue(true);
   getOrCreateMock.mockResolvedValue({ id: "org_123" });
-  finalizeMock.mockResolvedValue({ success: true });
+  settleMock.mockResolvedValue({ settled: true });
 }
 
 // Monthly balance only; topup reads empty.
 function mockMonthlyBalance(monthly: number) {
-  checkMock.mockImplementation(async (args) => {
+  holdMock.mockImplementation(async (args) => {
     const remaining =
-      args.featureId === AUTUMN_SEO_DATA_BALANCE_FEATURE_ID ? monthly : 0;
-    return {
-      allowed: remaining >= (args.requiredBalance ?? 1),
-      balance: { remaining },
-    };
+      args.feature === AUTUMN_SEO_DATA_BALANCE_FEATURE_ID ? monthly : 0;
+    return { allowed: remaining >= args.amount, remaining };
   });
 }
 
@@ -197,8 +187,8 @@ describe("metered client", () => {
     const result = await client.backlinks.summary(backlinksInput);
 
     expect(result).toEqual({ rank: 42 });
-    expect(checkMock).not.toHaveBeenCalled();
-    expect(finalizeMock).not.toHaveBeenCalled();
+    expect(holdMock).not.toHaveBeenCalled();
+    expect(settleMock).not.toHaveBeenCalled();
   });
 
   it("returns a paid result even when keeping its history fails", async () => {
@@ -229,33 +219,32 @@ describe("metered client", () => {
     const result = await client.backlinks.summary(backlinksInput);
 
     expect(result).toEqual({ rank: 42 });
-    expect(checkMock).toHaveBeenCalledTimes(1);
-    const [holdCall] = checkMock.mock.calls[0];
+    expect(holdMock).toHaveBeenCalledTimes(1);
+    const [holdCall] = holdMock.mock.calls[0];
     expect(holdCall).toMatchObject({
-      customerId: "org_123",
-      featureId: AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
-      requiredBalance: ESTIMATED_CREDITS,
-      // Autumn files the hold and the settle as separate usage events, so the
-      // billing page's feature breakdown needs the feature on the hold too.
+      organizationId: "org_123",
+      feature: AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
+      amount: ESTIMATED_CREDITS,
+      // The hold and the settle are separate usage events, so the billing
+      // page's feature breakdown needs the feature on the hold too.
       properties: { creditFeature: "backlinks" },
     });
-    expect(finalizeMock).toHaveBeenCalledTimes(1);
-    expect(finalizeMock.mock.calls[0][0]).toMatchObject({
-      lockId: holdCall.lock?.lockId,
-      action: "confirm",
-      overrideValue: EXPECTED_CREDITS,
-    });
+    expect(settleMock).toHaveBeenCalledTimes(1);
+    expect(settleMock.mock.calls[0].slice(0, 2)).toEqual([
+      holdCall.id,
+      EXPECTED_CREDITS,
+    ]);
   });
 
   it("in a request, returns before the settle and settles one hold at a time after it", async () => {
     setupHostedMode();
     mockMonthlyBalance(5000);
     mockDataforseoResult(RAW_COST);
-    const finishFinalize: Array<() => void> = [];
-    finalizeMock.mockImplementation(
+    const finishSettle: Array<() => void> = [];
+    settleMock.mockImplementation(
       () =>
         new Promise((resolve) =>
-          finishFinalize.push(() => resolve({ success: true })),
+          finishSettle.push(() => resolve({ settled: true })),
         ),
     );
 
@@ -270,12 +259,12 @@ describe("metered client", () => {
     expect(results).toEqual([{ rank: 42 }, { rank: 42 }]);
     // Registered with the request, so a client disconnect can't skip them.
     expect(vi.mocked(waitUntil)).toHaveBeenCalledTimes(2);
-    await vi.waitFor(() => expect(finalizeMock).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(settleMock).toHaveBeenCalledTimes(1));
     await new Promise((resolve) => setTimeout(resolve));
-    expect(finalizeMock).toHaveBeenCalledTimes(1);
-    finishFinalize[0]();
-    await vi.waitFor(() => expect(finalizeMock).toHaveBeenCalledTimes(2));
-    finishFinalize[1]();
+    expect(settleMock).toHaveBeenCalledTimes(1);
+    finishSettle[0]();
+    await vi.waitFor(() => expect(settleMock).toHaveBeenCalledTimes(2));
+    finishSettle[1]();
     await Promise.all(vi.mocked(waitUntil).mock.calls.map(([work]) => work));
   });
 
@@ -283,10 +272,10 @@ describe("metered client", () => {
     setupHostedMode();
     mockMonthlyBalance(5000);
     mockDataforseoResult(RAW_COST);
-    const finishFinalize: Array<() => void> = [];
-    finalizeMock.mockReturnValue(
+    const finishSettle: Array<() => void> = [];
+    settleMock.mockReturnValue(
       new Promise((resolve) =>
-        finishFinalize.push(() => resolve({ success: true })),
+        finishSettle.push(() => resolve({ settled: true })),
       ),
     );
 
@@ -294,10 +283,10 @@ describe("metered client", () => {
     const call = createDataforseoClient(billingCustomer)
       .backlinks.summary(backlinksInput)
       .then(() => (returned = true));
-    await vi.waitFor(() => expect(finalizeMock).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(settleMock).toHaveBeenCalledTimes(1));
     await new Promise((resolve) => setTimeout(resolve));
     expect(returned).toBe(false);
-    finishFinalize[0]();
+    finishSettle[0]();
     await call;
   });
 });
@@ -337,15 +326,12 @@ describe("taskPostBatch", () => {
       "rejected",
       "fulfilled",
     ]);
-    expect(checkMock).toHaveBeenCalledTimes(1);
-    expect(checkMock.mock.calls[0][0]).toMatchObject({
-      requiredBalance: 3 * callEstimate,
+    expect(holdMock).toHaveBeenCalledTimes(1);
+    expect(holdMock.mock.calls[0][0]).toMatchObject({
+      amount: 3 * callEstimate,
     });
-    expect(finalizeMock).toHaveBeenCalledTimes(1);
-    expect(finalizeMock.mock.calls[0][0]).toMatchObject({
-      action: "confirm",
-      overrideValue: creditsForProviderUsd(0.002),
-    });
+    expect(settleMock).toHaveBeenCalledTimes(1);
+    expect(settleMock.mock.calls[0][1]).toBe(creditsForProviderUsd(0.002));
   });
 
   it("refuses the whole batch, posting nothing, when no pool covers it", async () => {
@@ -387,12 +373,9 @@ describe("trackingLiveBatch", () => {
       input,
     ]);
 
-    expect(checkMock.mock.calls[0][0]).toMatchObject({
-      requiredBalance: prices.aiAnswers.credits([input, input]),
+    expect(holdMock.mock.calls[0][0]).toMatchObject({
+      amount: prices.aiAnswers.credits([input, input]),
     });
-    expect(finalizeMock.mock.calls[0][0]).toMatchObject({
-      action: "confirm",
-      overrideValue: prices.aiAnswers.credits([input]),
-    });
+    expect(settleMock.mock.calls[0][1]).toBe(prices.aiAnswers.credits([input]));
   });
 });

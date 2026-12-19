@@ -22,16 +22,12 @@ const mockEnv = vi.hoisted(() => ({
 }));
 const mocks = vi.hoisted(() => ({
   isFeatureFlagOn: vi.fn(),
-  updateCustomer: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: mockEnv }));
 vi.mock("@/server/lib/featureFlags", () => ({
   FeatureFlag: { PauseMcpGuestAccounts: "pause-mcp-guest-accounts" },
   isFeatureFlagOn: mocks.isFeatureFlagOn,
-}));
-vi.mock("@/server/billing/autumn", () => ({
-  autumn: { customers: { update: mocks.updateCustomer } },
 }));
 
 let client: Client;
@@ -89,7 +85,6 @@ afterAll(() => {
 
 beforeEach(async () => {
   mocks.isFeatureFlagOn.mockResolvedValue(false);
-  mocks.updateCustomer.mockResolvedValue({});
   await client.executeMultiple(`
     DELETE FROM member;
     DELETE FROM organization;
@@ -292,10 +287,6 @@ describe("guest accounts", () => {
       args: [guest.userId],
     });
     expect(guestUser.rows).toEqual([]);
-    expect(mocks.updateCustomer).toHaveBeenCalledWith({
-      customerId: guest.organizationId,
-      email: "ana@example.com",
-    });
     // The IP row stays, so claiming doesn't free up a guest slot, and it
     // names the account the agent's connection now acts as.
     const ipRows = await client.execute(
@@ -304,9 +295,11 @@ describe("guest accounts", () => {
     expect(ipRows.rows).toEqual([{ claimed_by_user_id: "real" }]);
 
     // The cookie outlives the claim; a later sign-in finds nothing to take.
-    mocks.updateCustomer.mockClear();
     await guests.claimGuestFromCookie(headers, "someone-else");
-    expect(mocks.updateCustomer).not.toHaveBeenCalled();
+    expect(
+      (await client.execute("SELECT claimed_by_user_id FROM guest_accounts"))
+        .rows,
+    ).toEqual([{ claimed_by_user_id: "real" }]);
   });
 
   it("keeps an existing account in its own workspace after a claim", async () => {

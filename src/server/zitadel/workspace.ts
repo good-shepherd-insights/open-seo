@@ -5,13 +5,14 @@ import { z } from "zod";
 import { db } from "@/db";
 import { account, member, zitadelOrganizations } from "@/db/schema";
 import { assertCanAddMember } from "@/server/billing/plan-limits";
+import { linkBilling } from "@/server/billing-management/client";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { AppError } from "@/server/lib/errors";
 import { PRODUCT_NAME } from "@/shared/branding";
 import { CURRENT_TERMS_VERSION } from "@/shared/terms";
-import { ZITADEL_PROVIDER_ID } from "@/shared/zitadel";
+import { ZITADEL_ORG_CLAIM, ZITADEL_PROVIDER_ID } from "@/shared/zitadel";
 
-const ORG_ID = "urn:zitadel:iam:user:resourceowner:id";
+const ORG_ID = ZITADEL_ORG_CLAIM;
 const ORG_NAME = "urn:zitadel:iam:user:resourceowner:name";
 const ROLES = "urn:zitadel:iam:org:project:roles";
 // Waypoint's organization roles, strongest first. The Zitadel project grants
@@ -127,7 +128,7 @@ export async function signInZitadelWorkspace(userId: string, api: ZitadelApi) {
   // off (zitadelOnly), so a second row means something got around that.
   const idToken = rows.length === 1 ? rows[0]?.idToken : null;
   const workspace = idToken ? readWorkspace(decodeJwt(idToken)) : null;
-  if (!workspace) {
+  if (!idToken || !workspace) {
     throw refuse("zitadel_identity_invalid", "Sign in again through Zitadel.");
   }
   const { orgId, orgName, role } = workspace;
@@ -165,6 +166,17 @@ export async function signInZitadelWorkspace(userId: string, api: ZitadelApi) {
     // shortcut: two owners signing in at once for a new company leave the
     // loser owning a second, unmapped organization; fine at sign-up rates.
     organizationId = (await mappedOrganization(orgId)) ?? created.id;
+  }
+  // Billing bills the Zitadel organization only once a person of it has
+  // signed in; repeating it is a no-op there.
+  try {
+    await linkBilling(idToken);
+  } catch (error) {
+    console.error("[zitadel] billing link failed", error);
+    throw refuse(
+      "billing_unavailable",
+      "Billing is unavailable. Try again shortly.",
+    );
   }
 
   const current = await AuthRepository.getMembership(userId, organizationId);

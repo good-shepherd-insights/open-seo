@@ -1,13 +1,12 @@
 import { normalizeAuthRedirect } from "@/lib/auth-redirect";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { requireOrgPermission } from "@/server/auth/org-gate";
-import { autumn } from "@/server/billing/autumn";
+import { billing } from "@/server/billing-management/client";
 import { customerHasPaidPlan } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 import {
-  AUTUMN_CHECKOUT_SESSION_PARAMS,
-  AUTUMN_PAID_PLAN_ID,
   AUTUMN_SAM_ADDON_PLAN_ID,
+  AUTUMN_PAID_PLAN_FEATURE_ID,
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
   AUTUMN_STARTER_OFFER_PLAN_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
@@ -17,46 +16,22 @@ import {
   type CheckoutPlanId,
 } from "@/shared/billing";
 
-type BillingCaller = Pick<EnsuredUserContext, "organizationId" | "role">;
+type BillingCaller = Pick<
+  EnsuredUserContext,
+  "organizationId" | "role" | "userId"
+>;
 
-// One-time purchases (starting credits, top-ups) run Stripe Checkout in
-// payment mode, which keeps the card only when asked. Keeping it lets later
-// purchases use the card on file instead of asking for it again.
-// Subscription checkouts keep the card already and reject this field.
-const ONE_TIME_CHECKOUT_SESSION_PARAMS = {
-  ...AUTUMN_CHECKOUT_SESSION_PARAMS,
-  payment_intent_data: { setup_future_usage: "off_session" },
-} as const;
-
-// The Stripe Checkout options each plan sells with.
-const PLAN_CHECKOUT_SESSION_PARAMS: Record<
-  CheckoutPlanId,
-  Record<string, unknown>
-> = {
-  [AUTUMN_PAID_PLAN_ID]: AUTUMN_CHECKOUT_SESSION_PARAMS,
-};
-
-// redirectMode "always" makes Autumn return a link instead of billing: Stripe
-// Checkout, or Autumn's own confirmation page for a customer who already
-// subscribes. Nothing is charged until the customer confirms there, which is
-// what makes it safe to create these links before the click.
+// Billing returns a link instead of billing: Stripe Checkout, or the
+// provider's confirmation page for a customer who already subscribes. Nothing
+// is charged until the customer confirms there, which is what makes it safe
+// to create these links before the click. Business details, and keeping the
+// card on one-time purchases, are billing's config for each plan.
 async function createCheckoutUrl(
   caller: BillingCaller,
-  params: Omit<
-    Parameters<typeof autumn.billing.attach>[0],
-    "customerId" | "redirectMode"
-  >,
+  params: Parameters<typeof billing.checkout>[1],
 ) {
   requireOrgPermission(caller, { billing: ["manage"] });
-  const { paymentUrl } = await autumn.billing.attach({
-    ...params,
-    customerId: caller.organizationId,
-    redirectMode: "always",
-  });
-  if (!paymentUrl) {
-    throw new AppError("INTERNAL_ERROR", "Autumn returned no checkout link");
-  }
-  return paymentUrl;
+  return (await billing.checkout(caller, params)).url;
 }
 
 export async function createPlanCheckoutUrl(
@@ -64,8 +39,8 @@ export async function createPlanCheckoutUrl(
   args: { planId: CheckoutPlanId; redirectTo: string; origin: string },
 ) {
   // A paying organization changes tiers through upgradeOrganizationPlan,
-  // whose terms are priced by credits; a checkout here would apply Autumn's
-  // default proration.
+  // whose terms are priced by credits; a checkout here would apply the
+  // provider's default proration.
   if (await customerHasPaidPlan(caller.organizationId)) {
     throw new AppError(
       "VALIDATION_ERROR",
@@ -73,7 +48,7 @@ export async function createPlanCheckoutUrl(
     );
   }
 
-  // /subscribe waits for Autumn to show the new plan, then forwards to
+  // /subscribe waits for billing to show the new plan, then forwards to
   // redirectTo.
   const successUrl = new URL(SUBSCRIBE_ROUTE, args.origin);
   successUrl.searchParams.set("checkout", "success");
@@ -83,9 +58,8 @@ export async function createPlanCheckoutUrl(
   );
 
   return createCheckoutUrl(caller, {
-    planId: args.planId,
+    plan: args.planId,
     successUrl: successUrl.href,
-    checkoutSessionParams: PLAN_CHECKOUT_SESSION_PARAMS[args.planId],
   });
 }
 
@@ -96,15 +70,12 @@ export async function createTopUpCheckoutUrl(
   // Plan holders buy packs at the Plan's discounts; Free pays face value.
   const onPlan = await customerHasPaidPlan(caller.organizationId);
   return createCheckoutUrl(caller, {
-    planId: topUpPlanId(onPlan),
+    plan: topUpPlanId(onPlan),
     successUrl: new URL(BILLING_ROUTE, args.origin).href,
-    checkoutSessionParams: ONE_TIME_CHECKOUT_SESSION_PARAMS,
-    featureQuantities: [
-      {
-        featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-        quantity: args.amountUsd * AUTUMN_SEO_DATA_CREDITS_PER_USD,
-      },
-    ],
+    quantities: {
+      [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]:
+        args.amountUsd * AUTUMN_SEO_DATA_CREDITS_PER_USD,
+    },
   });
 }
 
@@ -120,10 +91,9 @@ export function createSamAddonCheckoutUrl(
 ) {
   if (!args.returnTo) {
     return createCheckoutUrl(caller, {
-      planId: AUTUMN_SAM_ADDON_PLAN_ID,
+      plan: AUTUMN_SAM_ADDON_PLAN_ID,
       // The billing page reads `bought` and says what SAM adds.
       successUrl: new URL(`${BILLING_ROUTE}?bought=sam`, args.origin).href,
-      checkoutSessionParams: AUTUMN_CHECKOUT_SESSION_PARAMS,
     });
   }
   // A relative path on this app only: anything else becomes "/".
@@ -135,12 +105,9 @@ export function createSamAddonCheckoutUrl(
   success.searchParams.set("bought", "sam");
   success.searchParams.set("samStart", "1");
   return createCheckoutUrl(caller, {
-    planId: AUTUMN_SAM_ADDON_PLAN_ID,
+    plan: AUTUMN_SAM_ADDON_PLAN_ID,
     successUrl: success.href,
-    checkoutSessionParams: {
-      ...AUTUMN_CHECKOUT_SESSION_PARAMS,
-      cancel_url: back.href,
-    },
+    cancelUrl: back.href,
   });
 }
 
@@ -152,14 +119,10 @@ export async function createStarterOfferCheckoutUrl(
   caller: BillingCaller,
   args: { returnTo: string; origin: string },
 ) {
-  const customer = await autumn.customers.getOrCreate({
-    customerId: caller.organizationId,
-  });
+  const account = await billing.account(caller.organizationId);
   if (
-    customer.purchases.some(
-      (purchase) => purchase.planId === AUTUMN_STARTER_OFFER_PLAN_ID,
-    ) ||
-    (await customerHasPaidPlan(caller.organizationId))
+    account.purchases.includes(AUTUMN_STARTER_OFFER_PLAN_ID) ||
+    AUTUMN_PAID_PLAN_FEATURE_ID in account.flags
   )
     throw new AppError(
       "VALIDATION_ERROR",
@@ -171,12 +134,9 @@ export async function createStarterOfferCheckoutUrl(
     return url.href;
   };
   return createCheckoutUrl(caller, {
-    planId: AUTUMN_STARTER_OFFER_PLAN_ID,
+    plan: AUTUMN_STARTER_OFFER_PLAN_ID,
     successUrl: back("paid"),
-    checkoutSessionParams: {
-      ...ONE_TIME_CHECKOUT_SESSION_PARAMS,
-      cancel_url: back("canceled"),
-    },
+    cancelUrl: back("canceled"),
   });
 }
 
@@ -185,9 +145,9 @@ export async function createBillingPortalUrl(
   args: { returnTo: string; origin: string },
 ) {
   requireOrgPermission(caller, { billing: ["manage"] });
-  const { url } = await autumn.billing.openCustomerPortal({
-    customerId: caller.organizationId,
-    returnUrl: new URL(normalizeAuthRedirect(args.returnTo), args.origin).href,
-  });
+  const { url } = await billing.portal(
+    caller,
+    new URL(normalizeAuthRedirect(args.returnTo), args.origin).href,
+  );
   return url;
 }

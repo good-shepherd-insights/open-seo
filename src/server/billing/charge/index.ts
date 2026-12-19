@@ -139,7 +139,7 @@ export async function reserve<I>(
       };
   // The quote counts until settled, so back-to-back charges can't each pass.
   // shortcut: a reservation never settled (isolate death) leaves its quote on
-  // the agent wallet, though Autumn's hold expires; expire it if caps strand.
+  // the agent wallet, though billing's hold expires; expire it if caps strand.
   if (payer) payer.usedUsd += usd;
   await addAgentWalletSpend(customer, usd);
   return held;
@@ -222,7 +222,7 @@ async function finalize(
         usageRecord(customer, reservation),
       );
       if (!landed) {
-        console.error("[autumn] finalize failed", {
+        console.error("[billing] finalize failed", {
           organizationId: customer.organizationId,
           lockId: hold.lockId,
           action: reservation.action,
@@ -254,7 +254,7 @@ async function finalize(
   });
 }
 
-/** The usage record's fields; Autumn adds the lockId to each event. */
+/** The usage record's fields; billing adds the lockId to each event. */
 function usageRecord(
   customer: BillingCustomerContext,
   reservation: Reservation,

@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { whoamiTool } from "./whoami";
 import { makeToolContext, textContent } from "./tool-test-support";
 
-const { workerEnv, getOrCreate } = vi.hoisted(() => ({
+const { workerEnv, account } = vi.hoisted(() => ({
   workerEnv: {} as Record<string, string>,
-  getOrCreate: vi.fn(),
+  account: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: workerEnv }));
-vi.mock("@/server/billing/autumn", () => ({
-  autumn: { check: vi.fn(), customers: { getOrCreate } },
+vi.mock("@/server/billing-management/client", () => ({
+  billing: { account },
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: async () => false,
@@ -31,7 +31,7 @@ describe("whoami behind an Every App gateway", () => {
       mode: "every-app",
       creditsRemaining: null,
     });
-    expect(getOrCreate).not.toHaveBeenCalled();
+    expect(account).not.toHaveBeenCalled();
   });
 
   it("stays self-hosted for the other modes", async () => {
