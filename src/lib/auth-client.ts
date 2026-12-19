@@ -10,6 +10,7 @@ import { captureClientEvent, resetAnalyticsUser } from "@/client/lib/posthog";
 import { userAdditionalFields } from "@/lib/auth-options";
 import { orgAccessControl, orgRoles } from "@/lib/org-permissions";
 import { getSignInHrefForLocation } from "@/lib/auth-redirect";
+import { getZitadelSignOutHints } from "@/serverFunctions/sign-out";
 import {
   usesZitadelClient,
   zitadelSignOutUrl,
@@ -44,13 +45,20 @@ export function signOutAndRedirect() {
   for (const key of Object.keys(localStorage)) {
     if (key.includes("openfort")) localStorage.removeItem(key);
   }
-  void authClient.signOut({
-    fetchOptions: {
-      onSuccess: () => {
-        window.location.assign(
-          usesZitadelClient() ? zitadelSignOutUrl() : signInHref,
-        );
+  // Read before signing out: the hints need the session. Without them
+  // Zitadel still signs out, only less precisely.
+  const hints = usesZitadelClient()
+    ? getZitadelSignOutHints().catch(() => ({}))
+    : Promise.resolve({});
+  void hints.then((found) =>
+    authClient.signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          window.location.assign(
+            usesZitadelClient() ? zitadelSignOutUrl(found) : signInHref,
+          );
+        },
       },
-    },
-  });
+    }),
+  );
 }

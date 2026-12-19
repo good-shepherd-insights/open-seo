@@ -1,11 +1,12 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { decodeJwt } from "jose";
 import { z } from "zod";
 import { db } from "@/db";
-import { account, zitadelOrganizations } from "@/db/schema";
+import { zitadelOrganizations } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 import { getRequiredEnvValue } from "@/server/lib/runtime-env";
-import { ZITADEL_ORG_CLAIM, ZITADEL_PROVIDER_ID } from "@/shared/zitadel";
+import { zitadelIdToken } from "@/server/zitadel/id-token";
+import { ZITADEL_ORG_CLAIM } from "@/shared/zitadel";
 import { accountSchema } from "./schema";
 
 /**
@@ -146,20 +147,11 @@ export async function waypointOrg(zitadelOrgId: string) {
 /** The person's Zitadel ID token from their sign-in: billing reads their
  *  organization and role from it. */
 async function userToken(userId: string) {
-  const [row] = await db
-    .select({ idToken: account.idToken })
-    .from(account)
-    .where(
-      and(
-        eq(account.userId, userId),
-        eq(account.providerId, ZITADEL_PROVIDER_ID),
-      ),
-    )
-    .limit(1);
-  if (!row?.idToken) {
+  const token = await zitadelIdToken(userId);
+  if (!token) {
     throw new AppError("UNAUTHENTICATED", "Sign in again to manage billing.");
   }
-  return row.idToken;
+  return token;
 }
 
 const enc = encodeURIComponent;

@@ -11,10 +11,13 @@ export const usesZitadelClient = () =>
  * Zitadel's sign-out: ends the Zitadel session too, or the next sign-in would
  * silently reuse it. Zitadel only returns to the registered /sign-in.
  */
-export const zitadelSignOutUrl = () =>
+export const zitadelSignOutUrl = (
+  hints: { id_token_hint?: string; logout_hint?: string } = {},
+) =>
   `${ISSUER}/oidc/v1/end_session?${new URLSearchParams({
     client_id: CLIENT_ID ?? "",
     post_logout_redirect_uri: `${window.location.origin}/sign-in`,
+    ...hints,
   })}`;
 
 // Retry a replaced sign-in at most once in this window, so a real cookie
