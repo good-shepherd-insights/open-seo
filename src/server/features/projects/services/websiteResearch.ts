@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { chargeResearch } from "@/server/billing/researchSpend";
 import { prices } from "@/shared/prices";
+import { LOCATIONS } from "@/shared/keyword-locations";
 import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { AppError } from "@/server/lib/errors";
@@ -38,7 +39,7 @@ import { AiVisibilityRepository } from "@/server/features/ai-visibility/reposito
 const OUTPUT_RETRIES = 2;
 
 // The model occasionally ends with text that isn't valid JSON. One deadline
-// covers every attempt so retries stay inside the research-setup step.
+// covers every attempt of a call, so its retries stay inside the setup step.
 async function retryInvalidOutput<T>(
   generate: (abortSignal: AbortSignal) => Promise<T>,
 ) {
@@ -72,7 +73,6 @@ type ResearchedProject = {
 };
 
 /** Internal research for callers that have already checked admission credits. */
-// oxlint-disable-next-line max-lines-per-function -- the tools share per-attempt research state
 export async function researchWebsite(
   website: string,
   project: ResearchedProject,
@@ -113,6 +113,12 @@ export async function researchWebsite(
   // The site is read once, for any field it can fill.
   const readsSite = missingOverview || missingPositioning || missingWriting;
   const missingCompetitors = !skipCompetitors && !competitors.length;
+  // The searches run in the project's country; never guess one.
+  if (missingCompetitors && !LOCATIONS[market.locationCode])
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Choose your project's country before researching competitors.",
+    );
   const missingTopics = !keywords.length;
   const savedTopics = promptSavedTopics
     ? keywords.slice(0, SEEDED_TRACKING_TOPICS)
@@ -243,35 +249,34 @@ export async function researchWebsite(
       delete research.positioning;
       delete research.writingPreferences;
     }
-    const competitorSearch = missingCompetitors
-      ? competitorSearchSchema.parse(
-          "competitorSearch" in output ? output.competitorSearch : undefined,
-        )
-      : null;
-    if (competitorSearch) {
+    if (missingCompetitors) {
       // Queries come from config, filled with what the business sells and
       // where. Without search the review starts empty for the user to fill.
-      const candidates = await findCandidates(
-        competitorSearch,
+      const search = competitorSearchSchema.parse(output.competitorSearch);
+      const { area, candidates } = await findCandidates(
+        search,
         domain,
         market,
         spend,
       );
-      research.competitors = candidates
-        ? await retryInvalidOutput((abortSignal) =>
-            classifyCompetitors(
-              candidates,
-              { ...competitorSearch, domain, overview: research.overview },
-              model,
-              abortSignal,
-              spend,
-            ),
-          )
-        : [];
+      research.competitors = await retryInvalidOutput((abortSignal) =>
+        classifyCompetitors(
+          candidates,
+          { ...search, area, domain, overview: research.overview },
+          model,
+          abortSignal,
+          spend,
+        ),
+      );
     }
     return research;
   };
   return billed
-    ? chargeResearch(customer, prices.research, { detail: domain }, run)
+    ? chargeResearch(
+        customer,
+        missingCompetitors ? prices.competitorResearch : prices.research,
+        { detail: domain },
+        run,
+      )
     : run(() => {});
 }

@@ -129,6 +129,12 @@ describe("prices", () => {
       }),
       billedUsd: 0.142357,
     },
+    {
+      // Every field missing, costliest of 3 dev sites, 2026-12-19.
+      name: "website research that finds competitors",
+      credits: prices.competitorResearch.credits(),
+      billedUsd: 0.0084711,
+    },
   ])("holds at least the measured bill: $name", ({ credits, billedUsd }) => {
     expect(credits).toBeGreaterThanOrEqual(creditsForProviderUsd(billedUsd));
   });
@@ -149,16 +155,6 @@ describe("prices", () => {
     // The estimate is the worst case: two reads.
     expect(2 * post).toBe(
       estimateRankCheckCredits(keywords, "desktop", 20).costCredits,
-    );
-  });
-});
-
-describe("research price", () => {
-  it("is never below the costliest measured research run", () => {
-    // Setup research with every field missing on 3 dev sites, 2026-12-19.
-    const measuredMaxUsd = 0.0084711;
-    expect(prices.research.credits()).toBeGreaterThanOrEqual(
-      creditsForProviderUsd(measuredMaxUsd),
     );
   });
 });

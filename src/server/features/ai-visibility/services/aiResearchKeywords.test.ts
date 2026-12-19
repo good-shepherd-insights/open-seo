@@ -208,8 +208,8 @@ describe("startAiResearchSetup", () => {
   });
 
   it.each([
-    { credits: prices.research.credits() - 1, started: false },
-    { credits: prices.research.credits(), started: true },
+    { credits: prices.competitorResearch.credits() - 1, started: false },
+    { credits: prices.competitorResearch.credits(), started: true },
   ])(
     "starts a hosted run only when $credits credits cover the research quote",
     async ({ credits, started }) => {
