@@ -41,7 +41,7 @@ const words = (value: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** Search providers by config name. Each gives sites, never redirect links. */
+/** Search providers by config name. Each gives a site, or a link to resolve. */
 const searchProviders = {
   dataforseo: {
     search: async (keyword, market) => {
@@ -185,9 +185,11 @@ export async function findCandidates(
   const items = found.flatMap((result) => result.candidates);
   // One request for every search's links; a failure fails the run, never
   // a run without its map listings.
-  const links = items.flatMap(({ domain, link }) =>
-    !domain && link ? [link] : [],
-  );
+  const links = [
+    ...new Set(
+      items.flatMap(({ domain, link }) => (!domain && link ? [link] : [])),
+    ),
+  ];
   const resolved = links.length
     ? await withRetries(
         () => provider.resolve(links),

@@ -6,7 +6,11 @@ vi.mock("@/server/lib/runtime-env", () => ({
   getRequiredEnvValue: vi.fn(async () => "test-api-key"),
 }));
 
-import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
+import {
+  MAX_GOTO_URLS_PER_REQUEST,
+  resolveGotoUrls,
+} from "@/server/lib/dataforseo/appendix";
+import { COMPETITOR_RESEARCH } from "@/shared/competitor-research";
 
 it("maps each goto URL to its page, leaves out one it couldn't resolve, and reports the charge", async () => {
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
@@ -48,5 +52,14 @@ it("maps each goto URL to its page, leaves out one it couldn't resolve, and repo
     expect.objectContaining({
       body: JSON.stringify([{ goto_urls: urls }]),
     }),
+  );
+});
+
+it("fits one competitor research run's map-pack links in one request", () => {
+  const { serviceNames, queries, resultsPerSearch } = COMPETITOR_RESEARCH;
+  const searches =
+    serviceNames * Math.max(queries.local.length, queries.national.length);
+  expect(searches * resultsPerSearch).toBeLessThanOrEqual(
+    MAX_GOTO_URLS_PER_REQUEST,
   );
 });

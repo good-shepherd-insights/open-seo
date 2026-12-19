@@ -15,13 +15,13 @@ export const COMPETITOR_RESEARCH = {
   resultsPerSearch: 10,
   itemTypes: ["organic", "local_pack"],
   maxCompetitors: 8,
-  // Waits before each retry of a provider outage. Outages are not billed and
-  // the search backend can take tens of seconds to recover.
+  // Waits before each retry of a provider outage, which can take tens of
+  // seconds to clear. Most are not billed; a charged one is spent.
   retryDelaysMs: [2000, 4000, 8000, 16000, 30000],
   // A timeout already used the whole request budget; only the one link
   // lookup per run gets another try.
   linkLookupTimeoutRetries: 1,
-  // The pick model takes no temperature; a fixed seed asks it, best effort,
-  // for the same verdicts on the same results.
+  // The draft and pick models take no temperature; a fixed seed asks them,
+  // best effort, for the same answers on the same input.
   seed: 1,
 };

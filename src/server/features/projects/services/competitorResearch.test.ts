@@ -1,12 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const {
-  fetchLiveSerp,
-  fetchLocations,
-  generateText,
-  requireOpenRouterCostUsd,
-  resolveGotoUrls,
-} = vi.hoisted(() => ({
+const { fetchLiveSerp, fetchLocations, resolveGotoUrls } = vi.hoisted(() => ({
   resolveGotoUrls: vi.fn<
     (input: { gotoUrls: string[] }) => Promise<{
       data: Map<string, string>;
@@ -15,42 +9,25 @@ const {
   >(),
   fetchLiveSerp: vi.fn<(input: { keyword: string }) => Promise<unknown>>(),
   fetchLocations: vi.fn<(country: string) => Promise<unknown>>(),
-  generateText:
-    vi.fn<
-      (options: { onStepFinish: (step: object) => unknown }) => Promise<unknown>
-    >(),
-  requireOpenRouterCostUsd: vi.fn(),
 }));
 vi.mock("@/server/lib/dataforseo/serp", () => ({ fetchLiveSerp }));
 vi.mock("@/server/lib/dataforseo/appendix", () => ({ resolveGotoUrls }));
 vi.mock("@/server/lib/dataforseo/serp-locations", () => ({
   fetchSerpLocationsForCountry: fetchLocations,
 }));
-vi.mock("ai", () => ({
-  generateText,
-  Output: { object: (value: unknown) => value },
-}));
-vi.mock("@/server/lib/chatAgent", () => ({ requireOpenRouterCostUsd }));
 
-import {
-  classifyCompetitors,
-  competitorSearchSchema,
-  findCandidates,
-} from "./competitorResearch";
+import { competitorSearchSchema, findCandidates } from "./competitorResearch";
 import { AppError } from "@/server/lib/errors";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
 import { COMPETITOR_RESEARCH } from "@/shared/competitor-research";
 import {
   business,
-  candidate,
   item,
   market,
-  model,
   outage,
   pin,
   resolved,
   serp,
-  stepFinished,
   timeout,
 } from "./competitorResearchTestFixtures";
 
@@ -61,43 +38,11 @@ const domains = (found: { candidates: { domain: string }[] }) =>
   found.candidates.map(({ domain }) => domain);
 
 // One pick call's answer.
-const answer =
-  (picked: { domain: string }[]) =>
-  async ({ onStepFinish }: { onStepFinish: (step: object) => unknown }) => {
-    await stepFinished(onStepFinish);
-    return {
-      output: {
-        competitors: picked.map(({ domain }) => ({
-          name: `${domain} name`,
-          domain,
-          notes: "Sells plumbing",
-        })),
-      },
-    };
-  };
-const runClassify = (candidates: { domain: string }[], spend = vi.fn()) =>
-  classifyCompetitors(
-    candidates,
-    { ...business, domain: "saved.com" },
-    model,
-    new AbortController().signal,
-    spend,
-  );
-const classify = (
-  candidates: { domain: string }[],
-  picked: { domain: string }[],
-  spend = vi.fn(),
-) => {
-  generateText.mockImplementation(answer(picked));
-  return runClassify(candidates, spend);
-};
-
 beforeEach(() => {
   fetchLiveSerp.mockResolvedValue(serp([]));
   fetchLocations.mockResolvedValue([
     { locationName: "Gaithersburg,Maryland,United States" },
   ]);
-  requireOpenRouterCostUsd.mockResolvedValue(0.01);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -107,7 +52,9 @@ describe("findCandidates", () => {
   it("finds map-pack sites behind their links, in one lookup for every search", async () => {
     fetchLiveSerp
       .mockResolvedValueOnce(serp([pin("a"), item("rival.com")]))
-      .mockResolvedValueOnce(serp([pin("b"), item(null, "local_pack")]));
+      .mockResolvedValueOnce(
+        serp([pin("b"), pin("a"), item(null, "local_pack")]),
+      );
     resolveGotoUrls.mockResolvedValue(
       resolved({ a: "https://mapshop.com/contact" }),
     );
@@ -327,6 +274,30 @@ describe("findCandidates", () => {
     expect(resolveGotoUrls).toHaveBeenCalledTimes(2);
   });
 
+  it("stops after the configured link lookup timeouts, and never retries a search timeout", async () => {
+    vi.useFakeTimers();
+    fetchLiveSerp
+      .mockRejectedValueOnce(timeout())
+      .mockResolvedValue(serp([pin("a")]));
+    resolveGotoUrls.mockRejectedValue(timeout());
+
+    const result = find();
+    const settled = expect(result).rejects.toThrow();
+    await vi.runAllTimersAsync();
+    await settled;
+
+    expect(fetchLiveSerp).toHaveBeenCalledTimes(business.services.length);
+    resolveGotoUrls.mockClear();
+    fetchLiveSerp.mockResolvedValue(serp([pin("a")]));
+    const lookup = find();
+    const failed = expect(lookup).rejects.toThrow();
+    await vi.runAllTimersAsync();
+    await failed;
+    expect(resolveGotoUrls).toHaveBeenCalledTimes(
+      COMPETITOR_RESEARCH.linkLookupTimeoutRetries + 1,
+    );
+  });
+
   it("throws when no search succeeds and one failed for a non-outage reason", async () => {
     vi.useFakeTimers();
     fetchLiveSerp
@@ -386,79 +357,5 @@ describe("findCandidates", () => {
     await find(spend);
 
     expect(spend.mock.calls).toEqual([[0.002], [0.003]]);
-  });
-});
-
-describe("classifyCompetitors", () => {
-  it("keeps only domains from the results, once each", async () => {
-    const result = await classify(
-      [candidate("rival.com"), candidate("other.com")],
-      [
-        candidate("rival.com"),
-        candidate("invented.com"),
-        candidate("rival.com"),
-        candidate("other.com"),
-      ],
-    );
-
-    expect(result.map(({ domain }) => domain)).toEqual([
-      "rival.com",
-      "other.com",
-    ]);
-  });
-
-  it("keeps the picks in search order, whatever order the model gives", async () => {
-    const result = await classify(
-      [candidate("first.com"), candidate("second.com"), candidate("third.com")],
-      [candidate("third.com"), candidate("first.com")],
-    );
-
-    expect(result.map(({ domain }) => domain)).toEqual([
-      "first.com",
-      "third.com",
-    ]);
-  });
-
-  it("caps the competitors at the config maximum", async () => {
-    const many = Array.from(
-      { length: COMPETITOR_RESEARCH.maxCompetitors + 2 },
-      (_, n) => candidate(`rival${n}.com`),
-    );
-
-    const result = await classify(many, many);
-
-    expect(result).toHaveLength(COMPETITOR_RESEARCH.maxCompetitors);
-    expect(generateText.mock.calls[0]?.[0]).toMatchObject({
-      seed: COMPETITOR_RESEARCH.seed,
-    });
-  });
-
-  it("spends the pick call's cost", async () => {
-    const spend = vi.fn();
-
-    await classify([candidate("rival.com")], [], spend);
-
-    expect(spend).toHaveBeenCalledExactlyOnceWith(0.01);
-  });
-
-  it("fails when the model reports no cost", async () => {
-    requireOpenRouterCostUsd.mockRejectedValueOnce(new Error("no cost"));
-
-    await expect(classify([candidate("rival.com")], [])).rejects.toThrow(
-      "no cost",
-    );
-  });
-
-  it("spends an attempt whose output was invalid", async () => {
-    const spend = vi.fn();
-    generateText.mockImplementation(async ({ onStepFinish }) => {
-      await stepFinished(onStepFinish);
-      throw new Error("invalid JSON");
-    });
-
-    await expect(runClassify([candidate("rival.com")], spend)).rejects.toThrow(
-      "invalid JSON",
-    );
-    expect(spend).toHaveBeenCalledExactlyOnceWith(0.01);
   });
 });
