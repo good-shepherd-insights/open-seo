@@ -267,9 +267,7 @@ function SiteReadFailed({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{said}</h1>
         {next.length > 0 && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            {next.join(" ")}
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{next.join(" ")}</p>
         )}
       </div>
       <Field data-invalid={retry.isError || undefined}>
