@@ -263,7 +263,7 @@ export async function researchWebsite(
                           .filter((item) => item.type === "organic")
                           .map((item) => ({
                             title: item.title,
-                            url: item.url,
+                            domain: item.domain,
                             description: item.description,
                           })),
                       };
