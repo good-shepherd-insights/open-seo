@@ -11,7 +11,10 @@ import { Button } from "@/client/components/ui/button";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { createStarterOfferCheckout } from "@/serverFunctions/billing";
 import { ONBOARDING_STEPS } from "./onboardingModel";
@@ -46,8 +49,10 @@ export function CreditOnboardingStep({
 }) {
   const queryClient = useQueryClient();
   const [pick, setPick] = useState<keyof typeof OPTIONS>("five");
-  const { totalRemaining } = useCreditBalance();
+  const { totalRemaining, accountQuery } = useCreditBalance();
   const paid = credits === "paid";
+  // Billing says the offer is spent (bought, or a paid plan): nothing to pick.
+  const done = paid || accountQuery.data?.starterOfferOpen === false;
   const checkout = useMutation({
     mutationFn: () =>
       createStarterOfferCheckout({
@@ -75,7 +80,7 @@ export function CreditOnboardingStep({
   if (!hosted) return null;
 
   const opening = checkout.isPending || checkout.isSuccess;
-  const label = paid
+  const label = done
     ? "Continue"
     : opening
       ? "Opening Stripe…"
@@ -93,11 +98,14 @@ export function CreditOnboardingStep({
           and AI visibility. Search Console data is always free.
         </p>
       </div>
-      {paid ? (
+      {done ? (
         <Alert>
-          <AlertTitle>$5 of credits added</AlertTitle>
+          <AlertTitle>
+            {paid ? "$5 of credits added" : "Your credits are ready"}
+          </AlertTitle>
           <AlertDescription>
-            You paid $1. Your balance is ${totalRemaining.toFixed(2)}.
+            {paid && "You paid $1. "}Your balance is $
+            {totalRemaining.toFixed(2)}.
           </AlertDescription>
         </Alert>
       ) : (
@@ -114,8 +122,10 @@ export function CreditOnboardingStep({
             <Alert variant="destructive">
               <AlertTitle>Your card wasn’t charged</AlertTitle>
               <AlertDescription>
-                {getStandardErrorMessage(checkout.error)} Try again, or start
-                with $1 of free credits.
+                {getStandardErrorMessage(checkout.error)}{" "}
+                {getErrorCode(checkout.error) === "STARTER_OFFER_USED"
+                  ? "Continue with $1 of free credits."
+                  : "Try again, or start with $1 of free credits."}
               </AlertDescription>
             </Alert>
           )}
@@ -168,7 +178,7 @@ export function CreditOnboardingStep({
             className="font-semibold"
             disabled={opening}
             onClick={() =>
-              paid || pick === "one" ? onNext() : checkout.mutate()
+              done || pick === "one" ? onNext() : checkout.mutate()
             }
           >
             {label} {!opening && <ArrowRight className="size-4" />}

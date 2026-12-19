@@ -6,6 +6,7 @@ import {
   autumnSeoDataCreditsToUsd,
   type PlanStatus,
   AUTUMN_SAM_ADDON_PLAN_ID,
+  AUTUMN_STARTER_OFFER_PLAN_ID,
 } from "@/shared/billing";
 import { billing } from "@/server/billing-management/client";
 import {
@@ -43,7 +44,16 @@ type BillingAccount = {
   autoReloadPrimesOnEnable: boolean;
   /** Subscribes to the SAM add-on. */
   hasSamAddon: boolean;
+  /** May still buy the one-time starting credits. */
+  starterOfferOpen: boolean;
 };
+
+/** The starting credits are for new accounts, once, and never on a paid plan. */
+export const starterOfferOpen = (
+  account: Awaited<ReturnType<typeof billing.account>>,
+) =>
+  !account.purchases.includes(AUTUMN_STARTER_OFFER_PLAN_ID) &&
+  !(AUTUMN_PAID_PLAN_FEATURE_ID in account.flags);
 
 export async function getOrganizationBillingAccount(
   context: BillingCustomerContext,
@@ -74,5 +84,6 @@ export async function getOrganizationBillingAccount(
     autoReload: readAutoReload(account),
     autoReloadPrimesOnEnable: primesAutoReloadOnEnable(account),
     hasSamAddon: account.plans.some((p) => p.id === AUTUMN_SAM_ADDON_PLAN_ID),
+    starterOfferOpen: starterOfferOpen(account),
   };
 }

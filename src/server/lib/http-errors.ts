@@ -16,6 +16,7 @@ export function statusForAppError(code: string): number {
     case "INSUFFICIENT_CREDITS":
       return 402;
     case "CONFLICT":
+    case "STARTER_OFFER_USED":
       return 409;
     case "RATE_LIMITED":
       return 429;

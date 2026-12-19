@@ -4,6 +4,7 @@ import {
   AUTUMN_PAID_PLAN_FEATURE_ID,
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
+  AUTUMN_STARTER_OFFER_PLAN_ID,
 } from "@/shared/billing";
 import { balance, billingAccount } from "@/server/billing-management/testing";
 
@@ -13,7 +14,10 @@ vi.mock("@/server/billing-management/client", () => ({
   billing: { account: accountMock },
 }));
 
-import { getOrganizationBillingAccount } from "./billing-account";
+import {
+  getOrganizationBillingAccount,
+  starterOfferOpen,
+} from "./billing-account";
 
 const context = {
   organizationId: "org_1",
@@ -69,6 +73,7 @@ describe("getOrganizationBillingAccount", () => {
       // No top-up purchase to price a reload from, so turning it on buys one.
       autoReloadPrimesOnEnable: true,
       hasSamAddon: false,
+      starterOfferOpen: false,
     });
     // The organization is the billing identity.
     expect(accountMock).toHaveBeenCalledWith("org_1");
@@ -138,5 +143,23 @@ describe("getOrganizationBillingAccount", () => {
         autoReloadPrimesOnEnable: false,
       },
     );
+  });
+});
+
+describe("starterOfferOpen", () => {
+  it("is open once, for a Free account only", () => {
+    expect(starterOfferOpen(billingAccount())).toBe(true);
+    expect(
+      starterOfferOpen(
+        billingAccount({ purchases: [AUTUMN_STARTER_OFFER_PLAN_ID] }),
+      ),
+    ).toBe(false);
+    expect(
+      starterOfferOpen(
+        billingAccount({
+          flags: { [AUTUMN_PAID_PLAN_FEATURE_ID]: { plan: "plan" } },
+        }),
+      ),
+    ).toBe(false);
   });
 });

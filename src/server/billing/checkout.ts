@@ -2,11 +2,11 @@ import { normalizeAuthRedirect } from "@/lib/auth-redirect";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { billing } from "@/server/billing-management/client";
+import { starterOfferOpen } from "@/server/billing/billing-account";
 import { customerHasPaidPlan } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 import {
   AUTUMN_SAM_ADDON_PLAN_ID,
-  AUTUMN_PAID_PLAN_FEATURE_ID,
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
   AUTUMN_STARTER_OFFER_PLAN_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
@@ -119,15 +119,8 @@ export async function createStarterOfferCheckoutUrl(
   caller: BillingCaller,
   args: { returnTo: string; origin: string },
 ) {
-  const account = await billing.account(caller.organizationId);
-  if (
-    account.purchases.includes(AUTUMN_STARTER_OFFER_PLAN_ID) ||
-    AUTUMN_PAID_PLAN_FEATURE_ID in account.flags
-  )
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "The $5 starting credits are for new accounts, once.",
-    );
+  if (!starterOfferOpen(await billing.account(caller.organizationId)))
+    throw new AppError("STARTER_OFFER_USED");
   const back = (credits: string) => {
     const url = new URL(normalizeAuthRedirect(args.returnTo), args.origin);
     url.searchParams.set("credits", credits);
