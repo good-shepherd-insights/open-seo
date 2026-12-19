@@ -20,6 +20,10 @@ import {
 } from "@/client/features/sam/samReturn";
 import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
 import { ErrorState } from "@/client/components/ErrorState";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { Markdown } from "@/client/components/Markdown";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
@@ -440,7 +444,11 @@ function InsightRun({
         ) : (
           <ErrorState
             variant="inline"
-            message="SAM couldn’t finish this analysis. Nothing was changed. Try again in a moment."
+            message={
+              getErrorCode(error)
+                ? getStandardErrorMessage(error)
+                : "SAM couldn’t finish this analysis. Nothing was changed. Try again in a moment."
+            }
           />
         )
       ) : null}

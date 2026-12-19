@@ -82,4 +82,17 @@ describe("billing client", () => {
       code: "FORBIDDEN",
     });
   });
+
+  it("refuses an organization with no Zitadel organization before calling billing", async () => {
+    // No row says which Zitadel organization it is.
+    await sql(
+      "INSERT INTO organization (id, name, slug, created_at) VALUES ('wp-old', 'Old', 'wp-old', 0)",
+    );
+    const refused = { code: "BILLING_NOT_LINKED" };
+    await expect(billing.account("wp-old")).rejects.toMatchObject(refused);
+    await expect(
+      billing.portal({ ...owner, organizationId: "wp-old" }, "https://app"),
+    ).rejects.toMatchObject(refused);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

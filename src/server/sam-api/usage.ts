@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { chargeSamStep } from "@/server/billing/charge/sam";
+import { refusalResponse } from "@/server/lib/http-errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { verifySamPass } from "@/server/sam-api/pass";
 
@@ -33,7 +34,8 @@ export async function handleSamUsageRequest(
     userId: pass.sub,
     sessionId: pass.sessionId,
     usage,
-  });
+  }).catch(refusalResponse);
+  if (hasCreditsLeft instanceof Response) return hasCreditsLeft;
 
   // A removed member's run stops, after paying for the step it took.
   const membership = await AuthRepository.getMembership(

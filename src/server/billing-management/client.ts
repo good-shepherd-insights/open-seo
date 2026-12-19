@@ -127,7 +127,7 @@ async function billingOrg(organizationId: string) {
   const org = await mappedBillingOrg(organizationId);
   if (!org) {
     throw new AppError(
-      "INTERNAL_ERROR",
+      "BILLING_NOT_LINKED",
       `${organizationId} has no Zitadel organization to bill`,
     );
   }

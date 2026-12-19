@@ -5,6 +5,7 @@ export function statusForAppError(code: string): number {
     case "UNAUTHENTICATED":
       return 401;
     case "FORBIDDEN":
+    case "BILLING_NOT_LINKED":
       return 403;
     case "NOT_FOUND":
       return 404;
@@ -40,4 +41,13 @@ export function responseForAppError(
     });
   }
   return new Response(fallbackMessage, { status: 500 });
+}
+
+// Raw API routes: an AppError the person can act on (a 4xx) answers as its
+// bare code, which the client maps to its own copy; anything else rethrows.
+export function refusalResponse(error: unknown): Response {
+  if (!(error instanceof AppError)) throw error;
+  const status = statusForAppError(error.code);
+  if (status >= 500) throw error;
+  return new Response(error.code, { status });
 }

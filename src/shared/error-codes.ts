@@ -10,6 +10,8 @@ const ERROR_CODES = [
   "PLAN_LIMIT_REACHED",
   "STARTER_OFFER_USED",
   "FORBIDDEN",
+  // An organization with no Zitadel organization: billing has no account for it.
+  "BILLING_NOT_LINKED",
   "NOT_FOUND",
   // A page opened a paid result that has no saved copy; it offers Run.
   "NOT_SAVED",

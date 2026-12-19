@@ -5,6 +5,10 @@ import { findLast } from "remeda";
 import { ChatComposer } from "@/client/features/sam/ChatComposer";
 import { useSamChat } from "@/client/features/sam/useSamChat";
 import { captureClientEvent } from "@/client/lib/posthog";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { ErrorState } from "@/client/components/ErrorState";
 import { StatusScreen } from "@/client/components/StatusScreen";
 import { Button } from "@/client/components/ui/button";
@@ -173,7 +177,9 @@ function Conversation({ projectId, sessionId }: ConversationProps) {
               message={
                 error?.message.includes("Payment Required")
                   ? "You're out of SAM credits."
-                  : "SAM stopped before finishing this reply."
+                  : getErrorCode(error)
+                    ? getStandardErrorMessage(error)
+                    : "SAM stopped before finishing this reply."
               }
               onRetry={lastUserMessage ? retryLast : undefined}
               isRetrying={isBusy}
