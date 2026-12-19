@@ -21,12 +21,25 @@
   height: var(--brand-mark-mobile);
 }
 
-.brand-wordmark-text {
+.brand-wordmark-text,
+.brand-wordmark-seo {
   font-family: "Onest", sans-serif;
   font-size: var(--brand-wordmark-font-size);
   font-weight: 600;
   letter-spacing: -0.06em;
   line-height: 1.05;
+}
+
+.brand-wordmark-seo {
+  white-space: nowrap;
+}
+
+.brand-wordmark-divider {
+  flex: none;
+  width: 1px;
+  height: calc(var(--brand-wordmark-font-size) * 2.1);
+  margin-inline: calc(8px * var(--brand-logo-scale));
+  background-color: currentColor;
 }
 
 @media (min-width: 768px) {
