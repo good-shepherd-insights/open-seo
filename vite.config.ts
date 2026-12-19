@@ -23,6 +23,10 @@ const portablePassword = join(
   "password.mjs",
 );
 
+// Static files (favicons, manifest, logos) live beside the app code instead of
+// at the repo root.
+export const publicDir = "src/public";
+
 export default defineConfig(
   async ({ mode, command }): Promise<ViteUserConfig> => {
     // Vitest sets mode to "test". Return a config without the Cloudflare and
@@ -76,9 +80,7 @@ export default defineConfig(
     const everyApp = env.AUTH_MODE === "everyapp";
 
     return {
-      // Static files (favicons, manifest) live beside the app code instead of at
-      // the repo root.
-      publicDir: "src/public",
+      publicDir,
       resolve: {
         tsconfigPaths: true,
         alias: standalone
