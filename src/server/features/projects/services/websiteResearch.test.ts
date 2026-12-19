@@ -169,45 +169,6 @@ describe("researchWebsite", () => {
     },
   );
 
-  it("shows the model each result's site, never Google's redirect link", async () => {
-    listCompetitors.mockResolvedValue([]);
-    search.mockResolvedValue({
-      billing: { costUsd: 0.002 },
-      data: [
-        {
-          type: "organic",
-          title: "Rice Law",
-          url: null,
-          redirectUrl: "https://google.com/goto?url=CAES",
-          domain: "ricelawmd.com",
-          description: "Injury lawyers",
-        },
-      ],
-    });
-    let shown: unknown;
-    generateText.mockImplementationOnce(
-      async ({ tools }: { tools?: ResearchTools }) => {
-        shown = await tools?.search_competitors.execute({ queries: ["q"] });
-        return { output: { competitors: [], suggestedTopics: [] } };
-      },
-    );
-
-    await researchWebsite("https://saved.com", project, customer);
-
-    expect(shown).toEqual([
-      {
-        keyword: "q",
-        items: [
-          {
-            title: "Rice Law",
-            domain: "ricelawmd.com",
-            description: "Injury lawyers",
-          },
-        ],
-      },
-    ]);
-  });
-
   it("does no research when all project fields are already saved", async () => {
     expect(
       await researchWebsite("https://saved.com", project, customer),

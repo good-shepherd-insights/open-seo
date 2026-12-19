@@ -1,6 +1,7 @@
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import type { WebsiteResearch } from "@/types/schemas/projectWebsite";
+import type { SerpLiveItem } from "@/server/lib/dataforseo/serp";
 
 /** Drops a topic that repeats an earlier topic's name or any prompt. */
 export function dropRepeatedTopics(topics: WebsiteResearch["suggestedTopics"]) {
@@ -40,4 +41,11 @@ export function keepVerifiedCompetitors(
       competitor.domain !== domain
     );
   });
+}
+
+/** Organic results as the model sees them: the site, never Google's redirect. */
+export function searchResultsForModel(items: SerpLiveItem[]) {
+  return items
+    .filter((item) => item.type === "organic")
+    .map(({ title, domain, description }) => ({ title, domain, description }));
 }

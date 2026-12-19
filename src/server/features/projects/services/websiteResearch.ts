@@ -35,6 +35,7 @@ import {
 import {
   dropRepeatedTopics,
   keepVerifiedCompetitors,
+  searchResultsForModel,
 } from "./websiteResearchSuggestions";
 import { ownBrandName } from "@/shared/ai-visibility";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
@@ -259,13 +260,7 @@ export async function researchWebsite(
                       spend(response.billing.costUsd);
                       return {
                         keyword,
-                        items: response.data
-                          .filter((item) => item.type === "organic")
-                          .map((item) => ({
-                            title: item.title,
-                            domain: item.domain,
-                            description: item.description,
-                          })),
+                        items: searchResultsForModel(response.data),
                       };
                     }),
                   );
