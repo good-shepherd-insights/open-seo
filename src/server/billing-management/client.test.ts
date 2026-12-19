@@ -95,4 +95,13 @@ describe("billing client", () => {
     ).rejects.toMatchObject(refused);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("reads billing's own unlinked answer as not linked, not forbidden", async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ error: "org not linked" }, { status: 403 }),
+    );
+    await expect(billing.account("wp-a")).rejects.toMatchObject({
+      code: "BILLING_NOT_LINKED",
+    });
+  });
 });

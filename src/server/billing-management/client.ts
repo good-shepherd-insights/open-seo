@@ -86,12 +86,18 @@ async function call<S extends z.ZodType>(
   });
   const data: unknown = await res.json().catch(() => null);
   if (res.ok) return schema.parse(data);
-  const message = errorSchema.safeParse(data).data?.error ?? `${res.status}`;
-  throw new BillingError(res.status, `billing ${path}: ${message}`);
+  const error = errorSchema.safeParse(data).data?.error;
+  throw new BillingError(
+    res.status,
+    error,
+    `billing ${path}: ${error ?? res.status}`,
+  );
 }
 
 // 409 is a conflict the person can resolve (a plan they have, a checkout
 // being made), 403 a role billing refused.
+// Billing's answer for an organization no sign-in has linked to it.
+const NOT_LINKED = "org not linked";
 const STATUS_CODES = new Map<number, "FORBIDDEN" | "CONFLICT">([
   [403, "FORBIDDEN"],
   [409, "CONFLICT"],
@@ -101,12 +107,15 @@ const STATUS_CODES = new Map<number, "FORBIDDEN" | "CONFLICT">([
 class BillingError extends AppError {
   constructor(
     readonly status: number,
+    error: string | undefined,
     message: string,
   ) {
     super(
       status >= 500
         ? "UPSTREAM_UNAVAILABLE"
-        : (STATUS_CODES.get(status) ?? "INTERNAL_ERROR"),
+        : error === NOT_LINKED
+          ? "BILLING_NOT_LINKED"
+          : (STATUS_CODES.get(status) ?? "INTERNAL_ERROR"),
       message,
     );
   }
