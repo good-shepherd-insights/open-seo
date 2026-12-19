@@ -73,6 +73,7 @@ export function getAgents(mcpUrl: string): Agent[] {
     {
       name: "Cursor",
       logo: {
+        // Official asset: https://cursor.com/brand
         src: "/images/agents/cursor.svg",
         background: "#000",
         size: 28,
@@ -86,6 +87,7 @@ export function getAgents(mcpUrl: string): Agent[] {
     {
       name: "Hermes",
       logo: {
+        // Official asset: https://github.com/NousResearch/hermes-agent/tree/main/assets
         src: "/images/agents/hermes.svg",
         background: "#fff",
         size: 34,
@@ -185,6 +187,7 @@ export function getAgents(mcpUrl: string): Agent[] {
     {
       name: "Perplexity",
       logo: {
+        // Official asset: https://www.perplexity.ai/hub/brand
         src: "/images/agents/perplexity.svg",
         background: "#091717",
         size: 28,
