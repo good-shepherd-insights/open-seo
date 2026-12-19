@@ -16,3 +16,24 @@ export const zitadelSignOutUrl = () =>
     client_id: CLIENT_ID ?? "",
     post_logout_redirect_uri: `${window.location.origin}/sign-in`,
   })}`;
+
+// Retry a replaced sign-in at most once in this window, so a real cookie
+// problem still shows its error instead of looping.
+const RESTART_WINDOW_MS = 60_000;
+
+/**
+ * Every signed-out visit starts a fresh Zitadel sign-in, which replaces the
+ * one state cookie, so finishing an older login tab fails with
+ * state_mismatch; starting over is silent on Zitadel's session. Only for
+ * someone signed out: a signed-in person's state_mismatch is a Search
+ * Console or Bing connect, whose error must show.
+ */
+export const shouldRestartSignIn = (args: {
+  error: string | undefined;
+  signedIn: boolean;
+  lastRestart: number;
+  now: number;
+}) =>
+  args.error === "state_mismatch" &&
+  !args.signedIn &&
+  args.now - args.lastRestart >= RESTART_WINDOW_MS;

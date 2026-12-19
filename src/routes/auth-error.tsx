@@ -7,9 +7,11 @@ import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import { googleAuthErrorCopy } from "@/client/features/integrations/googleAuthErrorCopy";
 import { pageHead } from "@/client/lib/pageHead";
 import {
+  shouldRestartSignIn,
   usesZitadelClient,
   zitadelSignOutUrl,
 } from "@/client/features/zitadel/zitadel";
+import { useSession } from "@/lib/auth-client";
 import { zitadelErrorCopy } from "@/client/features/zitadel/errorCopy";
 
 const authErrorSearchSchema = z.object({
@@ -33,10 +35,7 @@ export const Route = createFileRoute("/auth-error")({
  * whose state can't be verified (googleOAuth.ts). Link failures that can be
  * attributed to a specific flow return to the connect surface instead.
  */
-// Retry a replaced sign-in at most once per this window, so a real cookie
-// problem still shows the error instead of looping.
-const STATE_RETRY_KEY = "zitadel-state-retry";
-const STATE_RETRY_WINDOW_MS = 60_000;
+const RESTART_KEY = "zitadel-sign-in-restart";
 
 function AuthErrorPage() {
   const { error } = Route.useSearch();
@@ -76,17 +75,19 @@ function AuthErrorPage() {
   );
 }
 
-/**
- * Every signed-out Waypoint visit starts a fresh Zitadel sign-in, which
- * replaces the one state cookie, so finishing an older login tab fails with
- * state_mismatch. Start over once: Zitadel's own session makes it silent.
- */
+/** Starts a replaced Zitadel sign-in over (see shouldRestartSignIn). */
 function useStateMismatchRetry(error: string | undefined) {
+  const { data: session, isPending } = useSession();
   useEffect(() => {
-    if (!usesZitadelClient() || error !== "state_mismatch") return;
-    const last = Number(sessionStorage.getItem(STATE_RETRY_KEY) ?? 0);
-    if (Date.now() - last < STATE_RETRY_WINDOW_MS) return;
-    sessionStorage.setItem(STATE_RETRY_KEY, String(Date.now()));
+    if (!usesZitadelClient() || isPending) return;
+    const restart = shouldRestartSignIn({
+      error,
+      signedIn: Boolean(session),
+      lastRestart: Number(sessionStorage.getItem(RESTART_KEY) ?? 0),
+      now: Date.now(),
+    });
+    if (!restart) return;
+    sessionStorage.setItem(RESTART_KEY, String(Date.now()));
     window.location.replace("/sign-in");
-  }, [error]);
+  }, [error, isPending, session]);
 }
