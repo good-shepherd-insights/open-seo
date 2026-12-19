@@ -30,8 +30,8 @@ import {
   classifyCompetitors,
   competitorSearchSchema,
   findCandidates,
-  spendSteps,
 } from "./competitorResearch";
+import { spendSteps } from "@/server/lib/modelSpend";
 import { ownBrandName } from "@/shared/ai-visibility";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { AiVisibilityRepository } from "@/server/features/ai-visibility/repositories/AiVisibilityRepository";
