@@ -65,6 +65,12 @@
       "binding": "AUDIT_ENGINE",
       "service": "open-seo-audit",
     },
+    // billing-management (its own repo): products reach it only here.
+    {
+      "binding": "BILLING",
+      "service": "billing-management",
+      "entrypoint": "Api",
+    },
   ],
   "migrations": [
     {

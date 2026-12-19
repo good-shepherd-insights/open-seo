@@ -35,6 +35,10 @@ declare namespace Cloudflare {
     // oxlint-disable-next-line typescript-eslint/consistent-type-imports
     AUDIT_ENGINE: Service<typeof import("./audit-worker").default>;
 
+    // billing-management's private Api entrypoint (hosted only; unbound in
+    // self-hosted builds, which never bill).
+    BILLING?: Fetcher;
+
     AUTH_MODE?:
       | "cloudflare_access"
       | "local_noauth"
@@ -109,9 +113,8 @@ declare namespace Cloudflare {
     // Loops mailing list for product-update emails (hosted only). Unset skips
     // the list sync with a warning.
     LOOPS_PRODUCT_UPDATES_LIST_ID?: string;
-    /** billing-management: its address, this product's API key, and the
-     *  secret its events are signed with. */
-    BILLING_URL?: string;
+    /** billing-management: this product's API key, and the secret its events
+     *  are signed with. */
     BILLING_API_KEY?: string;
     BILLING_WEBHOOK_SECRET?: string;
     // Dub referral conversion tracking (hosted only); all Dub code no-ops

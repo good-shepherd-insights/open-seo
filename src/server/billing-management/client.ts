@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { env } from "cloudflare:workers";
 import { decodeJwt } from "jose";
 import { z } from "zod";
 import { db } from "@/db";
@@ -72,11 +73,10 @@ async function call<S extends z.ZodType>(
   path: string,
   init: { method: "GET" | "POST"; body?: unknown } = { method: "GET" },
 ): Promise<z.infer<S>> {
-  const [url, key] = await Promise.all([
-    getRequiredEnvValue("BILLING_URL"),
-    getRequiredEnvValue("BILLING_API_KEY"),
-  ]);
-  const res = await fetch(new URL(path, url), {
+  if (!env.BILLING) throw new AppError("INTERNAL_ERROR", "No BILLING binding");
+  const key = await getRequiredEnvValue("BILLING_API_KEY");
+  // A service binding: the host names nothing, only the path is read.
+  const res = await env.BILLING.fetch(new URL(path, "https://billing"), {
     method: init.method,
     headers: {
       authorization: `Bearer ${key}`,

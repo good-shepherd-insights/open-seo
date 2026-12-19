@@ -7,17 +7,18 @@ const { testDb } = await vi.hoisted(async () => {
     await import("@/server/features/ai-visibility/aiVisibilityTestDb");
   return { testDb: await createAiVisibilityTestDb() };
 });
-vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
+const fetchMock = vi.fn<typeof fetch>();
+vi.mock("cloudflare:workers", () => ({
+  env: { DATABASE_PROVIDER: "d1", BILLING: { fetch: fetchMock } },
+}));
 vi.mock("@/db", () => ({ db: testDb.db }));
 vi.mock("@/server/lib/runtime-env", () => ({
-  getRequiredEnvValue: async (name: string) =>
-    name === "BILLING_URL" ? "http://billing.test" : "bk_test",
+  getRequiredEnvValue: async () => "bk_test",
 }));
 const { billing } = await import("./client");
 
 const sql = (statement: string) => testDb.client.execute(statement);
 const owner = { userId: "ada", organizationId: "wp-a" };
-const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(async () => {
   await testDb.client.executeMultiple(
@@ -39,7 +40,6 @@ beforeEach(async () => {
     "INSERT INTO zitadel_organizations (zitadel_org_id, organization_id) VALUES ('zo-a', 'wp-a'), ('zo-b', 'wp-b')",
   );
   fetchMock.mockReset();
-  vi.stubGlobal("fetch", fetchMock);
 });
 
 describe("billing client", () => {
