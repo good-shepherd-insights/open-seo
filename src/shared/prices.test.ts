@@ -152,3 +152,13 @@ describe("prices", () => {
     );
   });
 });
+
+describe("research price", () => {
+  it("is never below the costliest measured research run", () => {
+    // Setup research with every field missing on 3 dev sites, 2026-12-19.
+    const measuredMaxUsd = 0.0084711;
+    expect(prices.research.credits()).toBeGreaterThanOrEqual(
+      creditsForProviderUsd(measuredMaxUsd),
+    );
+  });
+});

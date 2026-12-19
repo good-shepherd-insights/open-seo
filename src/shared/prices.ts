@@ -246,8 +246,13 @@ const aiMentions = providerPriced(
     LLM_MENTIONS_TASK_USD +
     resolveLlmMentionsLimit(input.limit) * LLM_MENTIONS_ROW_USD,
 );
-/** The most model-led research (its model steps and searches) charges. */
-const RESEARCH_CREDITS = 25;
+/**
+ * The most model-led research (its model calls and searches) charges. Not
+ * below the costliest measured run: setup research with every field missing
+ * on 3 dev sites, 2026-12-19, cost at most $0.00847.
+ */
+const RESEARCH_MAX_USD = 0.0085;
+const RESEARCH_CREDITS = creditsForProviderUsd(RESEARCH_MAX_USD);
 /** ChatGPT prompts AI prompt research reads per keyword. */
 export const AI_PROMPT_RESEARCH_LIMIT = 100;
 /** A Context web research call, from its upper bound in Context credits. */

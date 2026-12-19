@@ -77,6 +77,7 @@ import {
   startAiResearchSetup,
 } from "./aiResearchKeywords";
 import { customer } from "./aiVisibilityTestFixtures";
+import { prices } from "@/shared/prices";
 
 const topic = (name: string) => ({ name, prompts: [] });
 
@@ -207,8 +208,8 @@ describe("startAiResearchSetup", () => {
   });
 
   it.each([
-    { credits: 24, started: false },
-    { credits: 25, started: true },
+    { credits: prices.research.credits() - 1, started: false },
+    { credits: prices.research.credits(), started: true },
   ])(
     "starts a hosted run only when $credits credits cover the research quote",
     async ({ credits, started }) => {
