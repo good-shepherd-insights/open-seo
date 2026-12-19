@@ -32,17 +32,18 @@ const claimsSchema = z.object({
 });
 
 /**
- * The person's company and their strongest Waypoint role in it, from verified
- * ID token claims. Null (sign-in refused) without both: roles granted in
- * another organization do not count.
+ * The person and their company from verified ID token claims, with their
+ * strongest Waypoint role there: null when their company hasn't given them
+ * one (no Waypoint grant, or none for them). Roles granted in another
+ * organization do not count. Null without a verified email and a company.
  */
 export function readWorkspace(claims: unknown) {
   const parsed = claimsSchema.safeParse(claims);
   if (!parsed.success) return null;
   const orgId = parsed.data[ORG_ID];
   const roles = parsed.data[ROLES];
-  const role = ROLES_BY_RANK.find((key) => roles[key]?.[orgId] !== undefined);
-  if (!role) return null;
+  const role =
+    ROLES_BY_RANK.find((key) => roles[key]?.[orgId] !== undefined) ?? null;
   return { ...parsed.data, orgId, orgName: parsed.data[ORG_NAME], role };
 }
 
@@ -102,37 +103,6 @@ async function hasRoom(organizationId: string) {
   }
 }
 
-/**
- * Checked before any user row exists: only an owner brings a new company in,
- * so a company never starts without one, and a newcomer needs room on the
- * company's plan.
- */
-export async function canJoin(workspace: {
-  sub: string;
-  orgId: string;
-  role: string;
-}) {
-  const organizationId = await mappedOrganization(workspace.orgId);
-  if (!organizationId) return workspace.role === "owner";
-  const [known] = await db
-    .select({ userId: account.userId })
-    .from(account)
-    .where(
-      and(
-        eq(account.providerId, ZITADEL_PROVIDER_ID),
-        eq(account.accountId, workspace.sub),
-      ),
-    )
-    .limit(1);
-  if (
-    known &&
-    (await AuthRepository.getMembership(known.userId, organizationId))
-  ) {
-    return true;
-  }
-  return hasRoom(organizationId);
-}
-
 // Better Auth sends a refusal to the error page only when it has a code.
 const refuse = (code: string, message: string) =>
   new APIError("FORBIDDEN", { code, message });
@@ -161,6 +131,18 @@ export async function signInZitadelWorkspace(userId: string, api: ZitadelApi) {
     throw refuse("zitadel_identity_invalid", "Sign in again through Zitadel.");
   }
   const { orgId, orgName, role } = workspace;
+  // Before any membership is made below: the person's first way in.
+  const [anyMembership] = await db
+    .select({ id: member.id })
+    .from(member)
+    .where(eq(member.userId, userId))
+    .limit(1);
+  if (!role) {
+    throw refuse(
+      "zitadel_no_role",
+      `Your company hasn't given you ${PRODUCT_NAME} access.`,
+    );
+  }
 
   let organizationId = await mappedOrganization(orgId);
   if (!organizationId) {
@@ -187,7 +169,6 @@ export async function signInZitadelWorkspace(userId: string, api: ZitadelApi) {
 
   const current = await AuthRepository.getMembership(userId, organizationId);
   if (!current) {
-    // canJoin checked this already; two newcomers can race past it.
     if (!(await hasRoom(organizationId))) {
       throw refuse("plan_limit_reached", "Your company's plan is full.");
     }
@@ -203,5 +184,7 @@ export async function signInZitadelWorkspace(userId: string, api: ZitadelApi) {
         ),
       );
   }
-  return organizationId;
+  // shortcut: someone removed from every company and later added back counts
+  // as new again; record first access in its own column if that matters.
+  return { organizationId, firstAccess: !anyMembership };
 }

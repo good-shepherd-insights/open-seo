@@ -2,17 +2,26 @@ import { PRODUCT_NAME } from "@/shared/branding";
 
 /**
  * /auth-error copy for Zitadel sign-in refusals (src/server/zitadel), where
- * the generic copy would send people to sign-in options that are off.
+ * the generic copy would send people to sign-in options that are off. One
+ * cause per code.
  */
 export function zitadelErrorCopy(code: string | undefined) {
   switch (code) {
-    // Refused before any account (canJoin): no role, owner not in yet, or a
-    // full plan; Better Auth reports all three as user_info_is_missing.
+    // getUserInfo: the sign-in carried no verified email or no company.
     case "user_info_is_missing":
+      return {
+        title: "Your sign-in is missing details",
+        description: `${PRODUCT_NAME} needs a verified email and a company on your account. Verify your email, then sign in again.`,
+      };
+    case "zitadel_no_role":
+      return {
+        title: `Your company hasn't added ${PRODUCT_NAME} for you`,
+        description: `Your sign-in worked, but your company hasn't given you ${PRODUCT_NAME} access. Ask your company's owner to add you.`,
+      };
     case "zitadel_owner_first":
       return {
-        title: `No ${PRODUCT_NAME} access yet`,
-        description: `Your company hasn't given you ${PRODUCT_NAME} access, its owner hasn't signed in yet, or its plan is full. Ask your company's admin.`,
+        title: "Your company's owner signs in first",
+        description: `${PRODUCT_NAME} sets your company up when its owner first signs in. Ask them to sign in, then try again.`,
       };
     case "plan_limit_reached":
       return {

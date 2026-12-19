@@ -5,7 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { isHostedAuthMode } from "@/lib/auth-mode";
 import { PRODUCT_NAME } from "@/shared/branding";
 import { ZITADEL_PROVIDER_ID } from "@/shared/zitadel";
-import { canJoin, readWorkspace } from "./workspace";
+import { readWorkspace } from "./workspace";
 
 // Allowed clock difference between Zitadel and us when checking the token.
 const CLOCK_SKEW_SECONDS = 5;
@@ -112,20 +112,21 @@ export function zitadelSignInPlugins(env: ZitadelEnv) {
             // Only the ID token is stored: nothing here calls Zitadel later.
             return { idToken: tokens.idToken, raw: payload };
           },
-          // No organization or no Waypoint role: no user, no session.
-          getUserInfo: async (tokens) => {
+          // Only a verified email and a company are needed for the user row,
+          // which mirrors the Zitadel user. Access (a Waypoint role, the
+          // owner first, room on the plan) is decided as the session is
+          // made (./workspace.ts), so each refusal has its own code.
+          getUserInfo: (tokens) => {
             const workspace = readWorkspace(tokens.raw);
-            // Refused before any user row: no Waypoint role, a company whose
-            // owner hasn't brought it in, or a full plan.
-            if (!workspace || !(await canJoin(workspace))) return null;
+            if (!workspace) return Promise.resolve(null);
             const { sub, email, name, picture } = workspace;
-            return {
+            return Promise.resolve({
               id: sub,
               email,
               emailVerified: true,
               name: name || email.split("@")[0] || `${PRODUCT_NAME} User`,
               image: picture,
-            };
+            });
           },
         },
       ],

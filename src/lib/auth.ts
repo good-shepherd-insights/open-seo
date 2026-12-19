@@ -1,6 +1,6 @@
 /* eslint-disable max-lines -- the one Better Auth configuration: every hook and plugin lives here */
 import { env, waitUntil } from "cloudflare:workers";
-import { betterAuth } from "better-auth";
+import { betterAuth, type GenericEndpointContext } from "better-auth";
 import {
   APIError,
   createAuthMiddleware,
@@ -502,22 +502,10 @@ function createAuth() {
             };
           },
           after: async (user, ctx) => {
-            if (isHostedAuthMode(env.AUTH_MODE)) {
-              // Contact upserts can't race the onboarding drip's later ones.
-              await runAfterResponse(syncHostedSignupContact(user));
-              // Partner attribution is a referral choice: an older dub_id
-              // cookie must not credit a partner without it.
-              if (requestPrivacyChoices(ctx?.request).referrals) {
-                await captureDubReferralSignup(user.id, ctx?.request);
-              }
-              // Sent only if the separate advertising (Meta) choice allows it.
-              captureMetaSignup(ctx?.request);
-              await saveSignUpSource(user.id, ctx).catch((error) =>
-                console.error("sign-up source save failed", error),
-              );
-              await captureSignUpCompleted(user, ctx).catch((error) =>
-                console.error("sign-up analytics failed", error),
-              );
+            // A Zitadel user row mirrors the Zitadel user, who may be refused
+            // access; they count as signed up at their first way in, below.
+            if (isHostedAuthMode(env.AUTH_MODE) && !isZitadelCallback(ctx)) {
+              await recordSignUp(user, ctx);
             }
           },
         },
@@ -541,11 +529,17 @@ function createAuth() {
               throw new APIError("FORBIDDEN");
             }
             if (isZitadelCallback(ctx)) {
-              const activeOrganizationId = await signInZitadelWorkspace(
-                session.userId,
-                zitadelApi,
-              );
-              return { data: { ...session, activeOrganizationId } };
+              const { organizationId, firstAccess } =
+                await signInZitadelWorkspace(session.userId, zitadelApi);
+              const user =
+                firstAccess &&
+                (await ctx?.context.internalAdapter.findUserById(
+                  session.userId,
+                ));
+              if (user) await recordSignUp(user, ctx);
+              return {
+                data: { ...session, activeOrganizationId: organizationId },
+              };
             }
             await claimGuestFromCookie(
               ctx?.request?.headers ?? ctx?.headers,
@@ -579,6 +573,30 @@ const zitadelApi: ZitadelApi = {
 };
 
 let authInstance: ReturnType<typeof createAuth> | null = null;
+
+/** A new hosted account: its contact, referral, ad and analytics records. */
+async function recordSignUp(
+  user: Parameters<typeof syncHostedSignupContact>[0] & {
+    analyticsOptedOut?: unknown;
+  },
+  ctx: GenericEndpointContext | null,
+) {
+  // Contact upserts can't race the onboarding drip's later ones.
+  await runAfterResponse(syncHostedSignupContact(user));
+  // Partner attribution is a referral choice: an older dub_id cookie must not
+  // credit a partner without it.
+  if (requestPrivacyChoices(ctx?.request).referrals) {
+    await captureDubReferralSignup(user.id, ctx?.request);
+  }
+  // Sent only if the separate advertising (Meta) choice allows it.
+  captureMetaSignup(ctx?.request);
+  await saveSignUpSource(user.id, ctx).catch((error) =>
+    console.error("sign-up source save failed", error),
+  );
+  await captureSignUpCompleted(user, ctx).catch((error) =>
+    console.error("sign-up analytics failed", error),
+  );
+}
 
 async function syncHostedSignupContact(user: {
   id: string;

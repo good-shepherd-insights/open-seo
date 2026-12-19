@@ -17,7 +17,7 @@ vi.mock("@/server/billing/plan-limits", async () => {
     },
   };
 });
-const { isZitadelCallback, readWorkspace, signInZitadelWorkspace, canJoin } =
+const { isZitadelCallback, readWorkspace, signInZitadelWorkspace } =
   await import("./workspace");
 
 const ORG = "org-1";
@@ -83,7 +83,10 @@ beforeEach(async () => {
 describe("signInZitadelWorkspace", () => {
   it("brings a new company in through its owner", async () => {
     await signedIn("ada", { owner: { [ORG]: "d" } });
-    expect(await signInZitadelWorkspace("ada", api)).toBe("waypoint-1");
+    expect(await signInZitadelWorkspace("ada", api)).toEqual({
+      organizationId: "waypoint-1",
+      firstAccess: true,
+    });
     expect(await role("ada")).toMatchObject([
       { organization_id: "waypoint-1", role: "owner" },
     ]);
@@ -91,9 +94,6 @@ describe("signInZitadelWorkspace", () => {
 
   it("refuses a non-owner before the company has an owner", async () => {
     await signedIn("bob", { member: { [ORG]: "d" } });
-    expect(await canJoin({ sub: "z-bob", orgId: ORG, role: "member" })).toBe(
-      false,
-    );
     await expect(signInZitadelWorkspace("bob", api)).rejects.toMatchObject({
       body: { code: "zitadel_owner_first" },
     });
@@ -104,7 +104,10 @@ describe("signInZitadelWorkspace", () => {
     await signedIn("ada", { owner: { [ORG]: "d" } });
     await signInZitadelWorkspace("ada", api);
     await signedIn("bob", { admin: { [ORG]: "d" } });
-    expect(await signInZitadelWorkspace("bob", api)).toBe("waypoint-1");
+    expect(await signInZitadelWorkspace("bob", api)).toEqual({
+      organizationId: "waypoint-1",
+      firstAccess: true,
+    });
     expect(await role("bob")).toMatchObject([{ role: "admin" }]);
 
     const demoted = new UnsecuredJWT(
@@ -113,8 +116,16 @@ describe("signInZitadelWorkspace", () => {
     await sql(
       `UPDATE account SET id_token = '${demoted}' WHERE user_id = 'bob'`,
     );
-    await signInZitadelWorkspace("bob", api);
+    expect((await signInZitadelWorkspace("bob", api)).firstAccess).toBe(false);
     expect(await role("bob")).toMatchObject([{ role: "member" }]);
+  });
+
+  it("refuses someone their company gave no Waypoint role, with its own code", async () => {
+    await signedIn("cy", { viewer: { [ORG]: "d" } });
+    await expect(signInZitadelWorkspace("cy", api)).rejects.toMatchObject({
+      body: { code: "zitadel_no_role" },
+    });
+    expect(api.createOrganization).not.toHaveBeenCalled();
   });
 
   it("refuses a user holding two Zitadel identities", async () => {
@@ -146,9 +157,12 @@ describe("readWorkspace", () => {
     expect(readWorkspace(claims(roles))?.role).toBe("member");
   });
 
-  it("refuses without a Waypoint role or an organization", () => {
-    expect(readWorkspace(claims({}))).toBeNull();
-    expect(readWorkspace(claims({ viewer: { [ORG]: "d" } }))).toBeNull();
+  it("has no role without a Waypoint role in the person's organization", () => {
+    expect(readWorkspace(claims({}))?.role).toBeNull();
+    expect(readWorkspace(claims({ viewer: { [ORG]: "d" } }))?.role).toBeNull();
+  });
+
+  it("is null without an organization", () => {
     expect(readWorkspace(claims({ owner: { "": "d" } }, ""))).toBeNull();
   });
 });

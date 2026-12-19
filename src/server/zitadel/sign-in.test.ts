@@ -1,24 +1,10 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
-const { testDb } = await vi.hoisted(async () => {
-  const { createAiVisibilityTestDb } =
-    await import("@/server/features/ai-visibility/aiVisibilityTestDb");
-  return { testDb: await createAiVisibilityTestDb() };
-});
-vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
-vi.mock("@/db", () => ({ db: testDb.db }));
-const planFull = vi.hoisted(() => ({ value: false }));
-vi.mock("@/server/billing/plan-limits", async () => {
-  const { AppError } = await import("@/server/lib/errors");
-  return {
-    assertCanAddMember: async () => {
-      if (planFull.value) throw new AppError("PLAN_LIMIT_REACHED", "Full");
-    },
-  };
-});
+vi.mock("cloudflare:workers", () => ({ env: {} }));
 const { zitadelOnly, zitadelSignInPlugins } = await import("./sign-in");
 const { termsAcceptance } = await import("./workspace");
 
@@ -35,6 +21,8 @@ type Row = Record<string, unknown>;
 const db: Record<string, Row[]> = {};
 let idToken = "";
 const calls: Request[] = [];
+// The refusal the session hook (src/server/zitadel/workspace.ts) makes.
+let refusal: string | null = null;
 
 const auth = betterAuth({
   baseURL: "http://localhost",
@@ -60,6 +48,13 @@ const auth = betterAuth({
     {},
   ),
   databaseHooks: {
+    session: {
+      create: {
+        before: async () => {
+          if (refusal) throw new APIError("FORBIDDEN", { code: refusal });
+        },
+      },
+    },
     user: {
       create: {
         before: async (user, ctx) => ({
@@ -70,11 +65,8 @@ const auth = betterAuth({
   },
 });
 
-beforeEach(async () => {
-  planFull.value = false;
-  await testDb.client.executeMultiple(
-    "DELETE FROM zitadel_organizations; DELETE FROM member; DELETE FROM organization;",
-  );
+beforeEach(() => {
+  refusal = null;
   for (const table of ["user", "account", "session", "verification"]) {
     db[table] = [];
   }
@@ -188,10 +180,22 @@ it.each([
   },
 );
 
-it("refuses a person with no role or an unverified email", async () => {
-  await signIn("z-1", { "urn:zitadel:iam:org:project:roles": {} });
-  await signIn("z-2", { email_verified: false });
+it("refuses an unverified email or no company before any user row", async () => {
+  const unverified = await signIn("z-1", { email_verified: false });
+  const noCompany = await signIn("z-2", {
+    "urn:zitadel:iam:user:resourceowner:id": "",
+  });
+  for (const location of [unverified, noCompany]) {
+    expect(location.searchParams.get("error")).toBe("user_info_is_missing");
+  }
   expect(db.user).toEqual([]);
+});
+
+it("sends an access refusal to the error page with its own code and no session", async () => {
+  refusal = "zitadel_no_role";
+  const location = await signIn("z-3");
+  expect(location.searchParams.get("error")).toBe("zitadel_no_role");
+  expect(db.session).toEqual([]);
 });
 
 it("records no terms acceptance for a Zitadel sign-up", async () => {
@@ -214,31 +218,4 @@ it("ends sessions on a fixed clock, so sign-in re-checks the role", () => {
       { ZITADEL_SESSION_HOURS: "2" },
     ).session,
   ).toEqual({ expiresIn: TWO_HOURS_SECONDS, disableSessionRefresh: true });
-});
-
-describe("before any user row is written", () => {
-  const member = { member: { [ORG]: "example.com" } };
-
-  it("refuses a teammate until the owner brings the company in", async () => {
-    const location = await signIn("z-bob", {
-      "urn:zitadel:iam:org:project:roles": member,
-    });
-    expect(location.searchParams.get("error")).toBe("user_info_is_missing");
-    expect(db.user).toEqual([]);
-  });
-
-  it("refuses a newcomer when the company's plan is full", async () => {
-    await testDb.client.executeMultiple(`
-      INSERT INTO organization (id, name, slug, created_at) VALUES ('w', 'W', 'w', 0);
-      INSERT INTO zitadel_organizations (zitadel_org_id, organization_id) VALUES ('${ORG}', 'w');
-    `);
-    planFull.value = true;
-    await signIn("z-bob", { "urn:zitadel:iam:org:project:roles": member });
-    expect(db.user).toEqual([]);
-    planFull.value = false;
-    expect(
-      (await signIn("z-bob", { "urn:zitadel:iam:org:project:roles": member }))
-        .pathname,
-    ).toBe("/app");
-  });
 });
