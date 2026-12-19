@@ -34,7 +34,7 @@ revoke all on function guard.put from public;
 do $$
 declare
   t text; fk record; cond text;
-  accounts text[] := array['user','session','account','verification','organization','member','invitation','apikey','guest_accounts','account_deletion_requests','user_signup_campaigns','every_app_transfers','every_app_transfer_users','telemetry_state','agent_wallet_nonces'];
+  accounts text[] := array['user','session','account','verification','organization','member','invitation','apikey','guest_accounts','account_deletion_requests','user_signup_campaigns','every_app_transfers','every_app_transfer_users','telemetry_state','agent_wallet_nonces','google_grant_reconnects','zitadel_organizations','zitadel_grants'];
 begin
   for t in select tablename from pg_tables where schemaname = 'public' loop
     execute format('alter table public.%I enable row level security', t);
@@ -85,5 +85,21 @@ select guard.put('account', 'tenant', 'seo_app', $$provider_id in ('google-searc
       where c.connected_by_user_id = account.user_id and (c.gsc_account_id = account.account_id or c.gsc_account_id is null))
     or provider_id = 'google-analytics' and exists (select from public.ga4_connections c
       where c.connected_by_user_id = account.user_id and c.ga4_account_id = account.account_id)))$$);
+-- A grant's reconnect mark is seen and set wherever its grant is usable.
+grant select, insert, delete on public.google_grant_reconnects to seo_app;
+select guard.put('google_grant_reconnects', 'tenant', 'seo_app', $$provider_id in ('google-search-console', 'google-analytics') and (
+  user_id = (select guard.usr()) or user_id in (select m.user_id from public.member m) and (
+    provider_id = 'google-search-console' and exists (select from public.gsc_connections c
+      where c.connected_by_user_id = google_grant_reconnects.user_id and (c.gsc_account_id = google_grant_reconnects.account_id or c.gsc_account_id is null))
+    or provider_id = 'google-analytics' and exists (select from public.ga4_connections c
+      where c.connected_by_user_id = google_grant_reconnects.user_id and c.ga4_account_id = google_grant_reconnects.account_id)))$$);
+
+-- The generated policy would show a NULL project_id to every tenant. Locks
+-- carried over from google_write_locks have one, but their key starts with
+-- the project id (GoogleWriteRepository lockKey: `${projectId}:...`), so such
+-- a row belongs to that project's tenant only, who can take it again
+-- (WriteLock.take then fills project_id).
+select guard.put('write_locks', 'tenant', 'seo_app', $$project_id in (select x.id from public.projects x)
+  or project_id is null and split_part(key, ':', 1) in (select x.id from public.projects x)$$);
 
 commit;

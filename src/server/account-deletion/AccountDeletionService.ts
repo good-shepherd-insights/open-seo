@@ -3,7 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { setOrganizationAutoReload } from "@/server/billing/auto-reload";
 import { readAutoReload } from "@/server/billing/auto-reload-status";
-import { autumn } from "@/server/billing/autumn";
+import { billing, mappedBillingOrg } from "@/server/billing-management/client";
 import { sendAccountDeletionScheduledEmail } from "@/server/email/loops";
 import { AppError, describeError } from "@/server/lib/errors";
 import { formatDeletionDate } from "@/shared/account-deletion";
@@ -13,7 +13,7 @@ import { AccountDeletionRepository } from "./AccountDeletionRepository";
 import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
 import { deleteOauthGrants, eraseAccountStorage } from "./storage";
 import {
-  deleteAutumnCustomers,
+  deleteBillingCustomers,
   deleteLoopsContact,
   deletePostHogPerson,
   deleteTrustpilotInvitations,
@@ -53,16 +53,6 @@ type Organization = Awaited<
  *  Workspaces with other members stay; the account just leaves them. */
 const isSolo = (organization: Organization) => organization.memberCount === 1;
 
-async function getAutumnCustomer(customerId: string) {
-  try {
-    return await autumn.customers.get({ customerId });
-  } catch (error) {
-    const message = error instanceof Error ? error.message.toLowerCase() : "";
-    if (message.includes("404") || message.includes("not found")) return null;
-    throw error;
-  }
-}
-
 function findBlockers(organizations: Organization[]) {
   const blockers: Blocker[] = [];
   for (const organization of organizations) {
@@ -88,20 +78,20 @@ function findBlockers(organizations: Organization[]) {
 async function findBillingToStop(organizations: Organization[]) {
   const charges = [];
   for (const organization of organizations.filter(isSolo)) {
-    const customer = await getAutumnCustomer(organization.id);
-    if (!customer) continue;
+    // Never signed in to through Zitadel: billing has nothing for it.
+    if (!(await mappedBillingOrg(organization.id))) continue;
+    const account = await billing.account(organization.id);
     // Every workspace has a free-plan subscription; only the paid plan
     // renews.
-    const paidPlanId = customer.flags[AUTUMN_PAID_PLAN_FEATURE_ID]?.planId;
-    const renewingPlan = customer.subscriptions.find(
-      (subscription) =>
-        subscription.planId === paidPlanId && !subscription.canceledAt,
+    const paidPlanId = account.flags[AUTUMN_PAID_PLAN_FEATURE_ID]?.plan;
+    const renewingPlan = account.plans.find(
+      (plan) => plan.id === paidPlanId && !plan.canceledAt,
     );
-    const autoReload = readAutoReload(customer)?.enabled ?? false;
+    const autoReload = readAutoReload(account)?.enabled ?? false;
     if (renewingPlan || autoReload) {
       charges.push({
         organization,
-        renewingPlanId: renewingPlan?.planId ?? null,
+        renewingPlanId: renewingPlan?.id ?? null,
         autoReload,
       });
     }
@@ -117,11 +107,10 @@ async function stopBilling(
 ) {
   for (const { organization, renewingPlanId, autoReload } of charges) {
     if (renewingPlanId) {
-      await autumn.billing.update({
-        customerId: organization.id,
-        planId: renewingPlanId,
-        cancelAction: "cancel_end_of_cycle",
-      });
+      await billing.cancel(
+        { userId, organizationId: organization.id },
+        renewingPlanId,
+      );
     }
     if (autoReload) {
       await setOrganizationAutoReload(
@@ -190,7 +179,7 @@ async function requestDeletion(input: {
     throw new AppError("VALIDATION_ERROR", "Account deletion is blocked");
   }
   const soloOrganizations = organizations.filter(isSolo);
-  // Before the request is written: if Autumn refuses, nothing is scheduled.
+  // Before the request is written: if billing refuses, nothing is scheduled.
   await stopBilling(input.userId, await findBillingToStop(organizations));
 
   const now = Date.now();
@@ -255,9 +244,9 @@ async function eraseAccount(userId: string) {
     organizationIds,
   );
 
-  // Autumn first: its webhooks can sync contacts to Loops, which must
+  // Billing first: its events can sync contacts to Loops, which must
   // already have nothing left to sync when the Loops contact goes.
-  await deleteAutumnCustomers(organizationIds);
+  await deleteBillingCustomers(organizationIds);
   await eraseAccountStorage(env, {
     userId,
     organizationIds,

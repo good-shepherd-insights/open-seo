@@ -55,7 +55,8 @@ export function GoogleConnectionCard({
 
   const connectionOptions = googleConnectionOptions(provider, projectId);
   const connectionKey = connectionOptions.queryKey;
-  const connectionQuery = useQuery(connectionOptions);
+  const { connectionQuery, loading, expired } =
+    useRecheckedConnection(connectionOptions);
   const connection = connectionQuery.data;
   const connectionUnavailable = connectionQuery.isError && !connection;
   const connected = Boolean(connection?.connected);
@@ -154,15 +155,16 @@ export function GoogleConnectionCard({
       icon={<Logo className="size-5" />}
       action={
         <ConnectionStatusPill
-          hidden={connectionQuery.isPending || connectionUnavailable}
+          hidden={loading || connectionUnavailable}
           prominent={prominent}
           connected={connected}
+          expired={expired}
           setupRequired={needsGoogleOAuthSetup}
         />
       }
     >
       <GoogleLinkErrorAlert provider={provider} className="mb-4" />
-      {connectionQuery.isPending ? (
+      {loading ? (
         <div
           role="status"
           aria-label="Loading connection"
@@ -189,6 +191,10 @@ export function GoogleConnectionCard({
           detail={connection?.propertyDetail}
           canManageAccounts={hasGrant}
           email={connection?.connectedByEmail}
+          name={config.name}
+          expired={expired}
+          ownGrant={connection?.connectedByCurrentUser === true}
+          onReconnect={handleConnect}
           onChange={startPicking}
           onDisconnect={() => {
             setPropertyMutation.reset();
@@ -251,6 +257,29 @@ export function GoogleConnectionCard({
   );
 }
 
+/**
+ * Data pages show this card when a read fails, which may have just marked the
+ * grant expired, so the status is re-read on mount. Until that lands, a cached
+ * "Connected" that doesn't already say it expired shows as loading.
+ */
+function useRecheckedConnection(
+  options: ReturnType<typeof googleConnectionOptions>,
+) {
+  const [mountedAt] = React.useState(Date.now);
+  const connectionQuery = useQuery({ ...options, refetchOnMount: "always" });
+  const { data, dataUpdatedAt, isFetching, isPending } = connectionQuery;
+  const unchecked =
+    isFetching &&
+    dataUpdatedAt < mountedAt &&
+    data?.connected === true &&
+    !data.requiresReconnect;
+  return {
+    connectionQuery,
+    loading: isPending || unchecked,
+    expired: data?.requiresReconnect === true,
+  };
+}
+
 function ConnectionChangeError({ error }: { error: unknown }) {
   if (!error) return null;
   return (
@@ -263,27 +292,37 @@ function ConnectionChangeError({ error }: { error: unknown }) {
 function ConnectionStatusPill({
   hidden,
   prominent,
-  connected: linked,
+  connected,
+  expired,
   setupRequired,
 }: {
   hidden: boolean;
   prominent?: boolean;
   connected: boolean;
+  expired: boolean;
   setupRequired: boolean;
 }) {
   // The pitch already says it isn't connected.
-  if (hidden || (prominent && !linked && !setupRequired)) return null;
-  const connected = linked && !setupRequired;
+  if (hidden || (prominent && !connected && !setupRequired)) return null;
+  const label = setupRequired
+    ? "Setup required"
+    : !connected
+      ? "Not connected"
+      : expired
+        ? "Reconnect needed"
+        : "Connected";
   return (
     <Badge
-      variant={connected ? "success" : setupRequired ? "warning" : "outline"}
+      variant={
+        label === "Connected"
+          ? "success"
+          : label === "Not connected"
+            ? "outline"
+            : "warning"
+      }
     >
       <span className="size-1.5 rounded-full bg-current" />
-      {connected
-        ? "Connected"
-        : setupRequired
-          ? "Setup required"
-          : "Not connected"}
+      {label}
     </Badge>
   );
 }

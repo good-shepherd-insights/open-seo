@@ -21,20 +21,19 @@ export const submitIndexNowUrlsTool = {
   config: {
     title: "Submit URLs to IndexNow",
     description:
-      "Tell Bing, Yandex, Seznam, Naver, Yep, and other IndexNow search engines that pages on the project's website changed, so they recrawl them sooner. Google does not use IndexNow. Submit only new, updated, redirected, or removed pages, not the whole site. The site must host the project's key file at the root of each host, such as https://www.example.com/{key}.txt containing only the key. The first call creates the key; when a host's result says the key file is missing, create that file on the site and call again. Uses no credits. To check a page's Google index status, use inspect_urls.",
+      "Tell Bing, Yandex, Seznam, Naver, Yep, and other IndexNow search engines that pages on the project's website changed, so they recrawl them sooner. Google does not use IndexNow. Submit only new, updated, redirected, or removed pages, not the whole site. Works only after IndexNow is set up in Site Audit with the site's own key file and someone on the project has sent once there and ticked the confirmation; sites on Wix, Shopify, GoDaddy or Duda already send by themselves and are refused. Pages sent in the last 10 minutes are left out, and a host IndexNow asked to slow down is refused until the time in its result. Uses no credits. To check a page's Google index status, use inspect_urls.",
     inputSchema,
     outputSchema: z.looseObject({
-      key: z.string(),
-      keyCreated: z.boolean(),
       hosts: z.array(
         z.looseObject({
           host: z.string(),
           urlCount: z.number(),
-          status: z.enum(["submitted", "failed"]),
+          status: z.string(),
           message: z.string(),
+          retryAt: z.string().nullable(),
         }),
       ),
-      skipped: z.array(z.string()),
+      leftOut: z.array(z.looseObject({ url: z.string(), reason: z.string() })),
       ...optionalMetaOutputSchema,
     }),
     annotations: {
@@ -44,23 +43,25 @@ export const submitIndexNowUrlsTool = {
     },
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
-    const result = await IndexNowService.submitUrls(
+    const { auth } = context;
+    const result = await IndexNowService.submit(
+      { projectId: args.projectId, organizationId: auth.organizationId },
       {
-        projectId: args.projectId,
-        organizationId: context.auth.organizationId,
+        userId: auth.userId,
+        role: auth.role,
+        source: auth.caller ?? "mcp",
+        attested: false,
       },
       args.urls,
     );
     const lines = [
-      result.keyCreated
-        ? `Created this project's IndexNow key: ${result.key}`
-        : `IndexNow key: ${result.key}`,
       ...result.hosts.map(
-        (host) => `${host.host}: ${host.status}. ${host.message}`,
+        (host) =>
+          `${host.host}: ${host.status}, ${host.urlCount} sent. ${host.message}${host.retryAt ? ` Opens again at ${host.retryAt}.` : ""}`,
       ),
-      ...(result.skipped.length > 0
+      ...(result.leftOut.length > 0
         ? [
-            `Skipped ${result.skipped.length} URL${result.skipped.length === 1 ? "" : "s"} not on the project's website.`,
+            `Left out ${result.leftOut.length} URL${result.leftOut.length === 1 ? "" : "s"}: ${result.leftOut.map((item) => `${item.url} (${item.reason})`).join(", ")}.`,
           ]
         : []),
     ];
@@ -69,7 +70,7 @@ export const submitIndexNowUrlsTool = {
       meta: buildProjectMeta(
         context,
         args.projectId,
-        `/p/${args.projectId}/settings/integrations#indexnow`,
+        `/p/${args.projectId}/audit#indexnow`,
       ),
       structuredContent: result,
     });

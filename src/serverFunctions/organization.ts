@@ -7,6 +7,7 @@ import { getAuth, getHostedBaseUrl } from "@/lib/auth";
 import { isEveryAppAuthMode, isHostedAuthMode } from "@/lib/auth-mode";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { consumeInvitationSendBudget } from "@/server/auth/invitation-send-limit";
+import { assertTeamChangeInApp } from "@/server/zitadel/team";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { transferOrganizationOwnership } from "@/server/auth/ownership-transfer";
 import {
@@ -203,6 +204,7 @@ export const sendTeamInvitation = createServerFn({ method: "POST" })
   .validator(sendInvitationSchema)
   .handler(async ({ data, context }) => {
     refuseBehindEveryAppGateway();
+    assertTeamChangeInApp();
     // Defense in depth: fail-closed locally before touching the rate-limit
     // budget or calling the plugin, so the budget cannot be exhausted by
     // low-privilege callers.

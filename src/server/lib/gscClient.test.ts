@@ -21,6 +21,7 @@ describe("gscClient", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.clearAllMocks();
   });
 
   it("lists sites with a bearer token", async () => {
@@ -142,6 +143,51 @@ describe("gscClient", () => {
     await expect(
       createGscClient({ userId: "u1" }).listSites(),
     ).rejects.toBeInstanceOf(GscApiError);
+  });
+
+  it("refreshes a token Google rejects and retries the call once", async () => {
+    mocks.getAccessToken
+      .mockResolvedValueOnce("tok_revoked")
+      .mockResolvedValueOnce("tok_new");
+    mocks.fetch
+      .mockResolvedValueOnce(new Response("", { status: 401 }))
+      .mockResolvedValueOnce(jsonResponse({ siteEntry: [] }));
+
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).resolves.toEqual([]);
+    expect(mocks.getAccessToken).toHaveBeenLastCalledWith(
+      expect.objectContaining({ forceRefresh: true }),
+    );
+    expect(
+      new Headers(mocks.fetch.mock.calls[1][1]?.headers).get("authorization"),
+    ).toBe("Bearer tok_new");
+    // The retry has its own timeout, not what was left of the first call's.
+    const [first, retry] = mocks.fetch.mock.calls.map(
+      (call) => call[1]?.signal,
+    );
+    expect(retry).toBeInstanceOf(AbortSignal);
+    expect(retry).not.toBe(first);
+  });
+
+  it("answers the 401 when the refresh fails too", async () => {
+    mocks.getAccessToken
+      .mockResolvedValueOnce("tok_revoked")
+      .mockRejectedValueOnce(new Error("invalid_grant"));
+    mocks.fetch.mockResolvedValue(new Response("", { status: 401 }));
+
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not refresh on a 403", async () => {
+    mocks.fetch.mockResolvedValue(new Response("", { status: 403 }));
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
   });
 
   it("maps 429 to a rate-limit GscApiError", async () => {

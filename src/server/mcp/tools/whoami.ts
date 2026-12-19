@@ -17,7 +17,7 @@ export const whoamiTool = {
   name: "whoami",
   config: {
     title: "Who am I",
-    description: `Show the connected ${PRODUCT_NAME} account, server mode, token scopes, and remaining credits. Use it when the user asks to check their account, connection, or credit balance. Sets up billing on a new hosted account's first call. Uses no credits.`,
+    description: `Show the connected ${PRODUCT_NAME} account, server mode, token scopes, and remaining credits. Use it when the user asks to check their account, connection, or credit balance. Uses no credits.`,
     inputSchema: {} as Record<string, never>,
     outputSchema: z.looseObject({
       userEmail: z.string(),

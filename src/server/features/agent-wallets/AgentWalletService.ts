@@ -12,7 +12,10 @@ import { isUniqueViolation } from "@/db/isUniqueViolation";
 import { AgentWalletRepository } from "@/server/features/agent-wallets/AgentWalletRepository";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
-import { agentWalletApprovalMessage } from "@/shared/agent-wallets";
+import {
+  agentWalletApprovalMessage,
+  MAX_SPEND_CAP_USD,
+} from "@/shared/agent-wallets";
 
 // Smart wallets (Openfort's included) prove control through EIP-1271/6492.
 const publicClient = createPublicClient({
@@ -31,7 +34,7 @@ export const createAgentWalletSchema = z.object({
   projectId: z.string().min(1).nullable(),
   // ISO time, 1 to 365 days ahead; null = no end date.
   expiresAt: z.iso.datetime().nullable(),
-  spendCapUsd: z.number().positive().max(10_000).nullable(),
+  spendCapUsd: z.number().positive().max(MAX_SPEND_CAP_USD).nullable(),
   // The wallet's signature of agentWalletApprovalMessage: proof of control.
   signature: z
     .string()

@@ -7,6 +7,7 @@ import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import {
   getSafeCallbackPath,
+  isInvalidGrant,
   redirect,
   tokenCrypto,
 } from "@/server/features/google/googleOAuth";
@@ -61,16 +62,29 @@ export async function getBingOAuthConfig() {
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
-/** Bing's token endpoint; null when it rejects the grant. A slow endpoint
- *  rejects with a TimeoutError instead, which is not a revoked grant. */
+/** Bing's token endpoint; null on invalid_grant. An outage or a setup fault
+ *  throws UPSTREAM_UNAVAILABLE instead: it is not a revoked grant. */
 async function fetchTokens(params: Record<string, string>) {
-  const response = await fetch(BING_TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(params),
-    signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
-  });
-  if (!response.ok) return null;
+  let response: Response;
+  try {
+    response = await fetch(BING_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(params),
+      signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new AppError("UPSTREAM_UNAVAILABLE", "Bing sign-in didn't answer", {
+      cause: String(error),
+    });
+  }
+  if (await isInvalidGrant(response)) return null;
+  if (!response.ok) {
+    throw new AppError(
+      "UPSTREAM_UNAVAILABLE",
+      `Bing sign-in failed (${response.status})`,
+    );
+  }
   return bingTokenResponseSchema.parse(await response.json());
 }
 

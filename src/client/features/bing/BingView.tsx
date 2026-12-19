@@ -7,6 +7,7 @@ import { QueryError } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { Skeleton } from "@/client/components/ui/skeleton";
+import { ReconnectNotice } from "@/client/features/integrations/ReconnectNotice";
 import { getBingReport } from "@/serverFunctions/bing";
 import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance";
 import { PRODUCT_NAME } from "@/shared/branding";
@@ -43,9 +44,11 @@ const PITCH = [
 function ConnectLink({
   projectId,
   primary,
+  label = "Connect Bing",
 }: {
   projectId: string;
   primary?: boolean;
+  label?: string;
 }) {
   return (
     <Button
@@ -60,7 +63,7 @@ function ConnectLink({
         />
       }
     >
-      Connect Bing
+      {label}
     </Button>
   );
 }
@@ -167,7 +170,9 @@ export function BingView({
   });
   const result = reportQuery.data;
   const report = result?.status === "ok" ? result.data : null;
-  const reconnect = result?.status === "reconnect";
+  const reconnect =
+    result?.status === "reconnect" ||
+    connectionQuery.data?.requiresReconnect === true;
   const google = googleQuery.data;
 
   const bingState = connectionQuery.isPending ? (
@@ -186,14 +191,16 @@ export function BingView({
       isRetrying={reportQuery.isFetching}
     />
   ) : reconnect ? (
-    <Card size="lg">
-      <CardContent className="space-y-3 text-sm">
-        <p>
-          Bing needs you to sign in again before it shares this site's data.
-        </p>
-        <ConnectLink projectId={projectId} />
-      </CardContent>
-    </Card>
+    <ReconnectNotice
+      name="Bing"
+      help={
+        connectionQuery.data?.canManage
+          ? undefined
+          : "Ask someone who manages this project to reconnect it."
+      }
+    >
+      <ConnectLink projectId={projectId} label="Reconnect" />
+    </ReconnectNotice>
   ) : undefined;
 
   return (

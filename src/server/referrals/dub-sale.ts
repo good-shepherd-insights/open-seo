@@ -2,10 +2,9 @@ import { TOP_UP_PLAN_IDS } from "@/shared/billing";
 
 // Leaf module (no cloudflare:workers import) so the mapping is unit-testable.
 
-export type AutumnInvoice = {
-  planIds: Array<string>;
-  stripeId: string;
-  processorType: string;
+export type SaleInvoice = {
+  id: string;
+  plans: string[];
   status: string;
   total: number;
   currency: string;
@@ -16,17 +15,17 @@ export type AutumnInvoice = {
 // anything near this cap means the dollars-vs-cents assumption below broke.
 const MAX_PLAUSIBLE_INVOICE_TOTAL_USD = 1000;
 
-/** Maps a paid Autumn invoice to a Dub /track/sale body, or null when the
- *  invoice shouldn't be tracked. Autumn's `total` is in major units (dollars);
+/** Maps a paid invoice from billing to a Dub /track/sale body, or null when
+ *  the invoice shouldn't be tracked. Its `total` is in major units (dollars);
  *  Dub wants minor units. Prices are USD-only, so skip anything else rather
  *  than carrying a per-currency minor-unit table.
  *
- *  Refunds are not clawed back automatically: Autumn keeps a refunded
+ *  Refunds are not clawed back automatically: billing keeps a refunded
  *  invoice's status as "paid" and this response doesn't expose refund
  *  amounts, so refunded referral commissions must be adjusted manually in
  *  the Dub dashboard. */
 export function buildDubSaleRequest(
-  invoice: AutumnInvoice,
+  invoice: SaleInvoice,
   organizationId: string,
 ) {
   if (invoice.status !== "paid" || invoice.total <= 0) return null;
@@ -47,18 +46,14 @@ export function buildDubSaleRequest(
 
   return {
     invoiceId:
-      invoice.stripeId ||
-      `${organizationId}:${invoice.createdAt}:${invoice.total}`,
+      invoice.id || `${organizationId}:${invoice.createdAt}:${invoice.total}`,
     amount: Math.round(invoice.total * 100),
     currency: "usd",
     eventName: "Invoice paid",
-    paymentProcessor:
-      invoice.processorType === "stripe" ||
-      invoice.processorType === "revenuecat"
-        ? invoice.processorType
-        : "custom",
+    // Billing doesn't say which processor took the payment.
+    paymentProcessor: "custom",
     metadata: {
-      type: invoice.planIds.some((id) => TOP_UP_PLAN_IDS.includes(id))
+      type: invoice.plans.some((id) => TOP_UP_PLAN_IDS.includes(id))
         ? "top_up"
         : "subscription",
     },

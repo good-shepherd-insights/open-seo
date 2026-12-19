@@ -24,8 +24,9 @@ async function withToken<T>(
     const token = await getBingAccessToken(connection);
     return { status: "ok", data: await read(token, connection.siteUrl) };
   } catch (error) {
-    if (error instanceof BingReconnectError) return { status: "reconnect" };
-    throw error;
+    if (!(error instanceof BingReconnectError)) throw error;
+    await BingConnectionRepository.markReconnect(connection.id);
+    return { status: "reconnect" };
   }
 }
 
@@ -38,6 +39,7 @@ async function getStatus(projectId: string) {
     configured: config !== null,
     linked: connection !== null,
     siteUrl: connection?.siteUrl ?? null,
+    requiresReconnect: Boolean(connection?.reconnectRequiredAt),
   };
 }
 

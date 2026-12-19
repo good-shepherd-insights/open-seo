@@ -8,7 +8,10 @@ import {
   signInChallenge,
 } from "@/server/mcp/agent-wallet-auth";
 import { authenticateApiKey, getApiKey } from "@/server/mcp/api-key-auth";
-import { createMcpToolContext } from "@/server/mcp/context";
+import {
+  createMcpToolContext,
+  MCP_AUTH_CONTEXT_PROP,
+} from "@/server/mcp/context";
 import { textOf } from "@/server/mcp/formatters";
 import { X402_MAX_USD } from "@/server/x402/config";
 import {
@@ -125,7 +128,15 @@ export async function handleRestToolRequest(
     if (!args.success) {
       return restError(400, "invalid_request", z.prettifyError(args.error));
     }
-    const context = createMcpToolContext({}, props);
+    const context = createMcpToolContext(
+      {},
+      {
+        [MCP_AUTH_CONTEXT_PROP]: {
+          ...props[MCP_AUTH_CONTEXT_PROP],
+          caller: "api",
+        },
+      },
+    );
     const paymentHeader = request.headers.get("PAYMENT-SIGNATURE");
     if (paymentHeader && isPayAsYouGoEnabled()) {
       const verified = await verifyPayment(request, paymentHeader);

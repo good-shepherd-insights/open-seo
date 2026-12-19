@@ -222,6 +222,36 @@ describe("ga4Client data API", () => {
     expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
   });
 
+  it("refreshes a token Google rejects, and keeps the new one", async () => {
+    mocks.getAccessToken
+      .mockResolvedValueOnce("revoked")
+      .mockResolvedValueOnce("fresh");
+    mocks.fetch
+      .mockResolvedValueOnce(new Response("", { status: 401 }))
+      .mockImplementation(async () => Response.json({ rowCount: 0 }));
+    const client = createGa4DataClient({
+      userId: "user_1",
+      ga4AccountId: "account_1",
+      propertyId: "properties/123",
+    });
+
+    await client.runReport(reportRequest);
+    await client.runReport(reportRequest);
+
+    const auth = (call: number) =>
+      new Headers(mocks.fetch.mock.calls[call][1]?.headers).get(
+        "authorization",
+      );
+    expect([auth(0), auth(1), auth(2)]).toEqual([
+      "Bearer revoked",
+      "Bearer fresh",
+      "Bearer fresh",
+    ]);
+    expect(mocks.getAccessToken).toHaveBeenLastCalledWith(
+      expect.objectContaining({ forceRefresh: true }),
+    );
+  });
+
   it("returns a report Google accepts after refusing it with a 429", async () => {
     vi.useFakeTimers();
     mocks.fetch

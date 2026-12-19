@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Every commit records its /ponytail-review, e.g. "Ponytail-Review: no findings" or "Ponytail-Review: fixed 1, 3".
+set -euo pipefail
+git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 0 # merges carry no review of their own
+git interpret-trailers --parse "$1" | grep -q '^Ponytail-Review: .\+' || { echo "commit-msg: add a 'Ponytail-Review: <result>' trailer" >&2; exit 1; }

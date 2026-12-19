@@ -1,7 +1,7 @@
 import { env, waitUntil } from "cloudflare:workers";
 import { parseCookies } from "better-auth/cookies";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
-import { autumn } from "@/server/billing/autumn";
+import { billing } from "@/server/billing-management/client";
 import { captureServerError } from "@/server/lib/posthog";
 import { buildDubSaleRequest } from "./dub-sale";
 
@@ -12,12 +12,12 @@ import { buildDubSaleRequest } from "./dub-sale";
 //     The lead creates a pseudonymous Dub customer record (random name +
 //     our user id) — account deletion deletes the KV pins here; the Dub-side
 //     record is not deleted (docs/maintainers/account-deletion.md).
-//  3. The pin is copied to `referred-org:<orgId>` (= the Autumn customer id)
+//  3. The pin is copied to `referred-org:<orgId>` (the billed organization)
 //     on every session, so billing events need no member lookup.
-//  4. Paid Autumn invoices for referred orgs are sent as Dub sales — from the
-//     billing webhook for promptness, and from a daily cron sweep because
-//     Autumn's `billing.updated` isn't documented to fire for renewals or
-//     one-time top-up purchases.
+//  4. Paid invoices for referred orgs are sent as Dub sales — from the
+//     billing event for promptness, and from a daily cron sweep because the
+//     provider isn't documented to report renewals or one-time top-up
+//     purchases as account changes.
 // Every entry point no-ops without DUB_API_KEY, so self-host and previews
 // are inert.
 
@@ -114,7 +114,7 @@ export async function captureDubReferralSignup(
 }
 
 /** Copies a user's referral pin onto the organization they FOUNDED, keyed by
- *  org id (= Autumn customer id) so billing events resolve it directly.
+ *  org id so billing events resolve it directly.
  *  Founded, not merely owned or joined: commission is only for net-new users
  *  creating their own workspace — an invitee (even one later promoted to
  *  owner) must never attribute an existing org's revenue to their referrer.
@@ -165,14 +165,8 @@ async function trackDubSale(
   return payload.customer ? "tracked" : "not_referred";
 }
 
-function isAutumnNotFound(error: unknown) {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "statusCode" in error &&
-    (error as { statusCode: unknown }).statusCode === 404
-  );
-}
+// The newest invoices a sweep looks at: more than a sweep window holds.
+const SWEEP_INVOICES = 24;
 
 async function sweepDubSalesForOrganization(
   organizationId: string,
@@ -181,22 +175,9 @@ async function sweepDubSalesForOrganization(
   const apiKey = getDubApiKey();
   if (!apiKey) return;
 
-  let customer;
-  try {
-    customer = await autumn.customers.get({
-      customerId: organizationId,
-      expand: ["invoices"],
-    });
-  } catch (error) {
-    // Autumn customers are created lazily on first billing interaction, so a
-    // referred org that never used a paid feature (or was GDPR-erased)
-    // doesn't exist there. Not an error.
-    if (isAutumnNotFound(error)) return;
-    throw error;
-  }
-
+  const { invoices } = await billing.invoices(organizationId, SWEEP_INVOICES);
   const oldestSweepable = Date.now() - SALE_SWEEP_WINDOW_MS;
-  for (const invoice of customer.invoices ?? []) {
+  for (const invoice of invoices) {
     if (invoice.createdAt < oldestSweepable) continue;
 
     const sale = buildDubSaleRequest(invoice, organizationId);

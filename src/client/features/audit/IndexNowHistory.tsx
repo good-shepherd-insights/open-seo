@@ -1,0 +1,135 @@
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
+import { QueryError } from "@/client/components/QueryState";
+import { SafeExternalLink } from "@/client/components/SafeExternalLink";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/client/components/ui/table";
+import { formatWhen } from "@/client/features/google-writes/useWriteGrant";
+import { getIndexNowHistory } from "@/serverFunctions/indexnow";
+import { PRODUCT_NAME } from "@/shared/branding";
+import type {
+  IndexNowSource,
+  IndexNowSubmissionState,
+} from "@/shared/indexnow";
+
+export const BING_INDEXNOW_URL = "https://www.bing.com/webmasters/indexnow";
+
+const SOURCE_WORDS: Record<IndexNowSource, string> = {
+  app: "You",
+  sam: "SAM",
+  api: `${PRODUCT_NAME} API`,
+  mcp: "AI app",
+};
+
+function outcomeWords(
+  outcome: IndexNowSubmissionState,
+  retryAt: string | null,
+): [string, string] {
+  switch (outcome) {
+    case "received":
+      return ["Received", "text-success"];
+    case "key_pending":
+      return ["Received, key still being checked", "text-info"];
+    case "bad_request":
+      return ["Not sent: IndexNow refused the request", "text-destructive"];
+    case "key_rejected":
+      return ["Not sent: key file not accepted", "text-destructive"];
+    case "wrong_host":
+      return ["Not sent: pages not on this site", "text-destructive"];
+    case "rate_limited":
+      return [
+        `Not sent: too many sends, opens again at ${retryAt ? formatWhen(retryAt) : "a later time"}`,
+        "text-amber-700 dark:text-warning",
+      ];
+    case "unreachable":
+      return ["IndexNow didn’t answer", "text-amber-700 dark:text-warning"];
+    case "sending":
+      return ["Sending", "text-info"];
+    case "interrupted":
+      return [
+        "Stopped before IndexNow answered",
+        "text-amber-700 dark:text-warning",
+      ];
+  }
+}
+
+/** Every list sent to IndexNow for this project, by anyone, newest first. */
+export function IndexNowHistory({ projectId }: { projectId: string }) {
+  const history = useQuery({
+    queryKey: ["indexnow-history", projectId],
+    queryFn: () => getIndexNowHistory({ data: { projectId } }),
+  });
+  const rows = history.data?.rows ?? [];
+  const cell = "py-3 align-top";
+  return (
+    <>
+      <h3 className="font-medium">Your IndexNow submissions</h3>
+      {history.isError ? (
+        <QueryError
+          error={history.error}
+          fallback="Could not load your IndexNow submissions"
+          onRetry={() => void history.refetch()}
+        />
+      ) : null}
+      {rows.length > 0 ? (
+        <>
+          <Table className="min-w-[560px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Sent</TableHead>
+                <TableHead className="text-right">Pages</TableHead>
+                <TableHead>Sent by</TableHead>
+                <TableHead>Result</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => {
+                const [label, tone] = outcomeWords(row.outcome, row.retryAt);
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell className={cell}>
+                      {formatWhen(row.createdAt)}
+                    </TableCell>
+                    <TableCell className={cn(cell, "text-right tabular-nums")}>
+                      {row.urlCount.toLocaleString()}
+                    </TableCell>
+                    <TableCell className={cell}>
+                      {SOURCE_WORDS[row.source]}
+                    </TableCell>
+                    <TableCell className={cn(cell, "whitespace-normal", tone)}>
+                      {label}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          <p className="text-sm text-muted-foreground">
+            IndexNow only says whether it got the list. To see which pages Bing
+            visited and added, open IndexNow in{" "}
+            <SafeExternalLink
+              url={BING_INDEXNOW_URL}
+              label="Bing Webmaster Tools"
+              className="inline-flex items-center gap-1 text-foreground underline underline-offset-2"
+            />
+          </p>
+        </>
+      ) : null}
+      {history.isSuccess && rows.length === 0 ? (
+        <div className="flex flex-col gap-1.5 border-t border-border pt-4">
+          <strong className="font-medium">Nothing sent yet</strong>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Each list you, SAM or the {PRODUCT_NAME} API sends shows here with
+            its result.
+          </p>
+        </div>
+      ) : null}
+    </>
+  );
+}

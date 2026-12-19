@@ -31,6 +31,10 @@ export type GoogleProvider = "gsc" | "ga4";
 /** One project's connection to a Google product, in the same shape for both. */
 export type GoogleConnection = {
   connected: boolean;
+  /** Connected, but Google refused the grant: it needs a new sign-in. */
+  requiresReconnect: boolean;
+  /** The grant is the viewer's own, so they can renew it. */
+  connectedByCurrentUser: boolean;
   canManage: boolean;
   currentUserHasGrant: boolean;
   googleOAuthConfigured: boolean;

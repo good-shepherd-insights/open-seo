@@ -74,6 +74,14 @@
       "localConnectionString": "postgres://openseo:openseo@localhost:5433/openseo",
     },
   ],
+  // Site audits settle their credits here, through billing-management.
+  "services": [
+    {
+      "binding": "BILLING",
+      "service": "billing-management",
+      "entrypoint": "Api",
+    },
+  ],
   "r2_buckets": [
     {
       "bucket_name": "open-seo",

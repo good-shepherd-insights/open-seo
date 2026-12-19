@@ -1,0 +1,8 @@
+{
+  "gzipKiB": {
+    "dist/client": 1650,
+    "dist/server": 5200,
+    "dist/open_seo_audit": 450
+  },
+  "devStartupSeconds": 180
+}

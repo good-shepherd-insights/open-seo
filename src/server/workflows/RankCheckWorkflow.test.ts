@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkflowStep } from "cloudflare:workers";
-import { AUTUMN_SEO_DATA_BALANCE_FEATURE_ID } from "@/shared/billing";
+import {
+  AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
+  AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
+} from "@/shared/billing";
+import { balance, billingAccount } from "@/server/billing-management/testing";
 import { RANK_CHECK_DELAYED_ERROR } from "@/shared/rank-tracking";
 import { RankCheckWorkflow } from "./RankCheckWorkflow";
 
@@ -13,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   getSnapshotsForRun: vi.fn(),
   updateSnapshotUrls: vi.fn(),
   resolveGotoUrls: vi.fn(),
-  autumnCheck: vi.fn(),
+  account: vi.fn(),
   createDataforseoClient: vi.fn(),
   runQueuedCheck: vi.fn(),
   failRunIfActive: vi.fn(),
@@ -72,8 +76,8 @@ vi.mock("@/server/lib/dataforseo", () => ({
 vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: mocks.captureServerEvent,
 }));
-vi.mock("@/server/billing/autumn", () => ({
-  autumn: { check: mocks.autumnCheck },
+vi.mock("@/server/billing-management/client", () => ({
+  billing: { account: mocks.account },
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.isHostedServerAuthMode,
@@ -134,6 +138,11 @@ beforeEach(() => {
   mocks.runQueuedCheck.mockResolvedValue({ stragglers: [], timedOut: false });
 });
 
+const credits = (monthly: number) =>
+  billingAccount({
+    balances: { [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: balance(monthly) },
+  });
+
 describe("rank check workflow credit ceiling", () => {
   beforeEach(() => {
     mocks.getConfigById.mockResolvedValue({ isActive: true });
@@ -141,10 +150,7 @@ describe("rank check workflow credit ceiling", () => {
     mocks.getSnapshotsForRun.mockResolvedValue([]);
     mocks.updateRun.mockResolvedValue(true);
     mocks.isHostedServerAuthMode.mockResolvedValue(true);
-    mocks.autumnCheck.mockResolvedValue({
-      allowed: true,
-      balance: { remaining: 1_000 },
-    });
+    mocks.account.mockResolvedValue(credits(1_000));
   });
 
   it("rejects a keyword-list race before balance or DataForSEO calls", async () => {
@@ -152,14 +158,14 @@ describe("rank check workflow credit ceiling", () => {
 
     await expect(runWorkflow({ maxCostCredits: 26 })).rejects.toThrow();
 
-    expect(mocks.autumnCheck).not.toHaveBeenCalled();
+    expect(mocks.account).not.toHaveBeenCalled();
     expect(mocks.createDataforseoClient).not.toHaveBeenCalled();
     expect(mocks.runQueuedCheck).not.toHaveBeenCalled();
   });
 
   it("keeps a credits refusal as the bare code, so the credits card shows", async () => {
     mocks.getKeywordsForConfig.mockResolvedValue(keywords(5));
-    mocks.autumnCheck.mockResolvedValue({ balance: { remaining: 0 } });
+    mocks.account.mockResolvedValue(credits(0));
 
     await expect(runWorkflow({})).rejects.toThrow("INSUFFICIENT_CREDITS");
 
@@ -175,11 +181,23 @@ describe("rank check workflow credit ceiling", () => {
 
   it("refuses without the credits email when the auto-reload budget holds back top-up credits", async () => {
     mocks.getKeywordsForConfig.mockResolvedValue(keywords(5));
-    mocks.autumnCheck.mockImplementation(
-      async ({ featureId }: { featureId: string }) =>
-        featureId === AUTUMN_SEO_DATA_BALANCE_FEATURE_ID
-          ? { allowed: false, balance: { remaining: 0 } }
-          : { allowed: false, balance: { remaining: 12_000 } },
+    mocks.account.mockResolvedValue(
+      billingAccount({
+        balances: {
+          [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: balance(0),
+          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: balance(12_000),
+        },
+        autoTopUps: {
+          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: {
+            enabled: true,
+            threshold: 5_000,
+            quantity: 20_000,
+            maxPurchasesPerMonth: 11,
+            budget: { limit: 100_000, used: 100_000 },
+            failure: null,
+          },
+        },
+      }),
     );
 
     await expect(runWorkflow({})).rejects.toThrow("INSUFFICIENT_CREDITS");
@@ -191,10 +209,9 @@ describe("rank check workflow credit ceiling", () => {
     expect(mocks.sendCreditsExhaustedEvent).not.toHaveBeenCalled();
   });
 
-  it("does not refuse as out of credits when an Autumn read fails open", async () => {
+  it("does not refuse as out of credits when billing returns no balance", async () => {
     mocks.getKeywordsForConfig.mockResolvedValue(keywords(5));
-    // The SDK's response to a timed-out check.
-    mocks.autumnCheck.mockResolvedValue({ allowed: true, balance: null });
+    mocks.account.mockResolvedValue(billingAccount());
 
     await expect(runWorkflow({})).rejects.toThrow("no usage_credits balance");
 
@@ -235,10 +252,7 @@ describe("rank check finalization", () => {
     mocks.getSnapshotsForRun.mockResolvedValue([]);
     mocks.updateRun.mockResolvedValue(true);
     mocks.isHostedServerAuthMode.mockResolvedValue(true);
-    mocks.autumnCheck.mockResolvedValue({
-      allowed: true,
-      balance: { remaining: 1_000 },
-    });
+    mocks.account.mockResolvedValue(credits(1_000));
   });
 
   it("fails a run where no keyword produced a snapshot", async () => {
@@ -345,10 +359,7 @@ describe("rank check goto URLs", () => {
     mocks.getKeywordsForConfig.mockResolvedValue(keywords(1));
     mocks.updateRun.mockResolvedValue(true);
     mocks.isHostedServerAuthMode.mockResolvedValue(true);
-    mocks.autumnCheck.mockResolvedValue({
-      allowed: true,
-      balance: { remaining: 1_000 },
-    });
+    mocks.account.mockResolvedValue(credits(1_000));
     mocks.createDataforseoClient.mockReturnValue({
       serp: { gotoUrls: mocks.resolveGotoUrls },
     });

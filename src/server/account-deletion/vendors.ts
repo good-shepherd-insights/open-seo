@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { autumn } from "@/server/billing/autumn";
+import { billing } from "@/server/billing-management/client";
 import {
   getOptionalEnvValue,
   getRequiredEnvValue,
@@ -12,11 +12,6 @@ import { getTrustpilotConfig } from "@/server/trustpilot/config";
 
 // Erasure of the person's records at the hosted services. Each call is safe
 // to repeat: a record that is already gone counts as deleted.
-
-function isNotFound(error: unknown) {
-  const message = error instanceof Error ? error.message.toLowerCase() : "";
-  return message.includes("404") || message.includes("not found");
-}
 
 async function deleteLoopsContactBy(
   apiKey: string,
@@ -89,15 +84,11 @@ export async function deletePostHogPerson(userId: string) {
   }
 }
 
-/** Deletes each organization's Autumn customer and the Stripe customer behind
- *  it, which also ends any subscription still on it. */
-export async function deleteAutumnCustomers(organizationIds: string[]) {
-  for (const customerId of organizationIds) {
-    try {
-      await autumn.customers.delete({ customerId, deleteInStripe: true });
-    } catch (error) {
-      if (!isNotFound(error)) throw error;
-    }
+/** Stops billing each organization; billing deletes the customer, and the
+ *  Stripe customer behind it, once no product bills it. */
+export async function deleteBillingCustomers(organizationIds: string[]) {
+  for (const organizationId of organizationIds) {
+    await billing.unlink(organizationId);
   }
 }
 

@@ -37,7 +37,9 @@ export function CardShell({
   const analyze = useAnalyzeWithSam(sam ?? "");
   return (
     <Card size="lg" className="h-full">
-      <CardHeader>
+      {/* The action column may shrink and wrap, so a long status pill on a
+          phone never runs over the title. */}
+      <CardHeader className="has-data-[slot=card-action]:grid-cols-[minmax(min(100%,10rem),1fr)_minmax(0,auto)]">
         <CardTitle className="flex min-h-8 min-w-[min(100%,10rem)] flex-wrap items-center gap-x-2 gap-y-1">
           {icon ? <span className="shrink-0">{icon}</span> : null}
           <h2 className="leading-tight">{title}</h2>

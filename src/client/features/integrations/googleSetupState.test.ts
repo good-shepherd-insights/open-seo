@@ -46,9 +46,16 @@ function renderSetup(
   {
     connectionError,
     accounts,
+    requiresReconnect = false,
+    rechecking = false,
+    teammate = false,
   }: {
     connectionError?: "initial" | "refetch";
     accounts?: GooglePickerAccount[];
+    requiresReconnect?: boolean;
+    rechecking?: boolean;
+    /** The grant is another member's. */
+    teammate?: boolean;
   } = {},
 ) {
   const client = new QueryClient({
@@ -58,6 +65,9 @@ function renderSetup(
   const provider = surface === "ga4" ? "ga4" : "gsc";
   client.setQueryData([`${provider}Connection`, "project-a"], {
     connected,
+    requiresReconnect,
+    connectedByCurrentUser: !teammate,
+    connectedByEmail: teammate ? "owner@example.com" : null,
     currentUserHasGrant: hasGrant,
     canManage,
     googleOAuthConfigured: true,
@@ -69,6 +79,12 @@ function renderSetup(
       { accounts },
     );
   }
+  // The card re-reads the status on mount; unless `rechecking`, the cached
+  // status already came from that re-read.
+  client
+    .getQueryCache()
+    .find({ queryKey: [`${provider}Connection`, "project-a"] })
+    ?.setState({ dataUpdatedAt: rechecking ? 0 : Date.now() + 60_000 });
   if (connectionError) {
     client
       .getQueryCache()
@@ -120,6 +136,65 @@ it.each(["gsc", "ga4"] as const)(
     expect(html).toContain("Manage Google accounts");
   },
 );
+
+describe("expired connection", () => {
+  it.each([
+    ["gsc", "Search Console"],
+    ["ga4", "Google Analytics"],
+  ] as const)(
+    "asks to reconnect %s and keeps the property",
+    (surface, name) => {
+      const html = renderSetup(surface, true, true, true, {
+        requiresReconnect: true,
+      });
+      expect(html).toContain(`The ${name} connection expired`);
+      expect(html).toContain("Reconnect to load your data.");
+      expect(html).toMatch(/>Reconnect<\/button>/);
+      expect(html).toContain("Reconnect needed");
+      expect(html).not.toContain(">Connected<");
+      expect(html).toContain("https://example.com/");
+    },
+  );
+
+  it("shows a working connection as connected", () => {
+    const html = renderSetup("gsc", true, true);
+    expect(html).toContain("Connected");
+    expect(html).not.toContain("connection expired");
+  });
+
+  it("holds a cached Connected while the status is re-read", () => {
+    const html = renderSetup("gsc", true, true, true, { rechecking: true });
+    expect(html).toContain("Loading connection");
+    expect(html).not.toContain("Connected");
+    const expired = renderSetup("gsc", true, true, true, {
+      rechecking: true,
+      requiresReconnect: true,
+    });
+    expect(expired).toContain("connection expired");
+  });
+
+  it("leaves the reconnect to someone who can manage connections", () => {
+    const html = renderSetup("gsc", true, true, false, {
+      requiresReconnect: true,
+    });
+    expect(html).toContain("connection expired");
+    expect(html).not.toMatch(/>Reconnect<\/button>/);
+    expect(html).not.toContain("use Change");
+  });
+
+  it("asks a teammate to get the owner to reconnect, or change it", () => {
+    const html = renderSetup("gsc", true, true, true, {
+      requiresReconnect: true,
+      teammate: true,
+    });
+    expect(html).toContain("The Search Console connection expired");
+    expect(html).toContain(
+      "Ask owner@example.com to reconnect it, or use Change to connect your own account.",
+    );
+    expect(html).not.toMatch(/>Reconnect<\/button>/);
+    expect(html).toContain("Change property or account");
+  });
+});
 
 describe("onboarding connection actions", () => {
   it("keeps cached property setup and a single footer after a failed refetch", () => {

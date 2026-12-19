@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth-client";
 import { PageLoading } from "@/client/components/Spinner";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getCurrentAuthRedirect, isDocumentRoute } from "@/lib/auth-redirect";
+import { useZitadelSignIn } from "@/client/features/zitadel/useZitadelSignIn";
 
 export const Route = createFileRoute("/_auth")({
   validateSearch: authRedirectSearchSchema,
@@ -25,6 +26,11 @@ function AuthPageLayout() {
   useEffect(() => {
     if (!isPending) setHasResolvedSession(true);
   }, [isPending]);
+
+  const zitadel = useZitadelSignIn(
+    redirectTo,
+    isPending || Boolean(session?.user?.id),
+  );
 
   useEffect(() => {
     if (!session?.user?.id) {
@@ -46,8 +52,8 @@ function AuthPageLayout() {
 
   // Loading the session, or handing a signed-in user off to the destination.
   if (
-    hasAccounts &&
-    ((isPending && !hasResolvedSession) || session?.user?.id)
+    zitadel ||
+    (hasAccounts && ((isPending && !hasResolvedSession) || session?.user?.id))
   ) {
     return <PageLoading />;
   }

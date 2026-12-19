@@ -1,13 +1,12 @@
 import { pageHead } from "@/client/lib/pageHead";
 import { queryClient } from "@/client/tanstack-db/queryClient";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import { BingConnectionCard } from "@/client/features/bing/BingConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { GoogleWritePermissions } from "@/client/features/settings/GoogleWritePermissions";
-import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
 
 export const Route = createFileRoute(
   "/_app/p/$projectId/settings/integrations",
@@ -53,7 +52,17 @@ function ProjectIntegrationsRoute() {
 
       <EmbedSettings projectId={projectId} />
 
-      <IndexNowSettings projectId={projectId} />
+      <p className="text-sm text-muted-foreground">
+        Send your pages to Bing with IndexNow on the{" "}
+        <Link
+          to="/p/$projectId/audit"
+          params={{ projectId }}
+          className="text-foreground underline underline-offset-2"
+        >
+          Site Audit
+        </Link>{" "}
+        page.
+      </p>
 
       <CrawlerAccessSettings projectId={projectId} />
     </div>
