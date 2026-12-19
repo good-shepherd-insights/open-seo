@@ -45,4 +45,18 @@ describe("spendSteps, with the real AI SDK", () => {
   it("fails when a hosted step reports no cost", async () => {
     await expect(run({})).rejects.toThrow();
   });
+
+  it("keeps a failed call's own error, with the missing cost as its cause", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const failed = spendSteps(vi.fn(), async (onStepFinish) => {
+      onStepFinish({ providerMetadata: {} });
+      throw new Error("model failed");
+    });
+
+    const error = await failed.catch((caught: unknown) => caught);
+    expect(error).toHaveProperty("message", "model failed");
+    expect(error).toHaveProperty("cause.name", "ZodError");
+    expect(logged).toHaveBeenCalledOnce();
+  });
 });

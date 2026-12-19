@@ -129,6 +129,7 @@ describe("researchWebsite", () => {
     await researchWebsite("https://saved.com", project, customer);
 
     expect(chargeResearch).toHaveBeenCalledOnce();
+    expect(chargeResearch.mock.calls[0]?.[2]).toEqual({ detail: "saved.com" });
     expect(spend.mock.calls).toEqual([
       [0.01],
       ...Array.from({ length: searches }, (): number[] => [0.002]),

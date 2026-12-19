@@ -114,9 +114,9 @@ export async function findCandidates(
     ).map((query) =>
       withRetries(() =>
         provider.search(
-          // Service last and by function, so its text stays word for word.
+          // By function, and service last, so the text stays word for word.
           query
-            .replace("{area}", area ?? "")
+            .replace("{area}", () => area ?? "")
             .replace("{service}", () => service),
           market,
         ),

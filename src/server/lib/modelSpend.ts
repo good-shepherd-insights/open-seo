@@ -11,10 +11,21 @@ export async function spendSteps<T>(
   ) => Promise<T>,
 ) {
   const steps: unknown[] = [];
-  try {
-    return await call((step) => void steps.push(step.providerMetadata));
-  } finally {
+  const spendAll = async () => {
     for (const metadata of steps)
       spend(await requireOpenRouterCostUsd(metadata));
+  };
+  let result: T;
+  try {
+    result = await call((step) => void steps.push(step.providerMetadata));
+  } catch (error) {
+    // The call's own error stays the one thrown; a missing cost rides along.
+    await spendAll().catch((costError: unknown) => {
+      console.error("model-spend.cost-missing", costError);
+      if (error instanceof Error) error.cause ??= costError;
+    });
+    throw error;
   }
+  await spendAll();
+  return result;
 }

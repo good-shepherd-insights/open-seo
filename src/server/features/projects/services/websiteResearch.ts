@@ -11,6 +11,7 @@ import {
   requireOpenRouterAccess,
 } from "@/server/lib/openrouter";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { spendSteps } from "@/server/lib/modelSpend";
 import { explainUnreadableSite, readSite } from "@/server/lib/scrape";
 import {
   MAX_SUGGESTED_KEYWORDS,
@@ -31,7 +32,6 @@ import {
   competitorSearchSchema,
   findCandidates,
 } from "./competitorResearch";
-import { spendSteps } from "@/server/lib/modelSpend";
 import { ownBrandName } from "@/shared/ai-visibility";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { AiVisibilityRepository } from "@/server/features/ai-visibility/repositories/AiVisibilityRepository";
