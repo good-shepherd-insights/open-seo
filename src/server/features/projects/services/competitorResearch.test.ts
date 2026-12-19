@@ -9,7 +9,10 @@ const {
 } = vi.hoisted(() => ({
   fetchLiveSerp: vi.fn<(input: { keyword: string }) => Promise<unknown>>(),
   fetchLocations: vi.fn<(country: string) => Promise<unknown>>(),
-  generateText: vi.fn(),
+  generateText:
+    vi.fn<
+      (options: { onStepFinish: (step: object) => unknown }) => Promise<unknown>
+    >(),
   requireOpenRouterCostUsd: vi.fn(),
 }));
 vi.mock("@/server/lib/dataforseo/serp", () => ({ fetchLiveSerp }));
@@ -46,13 +49,19 @@ const domains = (found: { candidates: { domain: string }[] }) =>
 const outage = () => new AppError("UPSTREAM_UNAVAILABLE");
 
 const model: LanguageModel = "test-model";
+// Like the AI SDK, which drops errors thrown in onStepFinish.
+const stepFinished = async (onStepFinish: (step: object) => unknown) => {
+  try {
+    await onStepFinish({ providerMetadata: {} });
+  } catch {}
+};
 const classify = (
   candidates: { domain: string }[],
   picked: { domain: string }[],
   spend = vi.fn(),
 ) => {
   generateText.mockImplementationOnce(async ({ onStepFinish }) => {
-    await onStepFinish({ providerMetadata: {} });
+    await stepFinished(onStepFinish);
     return {
       output: {
         competitors: picked.map(({ domain }) => ({
@@ -156,6 +165,19 @@ describe("findCandidates", () => {
     fetchLocations.mockRejectedValue(new Error("locations down"));
 
     await expect(find()).rejects.toThrow("locations down");
+    expect(fetchLiveSerp).not.toHaveBeenCalled();
+  });
+
+  it("fails when the place lookup is still out after retries", async () => {
+    vi.useFakeTimers();
+    fetchLocations.mockRejectedValue(outage());
+
+    const result = find();
+    const settled = expect(result).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+    });
+    await vi.runAllTimersAsync();
+    await settled;
     expect(fetchLiveSerp).not.toHaveBeenCalled();
   });
 
@@ -283,10 +305,18 @@ describe("classifyCompetitors", () => {
     expect(spend).toHaveBeenCalledExactlyOnceWith(0.01);
   });
 
+  it("fails when the model reports no cost", async () => {
+    requireOpenRouterCostUsd.mockRejectedValueOnce(new Error("no cost"));
+
+    await expect(classify([candidate("rival.com")], [])).rejects.toThrow(
+      "no cost",
+    );
+  });
+
   it("spends an attempt whose output was invalid", async () => {
     const spend = vi.fn();
     generateText.mockImplementationOnce(async ({ onStepFinish }) => {
-      await onStepFinish({ providerMetadata: {} });
+      await stepFinished(onStepFinish);
       throw new Error("invalid JSON");
     });
 

@@ -4,7 +4,6 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { chargeResearch } from "@/server/billing/researchSpend";
 import { prices } from "@/shared/prices";
 import { LOCATIONS } from "@/shared/keyword-locations";
-import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { AppError } from "@/server/lib/errors";
 import {
@@ -31,6 +30,7 @@ import {
   classifyCompetitors,
   competitorSearchSchema,
   findCandidates,
+  spendSteps,
 } from "./competitorResearch";
 import { ownBrandName } from "@/shared/ai-visibility";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
@@ -167,43 +167,43 @@ export async function researchWebsite(
       "low",
     );
     const result = await retryInvalidOutput((abortSignal) =>
-      generateText({
-        model,
-        output: Output.object({
-          schema: outputSchema,
+      spendSteps(spend, (onStepFinish) =>
+        generateText({
+          model,
+          output: Output.object({
+            schema: outputSchema,
+          }),
+          maxOutputTokens: 6000,
+          abortSignal,
+          system: researchInstructions({
+            missingOverview,
+            missingPositioning,
+            missingWriting,
+            missingCompetitors,
+            missingTopics,
+            savedTopics: savedTopics.length > 0,
+          }),
+          prompt: JSON.stringify({
+            domain,
+            market,
+            name: preserved.name,
+            sections: sections.map(({ key, content }) => ({
+              key,
+              content: content.slice(0, 3500),
+            })),
+            competitors: competitors.map(
+              ({ name, domain: competitorDomain, notes }) => ({
+                name,
+                domain: competitorDomain,
+                notes,
+              }),
+            ),
+            websitePages: site?.pages,
+            savedTopics: savedTopics.length ? savedTopics : undefined,
+          }),
+          onStepFinish,
         }),
-        maxOutputTokens: 6000,
-        abortSignal,
-        system: researchInstructions({
-          missingOverview,
-          missingPositioning,
-          missingWriting,
-          missingCompetitors,
-          missingTopics,
-          savedTopics: savedTopics.length > 0,
-        }),
-        prompt: JSON.stringify({
-          domain,
-          market,
-          name: preserved.name,
-          sections: sections.map(({ key, content }) => ({
-            key,
-            content: content.slice(0, 3500),
-          })),
-          competitors: competitors.map(
-            ({ name, domain: competitorDomain, notes }) => ({
-              name,
-              domain: competitorDomain,
-              notes,
-            }),
-          ),
-          websitePages: site?.pages,
-          savedTopics: savedTopics.length ? savedTopics : undefined,
-        }),
-        onStepFinish: async (step) => {
-          spend(await requireOpenRouterCostUsd(step.providerMetadata));
-        },
-      }),
+      ),
     );
     // Strict providers always send these drafts (null when there is nothing
     // to draft); others may leave them out.

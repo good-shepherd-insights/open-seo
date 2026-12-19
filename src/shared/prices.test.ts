@@ -139,6 +139,10 @@ describe("prices", () => {
     expect(credits).toBeGreaterThanOrEqual(creditsForProviderUsd(billedUsd));
   });
 
+  it("keeps research other than competitor research at 25 credits", () => {
+    expect(prices.research.credits()).toBe(25);
+  });
+
   it("does not sell a live AI answer below DataForSEO's $0.004", () => {
     expect(prices.aiAnswers.credits([{}])).toBeGreaterThan(0.004 * 1000);
   });

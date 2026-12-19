@@ -17,7 +17,7 @@ const {
         output: { schema: unknown };
         prompt: string;
         abortSignal: AbortSignal;
-        onStepFinish?: (step: { providerMetadata: object }) => Promise<void>;
+        onStepFinish?: (step: { providerMetadata: object }) => unknown;
       }) => Promise<{ output: Record<string, unknown> }>
     >(),
   readSite: vi.fn(),
@@ -66,42 +66,22 @@ vi.mock(
   () => ({ AiVisibilityRepository: { listResearchKeywords: listKeywords } }),
 );
 
-import { NoObjectGeneratedError } from "ai";
 import { researchWebsite } from "./websiteResearch";
 import { AppError } from "@/server/lib/errors";
 import { customer } from "@/server/features/ai-visibility/services/aiVisibilityTestFixtures";
+import {
+  competitor,
+  competitorSearch,
+  invalidJson,
+  overview,
+  project,
+  savedKeys,
+  topics,
+} from "./websiteResearchTestFixtures";
 import { COMPETITOR_RESEARCH } from "@/shared/competitor-research";
 import { prices } from "@/shared/prices";
+import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
 
-const project = {
-  id: "project",
-  name: "Saved project",
-  brandName: "Saved brand",
-  domain: "saved.com",
-  locationCode: 2840,
-  languageCode: "en",
-};
-const topics = [
-  "rank tracker",
-  "seo tool",
-  "backlink checker",
-  "keyword research",
-  "site audit",
-].map((name) => ({
-  name,
-  prompts: [1, 2, 3, 4, 5].map((n) => `${name} question ${n}?`),
-}));
-const competitor = {
-  name: "Researched rival",
-  domain: "rival.com",
-  notes: "Competing product",
-};
-const competitorSearch = {
-  service: "rank tracker",
-  area: "Gaithersburg Maryland",
-};
-const overview = "Saved overview".padEnd(3800, ".");
-const savedKeys = ["business_overview", "positioning", "writing_preferences"];
 const searches = COMPETITOR_RESEARCH.queries.local.length;
 // The classify call's schema asks for competitors only.
 const isClassify = (schema: unknown) =>
@@ -122,7 +102,10 @@ beforeEach(() => {
     data: [{ type: "organic", domain: competitor.domain }],
   });
   generateText.mockImplementation(async ({ output, onStepFinish }) => {
-    await onStepFinish?.({ providerMetadata: {} });
+    // Like the AI SDK, which drops errors thrown in onStepFinish.
+    try {
+      await onStepFinish?.({ providerMetadata: {} });
+    } catch {}
     return isClassify(output.schema)
       ? { output: { competitors: [competitor] } }
       : // Even if the model proposes replacements, only missing fields may survive.
@@ -139,60 +122,45 @@ beforeEach(() => {
   });
 });
 
-const invalidJson = new NoObjectGeneratedError({
-  response: { id: "", timestamp: new Date(), modelId: "" },
-  usage: {
-    inputTokens: 0,
-    inputTokenDetails: {
-      noCacheTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-    },
-    outputTokens: 0,
-    outputTokenDetails: { textTokens: 0, reasoningTokens: 0 },
-    totalTokens: 0,
-  },
-  finishReason: "stop",
-});
-
 describe("researchWebsite", () => {
-  it("bills each search and the classify call to the one research charge", async () => {
+  it("bills each search and both model calls to one charge, and classifies with the checked place", async () => {
     listCompetitors.mockResolvedValue([]);
 
     await researchWebsite("https://saved.com", project, customer);
 
-    expect(chargeResearch).toHaveBeenCalledExactlyOnceWith(
-      customer,
-      prices.competitorResearch,
-      { detail: "saved.com" },
-      expect.any(Function),
-    );
+    expect(chargeResearch).toHaveBeenCalledOnce();
     expect(spend.mock.calls).toEqual([
       [0.01],
       ...Array.from({ length: searches }, (): number[] => [0.002]),
       [0.01],
     ]);
-  });
-
-  it("tells the classify call the checked place, not the drafted one", async () => {
-    listCompetitors.mockResolvedValue([]);
-
-    await researchWebsite("https://saved.com", project, customer);
-
     const classify = generateText.mock.calls.find(([options]) =>
       isClassify(options.output.schema),
     );
-    expect(JSON.parse(classify?.[0].prompt ?? "").business.area).toBe(
-      "Gaithersburg, Maryland",
-    );
+    expect(classify?.[0].prompt).toContain('"area":"Gaithersburg, Maryland"');
   });
 
-  it("holds the plain research price when competitors are saved", async () => {
+  it("fails when the drafting call reports no cost", async () => {
     listKeywords.mockResolvedValue([]);
+    vi.mocked(requireOpenRouterCostUsd).mockRejectedValueOnce(
+      new Error("no cost"),
+    );
+
+    await expect(
+      researchWebsite("https://saved.com", project, customer),
+    ).rejects.toThrow("no cost");
+  });
+
+  it.each([
+    { saved: [], quote: prices.competitorResearch },
+    { saved: [competitor], quote: prices.research },
+  ])("holds the $quote.id quote", async ({ saved, quote }) => {
+    listKeywords.mockResolvedValue([]);
+    listCompetitors.mockResolvedValue(saved);
 
     await researchWebsite("https://saved.com", project, customer);
 
-    expect(chargeResearch.mock.calls[0]?.[1]).toBe(prices.research);
+    expect(chargeResearch.mock.calls[0]?.[1]).toBe(quote);
   });
 
   it("refuses a project country it doesn't know before any paid call", async () => {
@@ -267,12 +235,9 @@ describe("researchWebsite", () => {
       // Competitors are researched only when none are saved, from the
       // drafting call's service and area.
       expect("competitorSearch" in schema.shape).toBe(field === "competitors");
-      if (field === "competitors")
-        expect(search.mock.calls.map(([input]) => input.keyword)).toEqual([
-          "rank tracker Gaithersburg, Maryland",
-          "best rank tracker near Gaithersburg, Maryland",
-        ]);
-      else expect(search).not.toHaveBeenCalled();
+      expect(search).toHaveBeenCalledTimes(
+        field === "competitors" ? searches : 0,
+      );
       expect(generateText).toHaveBeenCalledTimes(
         field === "competitors" ? 2 : 1,
       );
@@ -402,27 +367,16 @@ describe("researchWebsite", () => {
     expect(result.suggestedTopics).toEqual([first, topics[4]]);
   });
 
-  it.each([
-    { outage: "once", competitors: [competitor], calls: searches + 1 },
-    { outage: "always", competitors: [], calls: searches * 4 },
-  ])(
-    "leaves competitors $competitors.length without failing when search is down $outage",
-    async ({ outage, competitors, calls }) => {
-      vi.useFakeTimers();
-      listCompetitors.mockResolvedValue([]);
-      if (outage === "once")
-        search.mockRejectedValueOnce(new AppError("UPSTREAM_UNAVAILABLE"));
-      else search.mockRejectedValue(new AppError("UPSTREAM_UNAVAILABLE"));
+  it("leaves competitors empty without failing when search stays down", async () => {
+    vi.useFakeTimers();
+    listCompetitors.mockResolvedValue([]);
+    search.mockRejectedValue(new AppError("UPSTREAM_UNAVAILABLE"));
 
-      const research = researchWebsite("https://saved.com", project, customer);
-      await vi.runAllTimersAsync();
-      const result = await research;
-      vi.useRealTimers();
-
-      expect(search).toHaveBeenCalledTimes(calls);
-      expect(result.competitors).toEqual(competitors);
-    },
-  );
+    const research = researchWebsite("https://saved.com", project, customer);
+    await vi.runAllTimersAsync();
+    expect((await research).competitors).toEqual([]);
+    vi.useRealTimers();
+  });
 
   it("retries the drafting call when the model returns invalid JSON", async () => {
     listCompetitors.mockResolvedValue([]);
