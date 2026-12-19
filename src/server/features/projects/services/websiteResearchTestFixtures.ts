@@ -24,7 +24,7 @@ export const competitor = {
   notes: "Competing product",
 };
 export const competitorSearch = {
-  service: "rank tracker",
+  services: ["rank tracker", "seo software", "keyword tracking tool"],
   area: "Gaithersburg Maryland",
 };
 export const overview = "Saved overview".padEnd(3800, ".");

@@ -15,6 +15,7 @@ const {
     vi.fn<
       (options: {
         output: { schema: unknown };
+        system?: string;
         prompt: string;
         abortSignal: AbortSignal;
         onStepFinish?: (step: { providerMetadata: object }) => unknown;
@@ -82,7 +83,8 @@ import { COMPETITOR_RESEARCH } from "@/shared/competitor-research";
 import { prices } from "@/shared/prices";
 import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
 
-const searches = COMPETITOR_RESEARCH.queries.local.length;
+const searches =
+  COMPETITOR_RESEARCH.queries.local.length * competitorSearch.services.length;
 // The classify call's schema asks for competitors only.
 const isClassify = (schema: unknown) =>
   schema instanceof z.ZodObject &&
@@ -245,6 +247,28 @@ describe("researchWebsite", () => {
       if (field === "keywords") expect(readSite).not.toHaveBeenCalled();
     },
   );
+
+  it("asks the draft for exactly the configured number of service names", async () => {
+    listCompetitors.mockResolvedValue([]);
+    await researchWebsite("https://saved.com", project, customer);
+
+    const options = generateText.mock.calls[0]?.[0];
+    const schema = options?.output.schema;
+    if (!(schema instanceof z.ZodObject)) throw new Error("Expected a schema");
+    const draft = (services: string[]) =>
+      schema
+        .pick({ competitorSearch: true })
+        .safeParse({ competitorSearch: { ...competitorSearch, services } })
+        .success;
+    expect(competitorSearch.services).toHaveLength(
+      COMPETITOR_RESEARCH.serviceNames,
+    );
+    expect(draft(competitorSearch.services)).toBe(true);
+    // Fewer names would search fewer times than another run.
+    expect(draft(competitorSearch.services.slice(1))).toBe(false);
+    expect(options).toMatchObject({ seed: COMPETITOR_RESEARCH.seed });
+    expect(options?.system).toContain(COMPETITOR_RESEARCH.serviceWording);
+  });
 
   it("suggests a brand name when none is saved", async () => {
     listKeywords.mockResolvedValue([]);

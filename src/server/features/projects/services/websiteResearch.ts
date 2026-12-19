@@ -33,6 +33,7 @@ import {
   findCandidates,
 } from "./competitorResearch";
 import { ownBrandName } from "@/shared/ai-visibility";
+import { COMPETITOR_RESEARCH } from "@/shared/competitor-research";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { AiVisibilityRepository } from "@/server/features/ai-visibility/repositories/AiVisibilityRepository";
 
@@ -174,6 +175,7 @@ export async function researchWebsite(
             schema: outputSchema,
           }),
           maxOutputTokens: 6000,
+          seed: COMPETITOR_RESEARCH.seed,
           abortSignal,
           system: researchInstructions({
             missingOverview,

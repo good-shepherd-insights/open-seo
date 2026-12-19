@@ -473,7 +473,7 @@ export const prices = priceTable({
   competitorResearch: {
     label: "AI competitor research",
     creditFeature: "keyword_research",
-    credits: () => 30,
+    credits: () => 43,
   },
   /** AI prompt research: the prompt data at its limit, plus the research cap. */
   promptResearch: {

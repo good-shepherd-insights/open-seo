@@ -130,10 +130,11 @@ describe("prices", () => {
       billedUsd: 0.142357,
     },
     {
-      // Every field missing, costliest of 3 dev sites, 2026-12-19.
+      // Every field missing, costliest measured run of 3 dev sites, with
+      // map listings and provider retries, 2026-12-19.
       name: "website research that finds competitors",
       credits: prices.competitorResearch.credits(),
-      billedUsd: 0.0084711,
+      billedUsd: 0.0121494,
     },
   ])("holds at least the measured bill: $name", ({ credits, billedUsd }) => {
     expect(credits).toBeGreaterThanOrEqual(creditsForProviderUsd(billedUsd));
