@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
+const putTextToR2Mock = vi.hoisted(() => vi.fn());
+
 vi.mock("@/server/lib/r2", () => ({
-  putTextToR2: vi.fn(),
+  putTextToR2: putTextToR2Mock,
 }));
 
-import { selectLighthouseSample } from "./lighthouse";
+import { selectLighthouseSample, storeLighthouseResult } from "./lighthouse";
 
 const okPage = (url: string) => ({
   url,
@@ -72,5 +74,40 @@ describe("selectLighthouseSample", () => {
       "https://example.com/products/123",
       "https://example.com/about",
     ]);
+  });
+});
+
+describe("storeLighthouseResult", () => {
+  it("keeps scores and metrics when writing the payload to R2 fails", async () => {
+    const result = {
+      url: "https://example.com/",
+      pageId: "page-1",
+      strategy: "mobile" as const,
+      performanceScore: 90,
+      accessibilityScore: 95,
+      bestPracticesScore: 92,
+      seoScore: 98,
+      lcpMs: 1200,
+      cls: 0.02,
+      inpMs: 80,
+      ttfbMs: 150,
+    };
+    putTextToR2Mock.mockRejectedValueOnce(
+      new Error("put: service unavailable (10043)"),
+    );
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const stored = await storeLighthouseResult({
+        projectId: "project-1",
+        auditId: "audit-1",
+        fetched: { result, payloadJson: '{"scores":{}}' },
+      });
+
+      expect(stored).toEqual(result);
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("10043"));
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
