@@ -14,8 +14,14 @@ import { expect, it } from "vitest";
 // only its trailer check runs.
 const repo = mkdtempSync(join(tmpdir(), "pre-push-"));
 const bin = join(repo, ".bin");
+// A running hook exports GIT_DIR, GIT_INDEX_FILE and the like; inherited, they
+// point these git calls at the real repository. Node drops undefined entries.
 const env = {
   ...process.env,
+  GIT_DIR: undefined,
+  GIT_INDEX_FILE: undefined,
+  GIT_WORK_TREE: undefined,
+  GIT_PREFIX: undefined,
   PATH: `${bin}:${process.env.PATH}`,
   GIT_AUTHOR_NAME: "t",
   GIT_AUTHOR_EMAIL: "t@example.invalid",
