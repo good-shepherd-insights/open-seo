@@ -14,7 +14,11 @@ import {
 import { assertFilterConditionBudget } from "@/server/lib/dataforseo/filters";
 import type { ResearchScope } from "@/shared/researchScope";
 import type { RelevantPagesItem } from "@/server/lib/dataforseo";
-import { computeHasMore } from "@/server/features/domain/services/pagination";
+import {
+  computeHasMore,
+  inRange,
+  viewSavedRows,
+} from "@/server/features/domain/services/pagination";
 import {
   DOMAIN_KEYWORDS_PAGE_SIZES,
   type DomainKeywordsFilters,
@@ -271,4 +275,45 @@ export async function getPagesPage(
   );
 
   return result;
+}
+
+/** The list a Run saves: page 1 by traffic, unfiltered, at this page size. */
+export function savedPagesRequest(input: PagesPageInput): PagesPageInput {
+  return {
+    ...input,
+    page: 1,
+    sortMode: "traffic",
+    sortOrder: "desc",
+    filters: {},
+    search: undefined,
+  };
+}
+
+/** A page of the saved page list: filter, search and sort cost nothing. */
+export function viewSavedPages(
+  list: DomainPagesPageResult,
+  input: PagesPageInput,
+): DomainPagesPageResult {
+  const { filters } = input;
+  const include = parseTerms(filters.include);
+  const exclude = parseTerms(filters.exclude);
+  const search = input.search?.trim().toLowerCase();
+  const { rows, ...page } = viewSavedRows(list.pages, {
+    keep: (row) => {
+      const url = row.page.toLowerCase();
+      return (
+        include.every((term) => url.includes(term)) &&
+        !exclude.some((term) => url.includes(term)) &&
+        (!search || url.includes(search)) &&
+        inRange(row.organicTraffic, filters.minTraffic, filters.maxTraffic) &&
+        inRange(row.keywords, filters.minVol, filters.maxVol)
+      );
+    },
+    sortValue: (row) =>
+      input.sortMode === "keywords" ? row.keywords : row.organicTraffic,
+    sortOrder: input.sortOrder,
+    page: input.page,
+    pageSize: input.pageSize,
+  });
+  return { ...list, ...page, pages: rows };
 }

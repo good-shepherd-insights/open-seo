@@ -62,7 +62,6 @@ export function useBacklinksScreen({
   const domainExpansion = useBacklinksDomainExpansion({
     projectId,
     searchState,
-    rows: data.activeTabErrorMessage ? [] : (data.rowsQuery.data?.rows ?? []),
   });
   const history = useBacklinksSearchHistory(projectId);
 

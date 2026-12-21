@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
-import { getBacklinksRows } from "@/serverFunctions/backlinks";
-import type { BacklinksRow, BacklinksSearchState } from "./backlinksPageTypes";
+import { skipToken, useQuery } from "@tanstack/react-query";
+import type {
+  BacklinksRow,
+  BacklinksRowsPageData,
+  BacklinksSearchState,
+} from "./backlinksPageTypes";
 import { hidesSpam } from "@/client/features/backlinks/backlinksPageUtils";
-
-const DOMAIN_LINKS_PAGE_SIZE = 100;
-const DOMAIN_LINKS_STALE_TIME_MS = 5 * 60 * 1000;
+import { deriveRows } from "@/client/features/backlinks/backlinksLocalView";
 
 export type BacklinksDomainEntry =
   | { status: "loading" }
@@ -20,18 +21,15 @@ export type BacklinksDomainExpansion = {
 };
 
 /**
- * Lazily loads the full link list for referring domains the user expands in
- * the one-per-domain backlinks view. Each expansion is one billed DataForSEO
- * request (capped at 100 links), cached client-side and in R2.
+ * The links of each referring domain the user expands in the one-per-domain
+ * view, read from the Backlinks run already saved: expanding never buys.
  */
 export function useBacklinksDomainExpansion({
   projectId,
   searchState,
-  rows,
 }: {
   projectId: string;
   searchState: BacklinksSearchState;
-  rows: BacklinksRow[];
 }): BacklinksDomainExpansion {
   const { target, scope, includeSpam } = searchState;
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -41,56 +39,29 @@ export function useBacklinksDomainExpansion({
     setExpanded([]);
   }, [projectId, target, scope]);
 
-  const queries = useQueries({
-    queries: expanded.map((domain) => ({
-      enabled:
-        searchState.tab === "backlinks" &&
-        searchState.view !== "all" &&
-        rows.some((row) => row.domainFrom === domain),
-      queryKey: [
-        "backlinksDomainLinks",
-        projectId,
-        scope,
-        target,
-        domain,
-        hidesSpam(includeSpam),
-      ] as const,
-      staleTime: DOMAIN_LINKS_STALE_TIME_MS,
-      // Billed: a failed fetch is never re-bought without the user asking.
-      retry: false,
-      refetchOnReconnect: false,
-      refetchOnWindowFocus: false,
-      queryFn: () =>
-        getBacklinksRows({
-          data: {
-            projectId,
-            target,
-            scope,
-            page: 1,
-            pageSize: DOMAIN_LINKS_PAGE_SIZE,
-            sortField: "rank",
-            sortOrder: "desc",
-            filters: { domainFrom: domain },
-            mode: "as_is",
-            hideSpam: hidesSpam(includeSpam),
-          },
-        }),
-    })),
-  });
+  // The saved run the Backlinks tab loads (useBacklinksPageData); never fetched here.
+  const saved = useQuery<BacklinksRowsPageData>({
+    queryKey: ["backlinksRows", projectId, scope, target],
+    queryFn: skipToken,
+  }).data;
 
   const entriesByDomain = useMemo(() => {
     const map: Record<string, BacklinksDomainEntry> = {};
-    expanded.forEach((domain, index) => {
-      const query = queries[index];
-      if (!query) return;
-      map[domain] = query.data
-        ? { status: "ready", rows: query.data.rows }
-        : query.error
-          ? { status: "error" }
-          : { status: "loading" };
-    });
+    for (const domain of expanded)
+      map[domain] = saved
+        ? {
+            status: "ready",
+            rows: deriveRows(saved, {
+              sortField: "rank",
+              sortOrder: "desc",
+              filters: { domainFrom: domain },
+              mode: "as_is",
+              hideSpam: hidesSpam(includeSpam),
+            }).rows,
+          }
+        : { status: "loading" };
     return map;
-  }, [expanded, queries]);
+  }, [expanded, saved, includeSpam]);
 
   const expandedDomains = useMemo(() => new Set(expanded), [expanded]);
 

@@ -53,3 +53,19 @@ it("hides spam like the provider and keeps each domain's first link in the sort"
     ),
   ).toEqual([30, 20, 10, 5]);
 });
+
+it("lists an expanded domain's links from the saved run, spam hidden", () => {
+  const saved = {
+    rows: [link("a.com", 10, 0), link("b.com", 20, 0), link("a.com", 30, 80)],
+  };
+  const domainLinks = (hideSpam: boolean) =>
+    deriveRows(saved, {
+      sortField: "rank",
+      sortOrder: "desc",
+      filters: { domainFrom: "a.com" },
+      mode: "as_is",
+      hideSpam,
+    }).rows.map((row) => row.rank);
+  expect(domainLinks(true)).toEqual([10]);
+  expect(domainLinks(false)).toEqual([30, 10]);
+});

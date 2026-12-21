@@ -1,8 +1,10 @@
 import {
   hashKey,
   partialMatchKey,
+  skipToken,
   useMutation,
   useQueryClient,
+  type QueryCacheNotifyEvent,
   type QueryKey,
 } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -15,9 +17,10 @@ import { REFRESH_HEADER, SAVED_ONLY_HEADER } from "@/shared/saved-results";
 const refreshing = new Set<string>();
 // Queries a Run click is fetching: with nothing saved, they buy the result.
 const running = new Set<string>();
-// Key prefixes a submitted search opens: each one's next fetch may buy.
-// shortcut: an armed search that finds its result cached stays armed until the next submit; clear it on settle if that ever buys twice.
+// Key prefixes a submitted search opens, until each is bound to its query.
 let submitted: QueryKey[] = [];
+// The exact queries a submit opened with nothing loaded: each may buy once.
+const opened = new Set<string>();
 
 /**
  * Pass to a saved result's server function call. Opening a result shows its
@@ -34,12 +37,8 @@ export function refreshHeaders({ queryKey }: { queryKey: QueryKey }) {
  * only (NOT_SAVED when there is none); only Run or Refresh fetches.
  */
 export function paidHeaders(ctx: { queryKey: QueryKey }) {
-  const armed = submitted.findIndex((prefix) =>
-    partialMatchKey(ctx.queryKey, prefix),
-  );
-  if (armed >= 0) submitted.splice(armed, 1);
-  if (armed >= 0 || running.has(hashKey(ctx.queryKey)))
-    return refreshHeaders(ctx);
+  const key = hashKey(ctx.queryKey);
+  if (opened.delete(key) || running.has(key)) return refreshHeaders(ctx);
   return refreshHeaders(ctx) ?? { [SAVED_ONLY_HEADER]: "1" };
 }
 
@@ -49,6 +48,31 @@ export function paidHeaders(ctx: { queryKey: QueryKey }) {
  */
 export function runOnSubmit(prefixes: QueryKey[]) {
   submitted = prefixes;
+  opened.clear();
+}
+
+/**
+ * Subscribe to the query cache: binds each submitted prefix to the first
+ * enabled query it opens, so only that request may buy. A cached result
+ * spends the prefix without buying; any later key (a filter, sort or page)
+ * finds nothing armed and opens saved copies only.
+ */
+export function bindSubmittedRuns(event: QueryCacheNotifyEvent) {
+  if (event.type !== "observerAdded") return;
+  const { enabled, queryFn } = event.observer.options;
+  if (
+    queryFn === skipToken ||
+    (typeof enabled === "function" ? enabled(event.query) : enabled) === false
+  )
+    return;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the cache's events type every key as any; a query key is an array
+  const queryKey = event.query.queryKey as QueryKey;
+  const index = submitted.findIndex((prefix) =>
+    partialMatchKey(queryKey, prefix),
+  );
+  if (index < 0) return;
+  submitted.splice(index, 1);
+  if (event.query.state.data === undefined) opened.add(event.query.queryHash);
 }
 
 /** A paid query that found no saved copy: show Run, not an error. */

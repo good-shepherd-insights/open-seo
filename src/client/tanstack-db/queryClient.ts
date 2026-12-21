@@ -1,6 +1,7 @@
 import { MutationCache, QueryClient } from "@tanstack/query-core";
 import { showErrorToast } from "@/client/lib/errorToast";
 import { getErrorCode } from "@/client/lib/error-messages";
+import { bindSubmittedRuns } from "@/client/components/SavedResult";
 
 declare module "@tanstack/query-core" {
   interface Register {
@@ -32,3 +33,5 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+queryClient.getQueryCache().subscribe(bindSubmittedRuns);

@@ -7,13 +7,18 @@ import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
 import { buildRankedKeywordsScopeFilter } from "@/server/lib/dataforseo/researchScopeFilters";
 import type { ResearchScope } from "@/shared/researchScope";
 import { mapKeywordItem } from "@/server/features/domain/services/domainKeywordMapper";
-import { computeHasMore } from "@/server/features/domain/services/pagination";
+import {
+  computeHasMore,
+  inRange,
+  viewSavedRows,
+} from "@/server/features/domain/services/pagination";
 import {
   buildKeywordFilters,
   buildOrderBy,
   type DomainKeywordsSortMode,
   type DomainKeywordsSortOrder,
 } from "@/server/features/domain/services/domainKeywordFilters";
+import { parseFilterTerms } from "@/server/lib/dataforseo/filters";
 import {
   DOMAIN_KEYWORDS_PAGE_SIZES,
   type DomainKeywordsFilters,
@@ -183,4 +188,60 @@ export async function getKeywordsPage(
   );
 
   return result;
+}
+
+/** The list a Run saves: page 1 by traffic, unfiltered, at this page size. */
+export function savedListRequest(input: KeywordsPageInput): KeywordsPageInput {
+  return {
+    ...input,
+    page: 1,
+    sortMode: "traffic",
+    sortOrder: "desc",
+    filters: {},
+    search: undefined,
+  };
+}
+
+const SORT_VALUE: Record<
+  DomainKeywordsSortMode,
+  (row: DomainKeywordsPageResult["keywords"][number]) => number | null
+> = {
+  rank: (row) => row.position,
+  traffic: (row) => row.traffic,
+  volume: (row) => row.searchVolume,
+  score: (row) => row.keywordDifficulty,
+  cpc: (row) => row.cpc,
+};
+
+/** A page of the saved keyword list: filter, search and sort cost nothing. */
+export function viewSavedKeywords(
+  list: DomainKeywordsPageResult,
+  input: KeywordsPageInput,
+): DomainKeywordsPageResult {
+  const { filters } = input;
+  const include = parseFilterTerms(filters.include);
+  const exclude = parseFilterTerms(filters.exclude);
+  const search = input.search?.trim().toLowerCase();
+  const { rows, ...page } = viewSavedRows(list.keywords, {
+    keep: (row) => {
+      const keyword = row.keyword.toLowerCase();
+      return (
+        include.every((term) => keyword.includes(term)) &&
+        !exclude.some((term) => keyword.includes(term)) &&
+        (!search ||
+          keyword.includes(search) ||
+          Boolean(row.url?.toLowerCase().includes(search))) &&
+        inRange(row.searchVolume, filters.minVol, filters.maxVol) &&
+        inRange(row.traffic, filters.minTraffic, filters.maxTraffic) &&
+        inRange(row.cpc, filters.minCpc, filters.maxCpc) &&
+        inRange(row.keywordDifficulty, filters.minKd, filters.maxKd) &&
+        inRange(row.position, filters.minRank, filters.maxRank)
+      );
+    },
+    sortValue: SORT_VALUE[input.sortMode],
+    sortOrder: input.sortOrder,
+    page: input.page,
+    pageSize: input.pageSize,
+  });
+  return { ...list, ...page, keywords: rows };
 }

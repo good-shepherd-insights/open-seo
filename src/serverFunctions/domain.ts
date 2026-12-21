@@ -11,8 +11,16 @@ import { recordResearchStep } from "@/server/features/activation/researchActivat
 import { resolveLabsMarket } from "@/shared/keyword-locations";
 import { savedResult } from "@/server/features/saved-results/savedResult";
 import { overviewRequestKey } from "@/server/features/domain/services/DomainService";
-import { keywordsPageKey } from "@/server/features/domain/services/domainKeywordsPage";
-import { pagesPageKey } from "@/server/features/domain/services/domainPagesPage";
+import {
+  keywordsPageKey,
+  savedListRequest,
+  viewSavedKeywords,
+} from "@/server/features/domain/services/domainKeywordsPage";
+import {
+  pagesPageKey,
+  savedPagesRequest,
+  viewSavedPages,
+} from "@/server/features/domain/services/domainPagesPage";
 import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
 import {
   getDomainOverviewReport,
@@ -97,14 +105,18 @@ export const getDomainKeywordsPage = createServerFn({ method: "POST" })
       return fixtures.getFixtureKeywordsPage(input);
     }
 
-    return savedResult({
+    // Filter, sort, search and paging only view the list a Run saved: they
+    // never reach DataForSEO, so they are never billed.
+    const listInput = savedListRequest(input);
+    const list = await savedResult({
       kind: "keywords",
       context,
       target: input.domain,
-      request: await keywordsPageKey(input, context.organizationId),
+      request: await keywordsPageKey(listInput, context.organizationId),
       market: input,
-      fetch: () => DomainService.getKeywordsPage(input, context),
+      fetch: () => DomainService.getKeywordsPage(listInput, context),
     });
+    return { ...list, ...viewSavedKeywords(list, input) };
   });
 
 export const getDomainPagesPage = createServerFn({ method: "POST" })
@@ -121,13 +133,16 @@ export const getDomainPagesPage = createServerFn({ method: "POST" })
       return fixtures.getFixturePagesPage(input);
     }
 
-    return savedResult({
+    // As keywords: every view is of the list a Run saved, never billed.
+    const listInput = savedPagesRequest(input);
+    const list = await savedResult({
       kind: "pages",
       context,
       target: input.domain,
-      request: await pagesPageKey(input, context.organizationId),
-      fetch: () => DomainService.getPagesPage(input, context),
+      request: await pagesPageKey(listInput, context.organizationId),
+      fetch: () => DomainService.getPagesPage(listInput, context),
     });
+    return { ...list, ...viewSavedPages(list, input) };
   });
 
 /** The Domain Overview report: saved results only, nothing is billed. */
