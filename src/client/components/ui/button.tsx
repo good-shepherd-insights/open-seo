@@ -9,7 +9,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         /** The one main action on a view: amber. */
-        default: "bg-primary text-primary-foreground hover:bg-primary/85",
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary/85 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
         /** Strong secondary actions such as SAM: ink. */
         ink: "bg-foreground text-background hover:bg-foreground/85",
         outline:
