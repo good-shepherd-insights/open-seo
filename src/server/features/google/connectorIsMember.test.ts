@@ -1,26 +1,27 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createClient, type Client } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
+import { readFileSync, rmSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import type * as GscServiceModule from "@/server/features/gsc/services/GscService";
-import type * as Ga4ServiceModule from "@/server/features/ga4/services/Ga4Service";
+import { GscService as gsc } from "@/server/features/gsc/services/GscService";
+import { Ga4Service as ga4 } from "@/server/features/ga4/services/Ga4Service";
 
 const usesBetterAuthServer = vi.hoisted(() => vi.fn());
+const { directory, testDb } = await vi.hoisted(async () => {
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { createClient } = await import("@libsql/client");
+  const { drizzle } = await import("drizzle-orm/libsql");
+  const dir = mkdtempSync(join(tmpdir(), "connector-is-member-"));
+  return {
+    directory: dir,
+    testDb: drizzle(createClient({ url: `file:${join(dir, "test.db")}` })),
+  };
+});
+const client = testDb.$client;
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/lib/runtime-env", () => ({ usesBetterAuthServer }));
+vi.mock("@/db", () => ({ db: testDb }));
 
-let client: Client;
-const directory = mkdtempSync(join(tmpdir(), "connector-is-member-"));
-let gsc: typeof GscServiceModule.GscService;
-let ga4: typeof Ga4ServiceModule.Ga4Service;
-
-// Dynamic imports: the services must load after the real SQLite database
-// replaces @/db.
 beforeAll(async () => {
-  client = createClient({ url: `file:${join(directory, "test.db")}` });
-  vi.doMock("@/db", () => ({ db: drizzle(client) }));
   await client.executeMultiple(`
     CREATE TABLE user (id text PRIMARY KEY);
     CREATE TABLE organization (id text PRIMARY KEY);
@@ -54,10 +55,6 @@ beforeAll(async () => {
     INSERT INTO ga4_connections (id, project_id, organization_id, property_id, property_display_name, property_time_zone, property_currency_code, connected_by_user_id, ga4_account_id)
       VALUES ('a1', 'p1', 'org1', 'properties/1', 'One', 'UTC', 'USD', 'stays', 'google-a'), ('a2', 'p2', 'org1', 'properties/2', 'Two', 'UTC', 'USD', 'left', 'google-b');
   `);
-  ({ GscService: gsc } =
-    await import("@/server/features/gsc/services/GscService"));
-  ({ Ga4Service: ga4 } =
-    await import("@/server/features/ga4/services/Ga4Service"));
 });
 
 afterAll(() => {

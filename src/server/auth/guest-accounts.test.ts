@@ -1,5 +1,3 @@
-import { createClient, type Client } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
 import {
   afterAll,
   beforeAll,
@@ -9,7 +7,7 @@ import {
   it,
   vi,
 } from "vitest";
-import type * as GuestAccountsModule from "./guest-accounts";
+import * as guests from "./guest-accounts";
 import { GUEST_CLAIM_COOKIE, RETURNING_BROWSER_COOKIE } from "./guest-cookies";
 
 // Real in-memory SQLite: the per-IP count and the claim handover (move the
@@ -24,24 +22,23 @@ const mocks = vi.hoisted(() => ({
   isFeatureFlagOn: vi.fn(),
 }));
 
+const testDb = await vi.hoisted(async () => {
+  const { createClient } = await import("@libsql/client");
+  const { drizzle } = await import("drizzle-orm/libsql");
+  return drizzle(createClient({ url: "file::memory:" }));
+});
+const client = testDb.$client;
+
 vi.mock("cloudflare:workers", () => ({ env: mockEnv }));
+vi.mock("@/db", () => ({ db: testDb }));
+vi.mock("@/db/d1/client", () => ({ d1Db: testDb }));
+vi.mock("@/db/pg/client", () => ({ pgDb: null }));
 vi.mock("@/server/lib/featureFlags", () => ({
   FeatureFlag: { PauseMcpGuestAccounts: "pause-mcp-guest-accounts" },
   isFeatureFlagOn: mocks.isFeatureFlagOn,
 }));
 
-let client: Client;
-let guests: typeof GuestAccountsModule;
-
 beforeAll(async () => {
-  client = createClient({ url: "file::memory:" });
-  const testDb = drizzle(client);
-  // testDb only exists at runtime, so the module under test must load after
-  // these mocks — the one sanctioned use of doMock + dynamic import.
-  vi.doMock("@/db", () => ({ db: testDb }));
-  vi.doMock("@/db/d1/client", () => ({ d1Db: testDb }));
-  vi.doMock("@/db/pg/client", () => ({ pgDb: null }));
-
   await client.executeMultiple(`
     PRAGMA foreign_keys = ON;
     CREATE TABLE user (
@@ -75,8 +72,6 @@ beforeAll(async () => {
       gsc_nudge_dismissed_at TEXT, created_at TEXT, updated_at TEXT
     );
   `);
-
-  guests = await import("./guest-accounts");
 });
 
 afterAll(() => {
