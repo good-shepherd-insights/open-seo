@@ -216,13 +216,13 @@ function AgentRow({
     <li className="border-t border-border py-3.5 first:border-t-0">
       <div className="grid items-center gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1fr)_320px_300px]">
         <div className="flex min-w-0 items-center gap-3.5">
-          <span
-            className="inline-flex size-12 flex-none items-center justify-center overflow-hidden rounded-xl shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
-            style={{ background: agent.logo.background }}
-          >
+          <span className="inline-flex size-12 flex-none items-center justify-center overflow-hidden rounded-xl border border-border bg-card">
             <img
               src={agent.logo.src}
               alt=""
+              className={
+                agent.logo.mono ? "brightness-0 dark:invert" : undefined
+              }
               width={agent.logo.size}
               height={agent.logo.size}
             />

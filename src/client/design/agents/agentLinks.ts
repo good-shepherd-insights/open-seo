@@ -16,8 +16,8 @@ type Connection = Pick<
 export type Agent = {
   name: string;
   note: string;
-  /** Its logo, drawn on a tile of its brand color. */
-  logo: { src: string; background: string; size: number };
+  /** Its logo. A mono logo is one flat colour, redrawn in the ink of the theme. */
+  logo: { src: string; size: number; mono?: true };
   matches: (connection: Connection) => boolean;
   /** What to copy when adding it by hand. */
   code: string;
@@ -49,7 +49,6 @@ export function getAgents(mcpUrl: string): Agent[] {
       name: "Claude",
       logo: {
         src: "/images/agents/claude.svg",
-        background: "#f0eee6",
         size: 28,
       },
       note: "Opens Claude. On a team plan, an owner adds it.",
@@ -62,7 +61,6 @@ export function getAgents(mcpUrl: string): Agent[] {
       name: "Claude Code",
       logo: {
         src: "/images/agents/claude-code.svg",
-        background: "#1f1e1d",
         size: 30,
       },
       note: "Run one command in your terminal.",
@@ -75,7 +73,7 @@ export function getAgents(mcpUrl: string): Agent[] {
       logo: {
         // Official asset: https://cursor.com/brand
         src: "/images/agents/cursor.svg",
-        background: "#000",
+        mono: true,
         size: 28,
       },
       note: "Opens Cursor.",
@@ -89,7 +87,7 @@ export function getAgents(mcpUrl: string): Agent[] {
       logo: {
         // Official asset: https://github.com/NousResearch/hermes-agent/tree/main/assets
         src: "/images/agents/hermes.svg",
-        background: "#fff",
+        mono: true,
         size: 34,
       },
       note: "Opens the Hermes desktop app.",
@@ -108,7 +106,6 @@ export function getAgents(mcpUrl: string): Agent[] {
       name: "VS Code",
       logo: {
         src: "/images/agents/vscode.svg",
-        background: "#fff",
         size: 28,
       },
       note: "Opens VS Code.",
@@ -123,7 +120,6 @@ export function getAgents(mcpUrl: string): Agent[] {
       name: "Codex",
       logo: {
         src: "/images/agents/codex.svg",
-        background: "#fff",
         size: 40,
       },
       note: "Run one command in your terminal.",
@@ -135,7 +131,7 @@ export function getAgents(mcpUrl: string): Agent[] {
       name: "ChatGPT",
       logo: {
         src: "/images/agents/chatgpt.svg",
-        background: "#fff",
+        mono: true,
         size: 28,
       },
       note: "Business and Enterprise plans. Pro can read only. On Business, an admin or owner adds it.",
@@ -154,7 +150,6 @@ export function getAgents(mcpUrl: string): Agent[] {
       name: "Gemini",
       logo: {
         src: "/images/agents/gemini.svg",
-        background: "#fff",
         size: 30,
       },
       note: "Paste our address. US personal accounts, 18 and over.",
@@ -171,7 +166,7 @@ export function getAgents(mcpUrl: string): Agent[] {
       name: "Grok",
       logo: {
         src: "/images/agents/grok.svg",
-        background: "#000",
+        mono: true,
         size: 28,
       },
       note: "Paste our address.",
@@ -189,7 +184,7 @@ export function getAgents(mcpUrl: string): Agent[] {
       logo: {
         // Official asset: https://www.perplexity.ai/hub/brand
         src: "/images/agents/perplexity.svg",
-        background: "#091717",
+        mono: true,
         size: 28,
       },
       note: "Paste our address.",

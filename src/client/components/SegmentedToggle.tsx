@@ -17,15 +17,18 @@ export function SegmentedToggle<T extends string>({
   onChange,
   showLabels = false,
   disabled = false,
+  "aria-label": ariaLabel,
 }: {
   items: SegmentedToggleItem<T>[];
   value: T;
   onChange: (value: T) => void;
   showLabels?: boolean;
   disabled?: boolean;
+  "aria-label"?: string;
 }) {
   return (
     <ToggleGroup
+      aria-label={ariaLabel}
       size="sm"
       spacing={0.5}
       disabled={disabled}
@@ -43,7 +46,7 @@ export function SegmentedToggle<T extends string>({
           value={item.value}
           aria-label={showLabels ? undefined : item.label}
           title={item.label}
-          className="h-7 rounded-full px-2.5 text-[13px] text-(--body) aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-sm"
+          className="h-7 rounded-full px-2.5 text-[13px] text-(--body) aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-border dark:aria-pressed:bg-accent dark:aria-pressed:ring-input"
         >
           {item.icon}
           {showLabels && (

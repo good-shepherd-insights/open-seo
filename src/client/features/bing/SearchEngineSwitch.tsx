@@ -1,13 +1,10 @@
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/client/components/ui/toggle-group";
+import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import type { SearchEngine } from "@/types/schemas/search-performance";
 
-const ENGINES: Array<[SearchEngine, string]> = [
-  ["google", "Google"],
-  ["bing", "Bing"],
-  ["both", "Both"],
+const ENGINES: Array<{ value: SearchEngine; icon: null; label: string }> = [
+  { value: "google", icon: null, label: "Google" },
+  { value: "bing", icon: null, label: "Bing" },
+  { value: "both", icon: null, label: "Both" },
 ];
 
 /** Picks which search engine Search Performance shows. */
@@ -19,26 +16,12 @@ export function SearchEngineSwitch({
   onChange: (engine: SearchEngine) => void;
 }) {
   return (
-    <ToggleGroup
+    <SegmentedToggle
       aria-label="Search engine"
-      spacing={0.5}
-      value={[value]}
-      onValueChange={(next) => {
-        // A press on the active item empties the group. Keep one item on.
-        const picked = ENGINES.find(([engine]) => engine === next[0]);
-        if (picked) onChange(picked[0]);
-      }}
-      className="w-fit rounded-lg border border-border bg-muted p-0.5"
-    >
-      {ENGINES.map(([engine, label]) => (
-        <ToggleGroupItem
-          key={engine}
-          value={engine}
-          className="px-4 text-muted-foreground aria-pressed:bg-foreground aria-pressed:text-background"
-        >
-          {label}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+      items={ENGINES}
+      value={value}
+      onChange={onChange}
+      showLabels
+    />
   );
 }
