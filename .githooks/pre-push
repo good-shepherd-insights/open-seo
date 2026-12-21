@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Blocks a push that CI would fail: the CI checks (typecheck with a 12 GB heap, lint, format, knip), the tests, and
-# a review trailer on every pushed commit. Limit: checks and tests run on the working tree, not the pushed commit.
+# a review trailer on every commit the push adds. Limit: checks and tests run on the working tree, not the pushed commit.
 set -euo pipefail
 NODE_OPTIONS=--max-old-space-size=12288 pnpm -s ci:check
 pnpm -s test:ci
-while read -r _ local_sha _ _; do
-  [ "$local_sha" = 0000000000000000000000000000000000000000 ] || scripts/check-trailers.sh origin/main "$local_sha"
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  # Only the commits being pushed: what the remote branch already has passed (or predates) this check.
+  base=$remote_sha
+  [ "$remote_sha" = "$zero" ] && base=origin/main
+  scripts/check-trailers.sh "$base" "$local_sha"
 done
