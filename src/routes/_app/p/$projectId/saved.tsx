@@ -323,7 +323,7 @@ function SavedKeywordsPage() {
           onExportSheets={() => void exporter.exportFiltered("sheets")}
           onRefreshMetrics={() => refreshMetricsMutation.mutate()}
           // Only the unfiltered list: SAM's line speaks of all of them.
-          samRows={data && !hasActiveFilters ? savedKeywords : null}
+          list={hasActiveFilters ? undefined : data}
         />
 
         {removeError ? (

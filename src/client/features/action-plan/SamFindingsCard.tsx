@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { CardShell } from "@/client/components/CardShell";
 import { Button } from "@/client/components/ui/button";
 import { Checkbox } from "@/client/components/ui/checkbox";
+import { actionPlanFindingsKey } from "@/client/features/sam/useAddToActionPlan";
 import {
   getActionPlanFindings,
   removeSamFindingFromActionPlan,
@@ -13,7 +14,7 @@ import {
 /** SAM findings added to the plan, each with Done and Remove. */
 export function SamFindingsCard({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
-  const queryKey = ["actionPlan", projectId, "findings"] as const;
+  const queryKey = actionPlanFindingsKey(projectId);
   const findings = useQuery({
     queryKey,
     queryFn: () => getActionPlanFindings({ data: { projectId } }),

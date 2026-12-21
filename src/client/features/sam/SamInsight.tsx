@@ -26,8 +26,8 @@ import {
   AnalysisCard,
   ApprovalAsk,
   AskInput,
-  toolLabel,
 } from "@/client/components/chat/SamParts";
+import { toolStepLabel } from "@/client/components/chat/ChatMessage";
 import { ErrorState } from "@/client/components/ErrorState";
 import {
   getErrorCode,
@@ -55,6 +55,8 @@ export function useAnalyzeWithSam(card: string) {
   const [asked, setAsked] = useState<string | null>(null);
   // The question picked or typed in the menu, if any.
   const [question, setQuestion] = useState<string | null>(null);
+  // Back from checkout: the question waits for a click, since SAM uses credits.
+  const [resume, setResume] = useState<{ question: string | null }>();
   const panel = useSamPanel();
   const open = asked !== null;
   // Without the add-on, asking shows what SAM does instead; buying it there
@@ -67,8 +69,7 @@ export function useAnalyzeWithSam(card: string) {
   };
 
   // Back from buying SAM (or not) for this card: show it, and after a
-  // purchase start its analysis. Skips the add-on check: just after buying,
-  // the billing account can lag Stripe by a few seconds.
+  // purchase offer its analysis again; a link never starts a billed run.
   const router = useRouter();
   const returnSearch = useLocation({ select: (l) => l.searchStr });
   useEffect(() => {
@@ -82,10 +83,8 @@ export function useAnalyzeWithSam(card: string) {
       url.searchParams.delete(key);
     }
     router.history.replace(url.pathname + url.search + url.hash);
-    if (params.has(SAM_START_PARAM)) {
-      setQuestion(params.get(SAM_QUESTION_PARAM));
-      setAsked(card);
-    }
+    if (params.has(SAM_START_PARAM))
+      setResume({ question: params.get(SAM_QUESTION_PARAM) });
     requestAnimationFrame(() =>
       document
         .querySelector(`[data-sam-card="${CSS.escape(card)}"]`)
@@ -126,15 +125,39 @@ export function useAnalyzeWithSam(card: string) {
         {label}
       </Button>
     ),
-    insight: asked ? (
-      <SamInsight
-        key={`${asked}\n${question ?? ""}`}
-        projectId={projectId}
-        card={asked}
-        question={question}
-        onClose={() => setAsked(null)}
-      />
-    ) : null,
+    insight:
+      resume && !asked ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-muted p-3.5">
+          <SamMark className="size-[22px]" />
+          <p className="m-0 min-w-0 flex-1 basis-48 text-[14.5px] font-semibold text-foreground">
+            {resume.question ?? `Analyze ${card}`}
+          </p>
+          <Button
+            variant="ink"
+            className={ANALYZE_BUTTON}
+            // Skips the add-on check: just after buying, the billing account
+            // can lag Stripe by a few seconds.
+            onClick={() => {
+              setResume(undefined);
+              setQuestion(resume.question);
+              setAsked(card);
+            }}
+          >
+            Ask SAM
+          </Button>
+          <Button variant="ghost" onClick={() => setResume(undefined)}>
+            Not now
+          </Button>
+        </div>
+      ) : asked ? (
+        <SamInsight
+          key={`${asked}\n${question ?? ""}`}
+          projectId={projectId}
+          card={asked}
+          question={question}
+          onClose={() => setAsked(null)}
+        />
+      ) : null,
     /** Opens SAM on `subject`, asking `nextQuestion` when given. */
     ask: (subject: string, nextQuestion?: string) =>
       ask(subject, nextQuestion ?? null),
@@ -412,8 +435,13 @@ function Reading({
   );
 }
 
-// Tools whose own UI already shows: the answer, and the go-ahead ask.
-const UNLISTED_TOOLS = new Set(["show_analysis", "confirm_credits"]);
+// Tools whose own UI already shows (the answer, the go-ahead ask), and
+// toolSearch, plumbing the chat hides too.
+const UNLISTED_TOOLS = new Set([
+  "show_analysis",
+  "confirm_credits",
+  "toolSearch",
+]);
 
 /** The steps of SAM's latest reply: one per tool call, then writing the answer. */
 function runSteps(parts: UIMessage["parts"]): Step[] {
@@ -431,7 +459,7 @@ function runSteps(parts: UIMessage["parts"]): Step[] {
       isToolUIPart(part)
         ? [
             {
-              label: toolLabel(getToolName(part)),
+              label: toolStepLabel(part),
               state: part.state.startsWith("output") ? "done" : "current",
             },
           ]
@@ -496,8 +524,10 @@ function InsightRun({
     (part) =>
       part.type === "tool-show_analysis" &&
       "input" in part &&
-      typeof (part.input as { headline?: unknown } | undefined)?.headline ===
-        "string",
+      typeof part.input === "object" &&
+      part.input !== null &&
+      "headline" in part.input &&
+      typeof part.input.headline === "string",
   );
   const noCredits = error?.message.includes("Payment Required");
   // SAM can end a run without a word (it stops when usage can't be billed).

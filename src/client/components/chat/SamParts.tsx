@@ -1,5 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useParams } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { isToolUIPart, type UIMessage } from "ai";
 import { cn } from "cn";
 import { ArrowUp } from "lucide-react";
@@ -7,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/client/components/ui/button";
+import { useAddToActionPlan } from "@/client/features/sam/useAddToActionPlan";
 
 export const toolLabel = (partType: string) => {
   const name = partType
@@ -79,32 +79,8 @@ export function AnalysisCard({
   inline?: boolean;
 }) {
   const { pathname } = useLocation();
-  const { projectId } = useParams({ strict: false });
-  const queryClient = useQueryClient();
+  const { add: addToPlan, projectId } = useAddToActionPlan();
   const parsed = analysisSchema.safeParse("input" in part ? part.input : null);
-  const addToPlan = useMutation({
-    // Imported on click, as SamInsight does: keeps server middleware out of every card.
-    mutationFn: async () => {
-      if (!parsed.success || !projectId) throw new Error("Nothing to add.");
-      const { addSamFindingToActionPlan } =
-        await import("@/serverFunctions/actionPlan");
-      // The server caps both; SAM's own wording can run longer.
-      return addSamFindingToActionPlan({
-        data: {
-          projectId,
-          card: parsed.data.card.slice(0, 80),
-          text: parsed.data.headline.slice(0, 500),
-        },
-      });
-    },
-    onSuccess: () => {
-      toast.success("Added to your action plan.");
-      void queryClient.invalidateQueries({
-        queryKey: ["actionPlan", projectId],
-      });
-    },
-    onError: (error) => toast.error(error.message),
-  });
   // Still streaming its input: the steps above already show progress.
   if (!parsed.success) return null;
   const { card, headline, points, source, actions, followUps } = parsed.data;
@@ -148,7 +124,15 @@ export function AnalysisCard({
           className={actionClass}
           pending={addToPlan.isPending}
           disabled={live || !projectId || addToPlan.isSuccess}
-          onClick={() => addToPlan.mutate()}
+          onClick={() =>
+            addToPlan.mutate(
+              { card, text: headline },
+              {
+                onSuccess: () => toast.success("Added to your action plan."),
+                onError: (error) => toast.error(error.message),
+              },
+            )
+          }
         >
           {addToPlan.isSuccess ? "Added to action plan" : "Add to action plan"}
         </Button>

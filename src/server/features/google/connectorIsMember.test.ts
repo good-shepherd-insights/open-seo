@@ -7,13 +7,13 @@ const usesBetterAuthServer = vi.hoisted(() => vi.fn());
 const { directory, testDb } = await vi.hoisted(async () => {
   const { mkdtempSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
+  const path = await import("node:path");
   const { createClient } = await import("@libsql/client");
   const { drizzle } = await import("drizzle-orm/libsql");
-  const dir = mkdtempSync(join(tmpdir(), "connector-is-member-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "connector-is-member-"));
   return {
     directory: dir,
-    testDb: drizzle(createClient({ url: `file:${join(dir, "test.db")}` })),
+    testDb: drizzle(createClient({ url: `file:${path.join(dir, "test.db")}` })),
   };
 });
 const client = testDb.$client;

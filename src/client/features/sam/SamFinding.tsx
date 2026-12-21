@@ -1,5 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { cn } from "cn";
@@ -11,13 +9,18 @@ import {
   type SamFindingResult,
 } from "@/client/features/sam/samFindings";
 import { SamMark } from "@/client/features/sam/SamMark";
-import { addSamFindingToActionPlan } from "@/serverFunctions/actionPlan";
+import { useAddToActionPlan } from "@/client/features/sam/useAddToActionPlan";
 
 /** What a card or page passes in: the rule's result and where Show them goes. */
 export type SamFindingProp = {
   result: SamFindingResult | null;
   /** A Link (or button) element for "Show them"; its label comes from the rule. */
   show?: ReactElement;
+  /**
+   * The matched rows, from data the card already holds, for Show them to
+   * list in place: no page to open, so nothing to load or buy.
+   */
+  list?: (matched: number[]) => { label: string; value: string }[];
 };
 
 const LINK =
@@ -41,7 +44,8 @@ export function SamFinding({
   page?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
-  const { result, show } = finding;
+  const [listing, setListing] = useState(false);
+  const { result, show, list } = finding;
   if (!result) return null;
   const ask = (question: string) => {
     setAsking(false);
@@ -101,7 +105,20 @@ export function SamFinding({
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <AddToPlan card={card} text={findingText(result)} />
-            {show && result.show ? (
+            {list && result.show && result.matched ? (
+              <Button
+                variant="ghost"
+                className={LINK}
+                aria-expanded={listing}
+                onClick={() => setListing((open) => !open)}
+              >
+                {listing ? "Hide them" : result.show}
+                <ArrowRight
+                  aria-hidden
+                  className={cn("size-3.5", listing && "rotate-90")}
+                />
+              </Button>
+            ) : show && result.show ? (
               <Button
                 variant="ghost"
                 className={LINK}
@@ -116,26 +133,37 @@ export function SamFinding({
           </div>
         </div>
       </div>
+      {listing && list && result.matched ? (
+        <ul className="m-0 mt-3 list-none divide-y divide-border rounded-[12px] bg-card p-0">
+          {list(result.matched).map((row, index) => (
+            <li
+              key={index}
+              className="flex items-center justify-between gap-3 px-3.5 py-2 text-sm"
+            >
+              <span className="min-w-0 truncate font-medium text-foreground">
+                {row.label}
+              </span>
+              <span className="shrink-0 text-(--body) tabular-nums">
+                {row.value}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {opened}
     </div>
   );
 }
 
 function AddToPlan({ card, text }: { card: string; text: string }) {
-  const { projectId } = useParams({ strict: false });
-  const add = useMutation({
-    mutationFn: () =>
-      addSamFindingToActionPlan({
-        data: { projectId: projectId!, card, text },
-      }),
-  });
+  const { add, projectId } = useAddToActionPlan();
   if (!projectId) return null;
   return (
     <Button
       variant="outline"
       className="h-[34px] px-3.5 text-sm"
       disabled={add.isPending || add.isSuccess}
-      onClick={() => add.mutate()}
+      onClick={() => add.mutate({ card, text })}
     >
       {add.isSuccess
         ? "Added to action plan"

@@ -154,10 +154,12 @@ export function KeywordsTab({
     routeState.sort === "traffic" &&
     routeState.order === "desc" &&
     countKeywordFilterConditions(appliedFilters) === 0;
+  // Kept through filters and sorts (Show them filters this table); a new
+  // target or leaving the tab clears it.
   useEffect(() => {
-    onTopRows?.(isTopView && query.data ? rows.slice(0, 10) : null);
-    return () => onTopRows?.(null);
+    if (isTopView && query.data) onTopRows?.(rows.slice(0, 10));
   }, [isTopView, query.data, rows, onTopRows]);
+  useEffect(() => () => onTopRows?.(null), [target, onTopRows]);
 
   const visibleKeywords = useMemo(() => rows.map((r) => r.keyword), [rows]);
   useEffect(() => {

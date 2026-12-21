@@ -221,7 +221,6 @@ export function DomainOverviewCard({
   run: DashboardToolRuns["domainOverview"];
 }) {
   const scope = run && scopeOf(run);
-  const [minRank, maxRank] = samFindings.strikingRange;
   return (
     <CardShell
       title="Domain overview"
@@ -236,18 +235,20 @@ export function DomainOverviewCard({
               })),
             )
           : null,
-        show: (
-          <Link
-            to="/p/$projectId/domain"
-            params={{ projectId }}
-            search={{
-              ...domainSearch(run),
-              tab: "keywords",
-              minRank,
-              maxRank,
-            }}
-          />
-        ),
+        // Listed from the run in hand: the Domain overview page might have
+        // no saved list for this filter, and opening it must never buy.
+        list: (matched) =>
+          matched.flatMap((index) => {
+            const row = run?.rows[index];
+            return row
+              ? [
+                  {
+                    label: row.label,
+                    value: `#${row.rank ?? "–"} · ${formatNumber(row.searchVolume)} searches`,
+                  },
+                ]
+              : [];
+          }),
       }}
       icon={<Gauge className="size-5" />}
       action={
@@ -459,19 +460,19 @@ export function BacklinksCard({
       sam="Backlinks"
       finding={{
         result: run?.rows.length ? samFindings.backlinks(run.rows) : null,
-        show: (
-          <Link
-            to="/p/$projectId/backlinks"
-            params={{ projectId }}
-            search={{
-              target: run?.target,
-              scope: scope ?? undefined,
-              tab: "domains",
-              sort: "spamScore",
-              order: "desc",
-            }}
-          />
-        ),
+        // Listed from the run in hand, as the Domain overview card does.
+        list: (matched) =>
+          matched.flatMap((index) => {
+            const row = run?.rows[index];
+            return row
+              ? [
+                  {
+                    label: row.label,
+                    value: `Spam ${formatDecimal(row.spamScore)}`,
+                  },
+                ]
+              : [];
+          }),
       }}
       icon={<Link2 className="size-5" />}
       action={

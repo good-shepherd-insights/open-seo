@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { ExportMenu } from "@/client/components/ExportMenu";
@@ -17,7 +17,7 @@ export function SavedKeywordsHeader({
   onExportCsv,
   onExportSheets,
   onRefreshMetrics,
-  samRows,
+  list,
 }: {
   projectId: string;
   totalCount: number;
@@ -26,15 +26,20 @@ export function SavedKeywordsHeader({
   onExportCsv: () => void;
   onExportSheets: () => void;
   onRefreshMetrics: () => void;
-  /** The loaded rows, unfiltered, for SAM's line; null when filtered. */
-  samRows: SavedKeywordRow[] | null;
+  /** The loaded page when unfiltered, for SAM's line; undefined when filtered. */
+  list?: { rows: SavedKeywordRow[]; totalCount: number };
 }) {
   const [confirmingRefresh, setConfirmingRefresh] = useState(false);
+  // SAM's line reads the unfiltered list, kept while Show them filters it.
+  const [samList, setSamList] = useState(list);
+  useEffect(() => {
+    if (list) setSamList(list);
+  }, [list]);
   const navigate = useNavigate({ from: "/p/$projectId/saved" });
   // The rule speaks of every saved keyword, so only a complete first page.
   const samFinding =
-    samRows && samRows.length === totalCount
-      ? samFindings.savedKeywords(samRows, totalCount)
+    samList && samList.rows.length === samList.totalCount
+      ? samFindings.savedKeywords(samList.rows, samList.totalCount)
       : null;
   const disabled = totalCount === 0 || exporting != null;
 

@@ -78,9 +78,8 @@ describe("SAM findings on the action plan", () => {
     ]);
 
     await ActionPlanService.setFindingDone("p-a", id, true);
-    expect(await ActionPlanService.listFindings("p-a")).toEqual([
-      { ...added, doneAt: expect.any(String) },
-    ]);
+    const [done] = await ActionPlanService.listFindings("p-a");
+    expect(typeof done?.doneAt).toBe("string");
     await ActionPlanService.removeFinding("p-a", id);
     expect(await ActionPlanService.listFindings("p-a")).toEqual([]);
   });

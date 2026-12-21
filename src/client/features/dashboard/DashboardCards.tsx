@@ -311,6 +311,7 @@ export function AuditHealthCard({
                   ...issue,
                   title: issueTitles[issue.issueType] ?? issue.issueType,
                 })),
+                false,
               )
             : null,
         show: (

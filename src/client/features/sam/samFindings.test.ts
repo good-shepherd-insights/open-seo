@@ -59,6 +59,12 @@ describe("samFindings", () => {
     expect(findingText(result)).toBe(
       "Broken link is on 9 pages, the most of your 2 critical issues.",
     );
+    // The dashboard's cut list states no count it can't see.
+    const cut = samFindings.siteHealth(
+      [{ title: "Broken link", severity: "critical", count: 9 }],
+      false,
+    );
+    expect(findingText(cut)).toBe("Broken link is on 9 pages.");
     expect(
       samFindings.siteHealth([
         { title: "Slow page", severity: "warning", count: 50 },
@@ -73,6 +79,13 @@ describe("samFindings", () => {
     const result = samFindings.searchConsole([...rows, { impressions: 30 }]);
     expect(result && findingText(result)).toBe(
       "3 queries sit at positions 5 to 20, with 60 impressions between them.",
+    );
+    // A full list from the server is capped, so the count is a floor.
+    const capped = samFindings.searchConsole(
+      Array.from({ length: 100 }, () => ({ impressions: 1 })),
+    );
+    expect(capped && findingText(capped)).toBe(
+      "At least 100 queries sit at positions 5 to 20. The top ones get 100 impressions between them.",
     );
   });
 

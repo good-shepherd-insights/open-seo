@@ -7,7 +7,11 @@ import {
   Pencil,
   Undo2,
 } from "lucide-react";
-import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
+import {
+  AnalysisCard,
+  ApprovalAsk,
+  toolLabel,
+} from "@/client/components/chat/SamParts";
 import { CopyButton } from "@/client/components/CopyButton";
 import { Markdown } from "@/client/components/Markdown";
 import { Button } from "@/client/components/ui/button";
@@ -19,15 +23,6 @@ import {
 import { Spinner } from "@/client/components/ui/spinner";
 import { Textarea } from "@/client/components/ui/textarea";
 import { SamMark } from "@/client/features/sam/SamMark";
-
-// Turn a tool part type ("tool-get_serp_results") into a readable label
-// ("Get serp results"). SAM exposes the full MCP tool surface, too many tools
-// to curate a per-tool label map by hand.
-function humanizeToolLabel(partType: string): string {
-  // SAM's app tools carry an "app_" prefix.
-  const name = partType.replace(/^tool-(app_)?/, "").replace(/_/g, " ");
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
 
 // activate_skill is the one tool where the target matters more than the tool
 // name: surface which skill the agent loaded instead of a bare "Activate
@@ -41,6 +36,12 @@ function skillNameFromPart(part: UIMessage["parts"][number]): string | null {
     typeof input.name === "string"
     ? input.name
     : null;
+}
+
+/** A finished tool call's line: the skill it loaded, else the tool's name. */
+export function toolStepLabel(part: UIMessage["parts"][number]) {
+  const skillName = skillNameFromPart(part);
+  return skillName ? `Skill: ${skillName}` : toolLabel(part.type);
 }
 
 // Whether an assistant message already shows something — visible text, reasoning,
@@ -159,10 +160,11 @@ function ToolBadge({
   /** Another call in this step waits for the user's go-ahead, holding this one. */
   waiting: boolean;
 }) {
-  const label = humanizeToolLabel(part.type);
   const skillName = skillNameFromPart(part);
-  const runningText = skillName ? `Activating ${skillName}` : label;
-  const doneText = skillName ? `Skill: ${skillName}` : label;
+  const runningText = skillName
+    ? `Activating ${skillName}`
+    : toolLabel(part.type);
+  const doneText = toolStepLabel(part);
   const state = "state" in part ? part.state : undefined;
   const isDone = state === "output-available";
   // A "running" part in a message that is no longer being generated never
@@ -181,7 +183,9 @@ function ToolBadge({
             ? "bg-foreground"
             : isError
               ? "bg-destructive/10 text-destructive"
-              : "bg-success/15 text-success"
+              : isDone
+                ? "bg-success/15 text-success"
+                : "border border-dashed border-input"
         }`}
       >
         {isRunning ? (

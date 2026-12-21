@@ -17,6 +17,8 @@ export type SamFindingResult =
       parts: FindingPart[];
       /** Label of the "Show them" link, when the card can show the rows. */
       show?: string;
+      /** Where the rows the finding counts sit in the rows it was given. */
+      matched?: number[];
       /** Questions offered under "Ask about this", about this finding. */
       questions: string[];
     }
@@ -34,6 +36,8 @@ const EASY_DIFFICULTY = 35;
 // Search Console's striking distance band, as the server builds it (5 to 20):
 // three queries there is a pattern worth a look, fewer is noise.
 const MIN_GSC_STRIKING = 3;
+// The server sends at most this many (searchPerformanceReport's row limit).
+const GSC_STRIKING_LIMIT = 100;
 // Rank tracking's page 2 bucket on the dashboard (11 to 20).
 const PAGE_TWO_MIN = 11;
 const PAGE_TWO_MAX = 20;
@@ -68,7 +72,12 @@ type KeywordRow = {
 function topKeywords(rows: KeywordRow[]): SamFindingResult | null {
   const ranked = rows.filter((row) => row.position != null);
   if (ranked.length === 0) return null;
-  const top = `top ${formatNumber(rows.length)} keywords`;
+  const where = (keep: (row: KeywordRow) => boolean) =>
+    rows.flatMap((row, index) => (keep(row) ? [index] : []));
+  const top =
+    rows.length === 1
+      ? "top keyword"
+      : `top ${formatNumber(rows.length)} keywords`;
   const striking = ranked.filter(
     (row) => row.position! >= STRIKING_MIN && row.position! <= STRIKING_MAX,
   );
@@ -85,6 +94,7 @@ function topKeywords(rows: KeywordRow[]): SamFindingResult | null {
         ".",
       ],
       show: "Show them",
+      matched: where((row) => striking.includes(row)),
       questions: [
         `Which of these ${count} should I start with?`,
         "Why are they stuck on page 2 or 3?",
@@ -106,6 +116,7 @@ function topKeywords(rows: KeywordRow[]): SamFindingResult | null {
         ` lead to one page, ${path}. A stronger page lifts all ${formatNumber(shared)}.`,
       ],
       show: "Show the page",
+      matched: where((row) => row.url === url),
       questions: [
         `What should I change on ${path}?`,
         "Which of these keywords is closest to moving up?",
@@ -116,9 +127,16 @@ function topKeywords(rows: KeywordRow[]): SamFindingResult | null {
   const positions = ranked.map((row) => row.position!);
   return {
     kind: "quiet",
-    text: `Nothing needs you here. The ${top} hold positions ${Math.min(...positions)} to ${Math.max(...positions)}.`,
+    text: `Nothing needs you here. ${rankSpan(top, positions)}`,
   };
 }
+
+const rankSpan = (top: string, positions: number[]) => {
+  const [low, high] = [Math.min(...positions), Math.max(...positions)];
+  return low === high
+    ? `The ${top} ${positions.length === 1 ? "holds" : "hold"} position ${low}.`
+    : `The ${top} hold positions ${low} to ${high}.`;
+};
 
 const pathOf = (url: string) => {
   try {
@@ -135,8 +153,11 @@ type AuditIssue = {
   count: number;
 };
 
-/** A finished audit's issue types: the critical one on the most pages. */
-function siteHealth(issues: AuditIssue[]): SamFindingResult {
+/**
+ * A finished audit's issue types: the critical one on the most pages.
+ * `complete` is false for a cut list (the dashboard's top 3): no count then.
+ */
+function siteHealth(issues: AuditIssue[], complete = true): SamFindingResult {
   const critical = issues.filter((issue) => issue.severity === "critical");
   const worst = firstBy(critical, [(issue) => issue.count, "desc"]);
   if (!worst)
@@ -150,9 +171,11 @@ function siteHealth(issues: AuditIssue[]): SamFindingResult {
       strong(worst.title),
       " is on ",
       strong(plural(worst.count, "page")),
-      critical.length > 1
-        ? `, the most of your ${formatNumber(critical.length)} critical issues.`
-        : ", your only critical issue.",
+      !complete
+        ? "."
+        : critical.length > 1
+          ? `, the most of your ${formatNumber(critical.length)} critical issues.`
+          : ", your only critical issue.",
     ],
     show: "Show them",
     questions: [
@@ -176,14 +199,25 @@ function searchConsole(
         };
   return {
     kind: "finding",
-    parts: [
-      strong(plural(rows.length, "query", "queries")),
-      " sit at positions 5 to 20, with ",
-      strong(
-        `${formatNumber(sum(rows.map((row) => row.impressions)))} impressions`,
-      ),
-      " between them.",
-    ],
+    parts:
+      rows.length >= GSC_STRIKING_LIMIT
+        ? [
+            "At least ",
+            strong(plural(rows.length, "query", "queries")),
+            " sit at positions 5 to 20. The top ones get ",
+            strong(
+              `${formatNumber(sum(rows.map((row) => row.impressions)))} impressions`,
+            ),
+            " between them.",
+          ]
+        : [
+            strong(plural(rows.length, "query", "queries")),
+            " sit at positions 5 to 20, with ",
+            strong(
+              `${formatNumber(sum(rows.map((row) => row.impressions)))} impressions`,
+            ),
+            " between them.",
+          ],
     show: "Show them",
     questions: [
       "Which of these should I work on first?",
@@ -203,11 +237,17 @@ function backlinks(
   const spammy = scored.filter(
     (row) => row.spamScore! >= DEFAULT_BACKLINKS_SPAM_THRESHOLD,
   );
-  const top = `top ${formatNumber(rows.length)} referring domains`;
+  const top =
+    rows.length === 1
+      ? "top referring domain"
+      : `top ${formatNumber(rows.length)} referring domains`;
   if (spammy.length === 0)
     return {
       kind: "quiet",
-      text: `Nothing needs you here. None of the ${top} has a spam score of ${DEFAULT_BACKLINKS_SPAM_THRESHOLD} or more.`,
+      text:
+        rows.length === 1
+          ? `Nothing needs you here. The ${top} has a spam score under ${DEFAULT_BACKLINKS_SPAM_THRESHOLD}.`
+          : `Nothing needs you here. None of the ${top} has a spam score of ${DEFAULT_BACKLINKS_SPAM_THRESHOLD} or more.`,
     };
   return {
     kind: "finding",
@@ -218,6 +258,9 @@ function backlinks(
       ".",
     ],
     show: "Show them",
+    matched: rows.flatMap((row, index) =>
+      spammy.includes(row) ? [index] : [],
+    ),
     questions: [
       "Could these links hurt me?",
       "Should I disavow them?",
@@ -245,7 +288,10 @@ function rankTracking(
     if (topTen === 0) return null;
     return {
       kind: "quiet",
-      text: `Nothing needs you here. ${formatNumber(topTen)} of your ${plural(rows.length, "tracked keyword")} are in the top 10.`,
+      text:
+        rows.length === 1
+          ? "Nothing needs you here. Your tracked keyword is in the top 10."
+          : `Nothing needs you here. ${formatNumber(topTen)} of your ${plural(rows.length, "tracked keyword")} ${topTen === 1 ? "is" : "are"} in the top 10.`,
     };
   }
   return {
@@ -288,7 +334,10 @@ function savedKeywords(
   if (easy.length < MIN_PATTERN)
     return {
       kind: "quiet",
-      text: `Nothing needs you here. ${easy.length === 0 ? "None" : "One"} of ${of} ${easy.length === 1 ? "is" : "are"} easy to rank for.`,
+      text:
+        rows.length === 1
+          ? `Nothing needs you here. Your saved keyword ${easy.length === 1 ? "is" : "isn't"} easy to rank for.`
+          : `Nothing needs you here. ${easy.length === 0 ? "None" : "One"} of ${of} ${easy.length === 1 ? "is" : "are"} easy to rank for.`,
     };
   return {
     kind: "finding",
