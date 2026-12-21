@@ -70,7 +70,7 @@ export function LocalTrackerList({
         </CardTitle>
         <CardAction className="flex items-center gap-3 self-center">
           {analyze.button}
-          <Button size="sm" onClick={onAdd}>
+          <Button onClick={onAdd}>
             <Plus data-icon="inline-start" />
             Add Business
           </Button>

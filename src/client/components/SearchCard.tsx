@@ -33,7 +33,7 @@ export function SearchCard({
   secondRow?: ReactNode;
 }) {
   return (
-    <Card>
+    <Card size="lg">
       <CardContent className="space-y-3">
         <form noValidate className="space-y-3" onSubmit={onSubmit}>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

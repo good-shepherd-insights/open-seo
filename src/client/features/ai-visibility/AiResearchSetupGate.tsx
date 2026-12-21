@@ -148,7 +148,7 @@ export function AiResearchSetupGate({
   function renderSetup() {
     if (data.review)
       return (
-        <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+        <div className="grid min-h-[calc(100dvh-12.5rem)] place-items-center">
           <WebsiteSetupReview
             projectId={projectId}
             research={data.review}
@@ -161,7 +161,7 @@ export function AiResearchSetupGate({
       );
     if (status === "running" || start.isPending || finishing)
       return (
-        <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+        <div className="grid min-h-[calc(100dvh-12.5rem)] place-items-center">
           <WebsiteResearchProgress
             missingOverview={data.missingOverview}
             missingCompetitors={data.missingCompetitors}
@@ -171,8 +171,9 @@ export function AiResearchSetupGate({
       );
     const failed = status === "failed" || start.isError;
     const unreadable = !start.isError && data.failure === "website_unreadable";
+    // 12.5rem: the 6rem header plus the page frame's 6.5rem padding (theme.css).
     return (
-      <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+      <div className="grid min-h-[calc(100dvh-12.5rem)] place-items-center">
         <Card className="w-full max-w-2xl py-6 md:py-8">
           <CardContent className="space-y-6 px-6 md:px-8">
             <div>

@@ -73,7 +73,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
   const activation = activationQuery.data;
   if (!progress.loaded || !setup || !activation)
     return (
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 pt-8">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 pt-8">
         <Skeleton className="h-16" />
         <Skeleton className="h-96" />
       </div>
@@ -134,7 +134,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
   const turnsOn = turnsOnLine(current);
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 pt-8 pb-18 text-[15px]">
+    <main className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 pt-8 pb-18 text-[15px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[26px] leading-tight font-medium tracking-[-0.02em]">
@@ -236,7 +236,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
                     >
                       {step.title}
                     </span>
-                    <span className="block truncate text-[13px] text-muted-foreground">
+                    <span className="block text-[13px] text-muted-foreground">
                       {subtitle(step.id, step.short)}
                     </span>
                   </span>

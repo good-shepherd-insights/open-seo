@@ -67,7 +67,7 @@ function ProjectsPage() {
                   <Link
                     to="/p/$projectId/settings"
                     params={{ projectId: project.id }}
-                    className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-accent"
+                    className="flex items-center justify-between gap-3 p-7 transition-colors hover:bg-accent"
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className="flex items-center gap-2">

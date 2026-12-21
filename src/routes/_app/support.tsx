@@ -33,7 +33,7 @@ function SupportPage() {
         </div>
 
         <div className="space-y-3">
-          <Card>
+          <Card size="lg">
             <CardHeader>
               <CardTitle>
                 <h2>Email</h2>

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { useSetupProgress } from "./useSetupProgress";
 
 /** "Get started" with its "N left" count, first in the menu. Gone once every step is done or skipped. */
@@ -19,8 +20,9 @@ export function GetStartedNavItem({
     <Link
       to="/p/$projectId/get-started"
       params={{ projectId }}
-      className={className}
-      activeProps={{ className: activeClassName }}
+      // Link only appends the active classes, so merge them to win over the base ones.
+      inactiveProps={{ className }}
+      activeProps={{ className: cn(className, activeClassName) }}
       onClick={onClick}
     >
       Get started

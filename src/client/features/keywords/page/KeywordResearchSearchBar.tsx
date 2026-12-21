@@ -37,7 +37,7 @@ export function KeywordResearchSearchBar({ controller, children }: Props) {
   const compact = hasSearched;
 
   return (
-    <Card>
+    <Card size="lg">
       <CardContent className="space-y-3">
         <form
           noValidate

@@ -26,8 +26,9 @@ export function ProjectWebsiteGate({
   const project = query.data.find((row) => row.id === projectId);
   if (!project) return null;
   if (project.domain) return children;
+  // 12.5rem: the 6rem header plus the page frame's 6.5rem padding (theme.css).
   return (
-    <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+    <div className="grid min-h-[calc(100dvh-12.5rem)] place-items-center">
       <ProjectWebsiteSetup projectId={projectId} />
     </div>
   );

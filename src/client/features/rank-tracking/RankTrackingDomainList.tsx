@@ -165,7 +165,7 @@ export function RankTrackingDomainList({
           </CardTitle>
           <CardAction className="flex items-center gap-3 self-center">
             {analyze.button}
-            <Button size="sm" onClick={onAddDomain}>
+            <Button onClick={onAddDomain}>
               <Plus data-icon="inline-start" />
               Add Domain
             </Button>

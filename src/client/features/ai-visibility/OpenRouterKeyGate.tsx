@@ -30,8 +30,9 @@ export function OpenRouterKeyGate({
         isRetrying={access.isRetrying}
       />
     );
+  // 12.5rem: the 6rem header plus the page frame's 6.5rem padding (theme.css).
   return (
-    <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+    <div className="grid min-h-[calc(100dvh-12.5rem)] place-items-center">
       <GateCard
         className="max-w-2xl"
         icon={KeyRound}

@@ -67,7 +67,7 @@ export function LaunchFormCard({
 }) {
   const { domain } = useSiteSuggestions(projectId);
   return (
-    <Card>
+    <Card size="lg">
       <CardHeader>
         <CardTitle>
           <h2>Start New Audit</h2>

@@ -146,7 +146,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
 
   if (comparison.isError && !comparison.data)
     return (
-      <main className="mx-auto max-w-[1200px] px-5 pt-8">
+      <main className="mx-auto max-w-[1240px] px-5 pt-8">
         <QueryError
           error={comparison.error}
           fallback="Failed to load your competitors"
@@ -157,7 +157,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
     );
   if (!comparison.data)
     return (
-      <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 pt-8">
+      <main className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 pt-8">
         <Skeleton className="h-16" />
         <Skeleton className="h-96" />
       </main>
@@ -181,7 +181,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
         : [...current, domain],
     );
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 pt-8 pb-18 text-[15px]">
+    <main className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 pt-8 pb-18 text-[15px]">
       <PageHeader
         title="Competitors"
         sam="Competitors page"
