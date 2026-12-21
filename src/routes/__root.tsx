@@ -8,8 +8,6 @@ import {
   ScriptOnce,
   createRootRoute,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { TanStackDevtools } from "@tanstack/react-devtools";
 import { QueryClientProvider } from "@tanstack/react-query";
 import * as React from "react";
 import { DefaultCatchBoundary } from "@/client/components/DefaultCatchBoundary";
@@ -135,10 +133,35 @@ const AppOverlays = memo(function AppOverlays() {
 const StaticPrivacy = memo(PrivacyBootstrap);
 const StaticScripts = memo(Scripts);
 
-function RootDocument({ children }: { children: React.ReactNode }) {
-  const showDevtools =
-    import.meta.env.DEV && import.meta.env.VITE_SHOW_DEVTOOLS !== "false";
+// Loaded only in dev: a static import makes the production build emit
+// devtools' font files, which no page uses.
+const Devtools =
+  import.meta.env.DEV && import.meta.env.VITE_SHOW_DEVTOOLS !== "false"
+    ? React.lazy(async () => {
+        const [{ TanStackDevtools }, { TanStackRouterDevtoolsPanel }] =
+          await Promise.all([
+            import("@tanstack/react-devtools"),
+            import("@tanstack/react-router-devtools"),
+          ]);
+        return {
+          default: () => (
+            <TanStackDevtools
+              config={{ position: "bottom-right" }}
+              eventBusConfig={{ connectToServerBus: true }}
+              plugins={[
+                {
+                  name: "TanStack Router",
+                  render: <TanStackRouterDevtoolsPanel />,
+                  defaultOpen: true,
+                },
+              ]}
+            />
+          ),
+        };
+      })
+    : null;
 
+function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html suppressHydrationWarning translate="no">
       <DocumentHead />
@@ -149,18 +172,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
               <StaticPrivacy />
               {children}
               <AppOverlays />
-              {showDevtools ? (
-                <TanStackDevtools
-                  config={{ position: "bottom-right" }}
-                  eventBusConfig={{ connectToServerBus: true }}
-                  plugins={[
-                    {
-                      name: "TanStack Router",
-                      render: <TanStackRouterDevtoolsPanel />,
-                      defaultOpen: true,
-                    },
-                  ]}
-                />
+              {Devtools ? (
+                <React.Suspense fallback={null}>
+                  <Devtools />
+                </React.Suspense>
               ) : null}
             </TooltipProvider>
           </QueryClientProvider>
