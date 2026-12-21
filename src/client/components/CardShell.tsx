@@ -34,17 +34,17 @@ export function CardShell({
   action?: ReactNode;
   /** One line under the title: what the data is for, and when it was saved. */
   meta?: ReactNode;
-  /** Offers "Analyze with SAM" for this card, under this name. */
+  /** Shows SAM's tray on this card, under this name. */
   sam?: string;
-  /** SAM's one line for this card, from its saved data; needs `sam`. */
+  /** SAM's one line for this card, from its saved data; needs `sam`. Without it the tray is quiet. */
   finding?: SamFindingProp;
   children: ReactNode;
 }) {
   // A card without `sam` still calls the hook and simply shows neither part.
   const analyze = useAnalyzeWithSam(sam ?? "");
-  // With a finding, SAM sits in the card's tray instead of a header button.
-  const tray = sam && finding?.result ? finding : null;
-  const samButton = sam && !tray ? analyze.button : null;
+  // SAM sits in the card's tray, quiet when there is no finding. No button
+  // from the hook means no project, so nothing to ask.
+  const tray = sam && analyze.button ? sam : null;
   return (
     <Card size="lg" className="h-full">
       {/* The action column may shrink and wrap, so a long status pill on a
@@ -58,9 +58,8 @@ export function CardShell({
         {meta ? (
           <CardDescription className="min-w-0 truncate">{meta}</CardDescription>
         ) : null}
-        {action || samButton ? (
+        {action ? (
           <CardAction className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 self-center">
-            {samButton}
             {action}
           </CardAction>
         ) : null}
@@ -69,9 +68,9 @@ export function CardShell({
         <div className="flex flex-col gap-3 px-(--card-spacing)">
           {tray ? (
             <SamFinding
-              card={sam!}
-              finding={tray}
-              onAsk={(question) => analyze.ask(sam!, question)}
+              card={tray}
+              finding={finding}
+              onAsk={(question) => analyze.ask(tray, question)}
             />
           ) : null}
           {sam ? analyze.insight : null}

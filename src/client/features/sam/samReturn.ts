@@ -1,6 +1,7 @@
 // Buying SAM from a card's Analyze with SAM: Stripe sends the buyer back to
 // that page with the card named in `samCard`, and adds `samStart` after a
-// purchase (not a cancel) so the card's analysis starts.
+// purchase (not a cancel) so the card offers its analysis again, with an
+// Ask button: a link never starts a run that uses credits.
 export const SAM_CARD_PARAM = "samCard";
 export const SAM_START_PARAM = "samStart";
 // The question picked or typed before buying, so the analysis answers it.

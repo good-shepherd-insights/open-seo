@@ -8,26 +8,22 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import { cn } from "cn";
-import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { findLastIndex } from "remeda";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { samCardQuestions } from "@/client/features/sam/samCardQuestions";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
 import { useSamPanel } from "@/client/features/sam/SamPanel";
 import { SamMark } from "@/client/features/sam/SamMark";
+import { Arrow, AskPanel, LINK } from "@/client/features/sam/SamFinding";
 import { useSamChat } from "@/client/features/sam/useSamChat";
 import {
   SAM_CARD_PARAM,
   SAM_QUESTION_PARAM,
   SAM_START_PARAM,
 } from "@/client/features/sam/samReturn";
-import {
-  AnalysisCard,
-  ApprovalAsk,
-  AskInput,
-} from "@/client/components/chat/SamParts";
-import { toolStepLabel } from "@/client/components/chat/ChatMessage";
+import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
+import { StepLine, toolStepLabel } from "@/client/components/chat/ChatMessage";
 import { ErrorState } from "@/client/components/ErrorState";
 import {
   getErrorCode,
@@ -35,11 +31,6 @@ import {
 } from "@/client/lib/error-messages";
 import { Markdown } from "@/client/components/Markdown";
 import { Button } from "@/client/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/client/components/ui/popover";
 import { BILLING_ROUTE } from "@/shared/billing";
 
 // Stripe's return is a full page load: one card takes it, once.
@@ -57,8 +48,9 @@ export function useAnalyzeWithSam(card: string) {
   const [question, setQuestion] = useState<string | null>(null);
   // Back from checkout: the question waits for a click, since SAM uses credits.
   const [resume, setResume] = useState<{ question: string | null }>();
+  // Ask about this, opened: its questions show in place.
+  const [asking, setAsking] = useState(false);
   const panel = useSamPanel();
-  const open = asked !== null;
   // Without the add-on, asking shows what SAM does instead; buying it there
   // comes back to this card and answers the same question.
   const ask = (subject: string | null, nextQuestion: string | null = null) => {
@@ -98,31 +90,21 @@ export function useAnalyzeWithSam(card: string) {
       insight: null,
       ask: (_subject: string, _question?: string) => {},
     };
-  const label = (
-    <>
-      <SamMark className="size-5" />
-      Analyze with SAM
-    </>
-  );
   return {
-    // Everyone chooses what SAM looks at first; without the add-on, Ask
-    // shows the pitch. Outside the app shell there is only the button.
-    button: panel ? (
-      <AnalyzeMenu
-        card={card}
-        label={label}
-        onAsk={(text) => ask(card, text)}
-      />
-    ) : (
+    // Ask about this, as on the finding tray: the same questions open in
+    // place, and asking without the add-on shows the pitch.
+    button: (
       <Button
-        variant="ink"
-        className={ANALYZE_BUTTON}
+        variant="ghost"
+        className={LINK}
         data-sam-card={card}
-        aria-expanded={open}
-        aria-label={`Analyze ${card} with SAM`}
-        onClick={() => ask(open ? null : card)}
+        aria-label={`Ask about this: ${card}`}
+        aria-expanded={asking}
+        onClick={() => setAsking((open) => !open)}
       >
-        {label}
+        <SamMark className="size-5" />
+        Ask about this
+        <Arrow />
       </Button>
     ),
     insight:
@@ -149,6 +131,14 @@ export function useAnalyzeWithSam(card: string) {
             Not now
           </Button>
         </div>
+      ) : asking && !asked ? (
+        <AskPanel
+          questions={samCardQuestions(card).slice(0, 3)}
+          onAsk={(text) => {
+            setAsking(false);
+            ask(card, text);
+          }}
+        />
       ) : asked ? (
         <SamInsight
           key={`${asked}\n${question ?? ""}`}
@@ -165,77 +155,6 @@ export function useAnalyzeWithSam(card: string) {
 }
 
 const ANALYZE_BUTTON = "h-9 gap-2 px-3.5 text-sm";
-
-/** The subscriber's Analyze with SAM: common questions, or their own. */
-function AnalyzeMenu({
-  card,
-  label,
-  onAsk,
-}: {
-  card: string;
-  label: React.ReactNode;
-  onAsk: (question: string) => void;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const pick = (question: string) => {
-    setMenuOpen(false);
-    onAsk(question);
-  };
-  return (
-    <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="ink"
-            className={ANALYZE_BUTTON}
-            data-sam-card={card}
-            aria-label={`Analyze ${card} with SAM`}
-          />
-        }
-      >
-        {label}
-        <ChevronDown aria-hidden="true" className="size-3" />
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        aria-label="What should SAM look at?"
-        className="w-[420px] max-w-[calc(100vw-2rem)] gap-0 rounded-[18px] border border-border p-2.5 ring-0"
-      >
-        <p className="m-0 flex items-center gap-2.5 px-2.5 pt-2 pb-2.5 text-[15px] font-bold text-foreground">
-          <SamMark className="size-[22px]" />
-          What should SAM look at?
-        </p>
-        {samCardQuestions(card).map((item) => (
-          <button
-            key={item.text}
-            type="button"
-            className="grid min-h-14 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2 text-left text-foreground outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
-            onClick={() => pick(item.text)}
-          >
-            <span>
-              <span className="block text-[14.5px] font-semibold">
-                {item.text}
-              </span>
-              <span className="block text-[13px] text-muted-foreground">
-                {item.detail}
-              </span>
-            </span>
-            <ChevronRight
-              aria-hidden="true"
-              className="size-3 text-muted-foreground"
-            />
-          </button>
-        ))}
-        <div className="px-0.5 pt-2.5 pb-1">
-          <AskInput label="Or type your own question" onAsk={pick} />
-        </div>
-        <p className="m-0 px-2.5 pt-1 pb-1.5 text-[12.5px] text-muted-foreground">
-          SAM reads this card’s latest results and your business profile.
-        </p>
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 function SamInsight({
   projectId,
@@ -401,33 +320,8 @@ function Reading({
       </div>
       <ol className="m-0 flex list-none flex-col gap-3 p-0">
         {steps.map((step, index) => (
-          <li
-            key={index}
-            className={cn(
-              "flex items-center gap-3 text-[14.5px]",
-              step.state === "current"
-                ? "font-semibold text-foreground"
-                : step.state === "done"
-                  ? "text-(--body)"
-                  : "text-muted-foreground",
-            )}
-          >
-            {step.state === "done" ? (
-              <span className="inline-flex size-[22px] flex-none items-center justify-center rounded-full bg-(--pill-done-bg) text-(--pill-done-fg)">
-                <Check
-                  aria-hidden="true"
-                  className="size-3.5"
-                  strokeWidth={2.5}
-                />
-              </span>
-            ) : step.state === "current" ? (
-              <span className="inline-flex size-[22px] flex-none items-center justify-center rounded-full bg-foreground">
-                <span className="size-2 rounded-full bg-primary" />
-              </span>
-            ) : (
-              <span className="size-[22px] flex-none rounded-full border border-dashed border-input" />
-            )}
-            {step.label}
+          <li key={index}>
+            <StepLine state={step.state}>{step.label}</StepLine>
           </li>
         ))}
       </ol>

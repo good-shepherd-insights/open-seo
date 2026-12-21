@@ -1,5 +1,6 @@
 import { isToolUIPart, type UIMessage } from "ai";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { cn } from "cn";
 import {
   AlertTriangle,
   Check,
@@ -148,6 +149,52 @@ function ReasoningBlock({
   );
 }
 
+type StepState = "done" | "current" | "pending" | "waiting" | "error";
+
+/** One line of SAM's work, in the chat and in a card's tray alike. */
+export function StepLine({
+  state,
+  children,
+}: {
+  state: StepState;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 text-[14.5px]",
+        state === "current"
+          ? "font-semibold text-foreground"
+          : state === "pending"
+            ? "text-muted-foreground"
+            : "text-(--body)",
+      )}
+    >
+      <span
+        className={cn(
+          "inline-flex size-[22px] flex-none items-center justify-center rounded-full",
+          state === "current"
+            ? "bg-foreground"
+            : state === "done"
+              ? "bg-(--pill-done-bg) text-(--pill-done-fg)"
+              : state === "error"
+                ? "bg-destructive/10 text-destructive"
+                : "border border-dashed border-input",
+        )}
+      >
+        {state === "current" ? (
+          <span className="size-2 animate-pulse rounded-full bg-primary" />
+        ) : state === "done" ? (
+          <Check aria-hidden className="size-3.5" strokeWidth={2.5} />
+        ) : state === "error" ? (
+          <AlertTriangle aria-hidden className="size-3.5" />
+        ) : null}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 // One step line for a tool call, in document order inside SAM's turn, so the
 // sequence of work stays visible after it completes.
 function ToolBadge({
@@ -172,32 +219,13 @@ function ToolBadge({
   const isError = state === "output-error" || (!isDone && !live && !waiting);
   const isRunning = !isError && !isDone && !waiting;
   return (
-    <div
-      className={`flex items-center gap-3 text-[14.5px] ${
-        isRunning ? "font-semibold text-foreground" : "text-(--body)"
-      }`}
+    <StepLine
+      state={
+        isRunning ? "current" : isError ? "error" : isDone ? "done" : "waiting"
+      }
     >
-      <span
-        className={`flex size-[22px] shrink-0 items-center justify-center rounded-full ${
-          isRunning
-            ? "bg-foreground"
-            : isError
-              ? "bg-destructive/10 text-destructive"
-              : isDone
-                ? "bg-success/15 text-success"
-                : "border border-dashed border-input"
-        }`}
-      >
-        {isRunning ? (
-          <span className="size-2 animate-pulse rounded-full bg-primary" />
-        ) : isError ? (
-          <AlertTriangle className="size-3.5" />
-        ) : isDone ? (
-          <Check className="size-3.5" strokeWidth={2.5} />
-        ) : null}
-      </span>
       {isRunning ? `${runningText}…` : doneText}
-    </div>
+    </StepLine>
   );
 }
 

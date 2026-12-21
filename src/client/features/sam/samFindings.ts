@@ -24,23 +24,27 @@ export type SamFindingResult =
     }
   | { kind: "quiet"; text: string };
 
-// Google's page 2 and 3: close enough that better content can move them up.
-const STRIKING_MIN = 11;
-const STRIKING_MAX = 30;
-// One keyword is chance; two or more on one band or one page is a pattern.
-const MIN_PATTERN = 2;
-// Three keywords on one page is the board's "one page, lifts all three" case.
-const MIN_SHARED_URL = 3;
-// The app's "easy" keyword difficulty band (ScoreBadge's green pill).
-const EASY_DIFFICULTY = 35;
-// Search Console's striking distance band, as the server builds it (5 to 20):
-// three queries there is a pattern worth a look, fewer is noise.
-const MIN_GSC_STRIKING = 3;
-// The server sends at most this many (searchPerformanceReport's row limit).
-const GSC_STRIKING_LIMIT = 100;
-// Rank tracking's page 2 bucket on the dashboard (11 to 20).
-const PAGE_TWO_MIN = 11;
-const PAGE_TWO_MAX = 20;
+const SAM_FINDING_RULES = {
+  // Google's page 2 and 3: close enough that better content can move them up.
+  strikingMin: 11,
+  strikingMax: 30,
+  // One keyword is chance; two or more on one band or one page is a pattern.
+  minPattern: 2,
+  // Three keywords on one page is the board's "one page, lifts all three" case.
+  minSharedUrl: 3,
+  // The app's "easy" keyword difficulty band (ScoreBadge's green pill).
+  easyDifficulty: 35,
+  // Search Console's striking distance band, as the server builds it (5 to 20):
+  // three queries there is a pattern worth a look, fewer is noise.
+  minGscStriking: 3,
+  // The server sends at most this many (searchPerformanceReport's row limit).
+  gscStrikingLimit: 100,
+  // Rank tracking's page 2 bucket on the dashboard (11 to 20).
+  pageTwoMin: 11,
+  pageTwoMax: 20,
+  // Rank tracking's page 1: a position at or under this is in the top 10.
+  topTenMax: 10,
+} as const;
 
 const strong = (text: string) => ({ strong: text });
 const plural = (count: number, one: string, many = `${one}s`) =>
@@ -79,9 +83,11 @@ function topKeywords(rows: KeywordRow[]): SamFindingResult | null {
       ? "top keyword"
       : `top ${formatNumber(rows.length)} keywords`;
   const striking = ranked.filter(
-    (row) => row.position! >= STRIKING_MIN && row.position! <= STRIKING_MAX,
+    (row) =>
+      row.position! >= SAM_FINDING_RULES.strikingMin &&
+      row.position! <= SAM_FINDING_RULES.strikingMax,
   );
-  if (striking.length >= MIN_PATTERN) {
+  if (striking.length >= SAM_FINDING_RULES.minPattern) {
     const count = formatNumber(striking.length);
     return {
       kind: "finding",
@@ -107,7 +113,7 @@ function topKeywords(rows: KeywordRow[]): SamFindingResult | null {
     if (row.url) byUrl.set(row.url, (byUrl.get(row.url) ?? 0) + 1);
   const [url, shared] =
     firstBy([...byUrl], [([, count]) => count, "desc"]) ?? [];
-  if (url && shared && shared >= MIN_SHARED_URL) {
+  if (url && shared && shared >= SAM_FINDING_RULES.minSharedUrl) {
     const path = pathOf(url);
     return {
       kind: "finding",
@@ -190,7 +196,7 @@ function siteHealth(issues: AuditIssue[], complete = true): SamFindingResult {
 function searchConsole(
   rows: { impressions: number }[],
 ): SamFindingResult | null {
-  if (rows.length < MIN_GSC_STRIKING)
+  if (rows.length < SAM_FINDING_RULES.minGscStriking)
     return rows.length === 0
       ? null
       : {
@@ -200,7 +206,7 @@ function searchConsole(
   return {
     kind: "finding",
     parts:
-      rows.length >= GSC_STRIKING_LIMIT
+      rows.length >= SAM_FINDING_RULES.gscStrikingLimit
         ? [
             "At least ",
             strong(plural(rows.length, "query", "queries")),
@@ -277,12 +283,13 @@ function rankTracking(
   const pageTwo = rows.filter(
     (row) =>
       row.position != null &&
-      row.position >= PAGE_TWO_MIN &&
-      row.position <= PAGE_TWO_MAX,
+      row.position >= SAM_FINDING_RULES.pageTwoMin &&
+      row.position <= SAM_FINDING_RULES.pageTwoMax,
   );
-  if (pageTwo.length < MIN_PATTERN) {
+  if (pageTwo.length < SAM_FINDING_RULES.minPattern) {
     const topTen = rows.filter(
-      (row) => row.position != null && row.position <= 10,
+      (row) =>
+        row.position != null && row.position <= SAM_FINDING_RULES.topTenMax,
     ).length;
     // No keyword on page 1 is not "nothing needs you": say nothing.
     if (topTen === 0) return null;
@@ -324,14 +331,15 @@ function savedKeywords(
   if (measured.length === 0) return null;
   const easy = measured.filter(
     (row) =>
-      row.keywordDifficulty! <= EASY_DIFFICULTY && (row.searchVolume ?? 0) > 0,
+      row.keywordDifficulty! <= SAM_FINDING_RULES.easyDifficulty &&
+      (row.searchVolume ?? 0) > 0,
   );
   // The dashboard loads the most recently updated page; say so when partial.
   const of =
     rows.length < totalCount
       ? `your ${formatNumber(rows.length)} most recently updated saved keywords`
       : `your ${plural(rows.length, "saved keyword")}`;
-  if (easy.length < MIN_PATTERN)
+  if (easy.length < SAM_FINDING_RULES.minPattern)
     return {
       kind: "quiet",
       text:
@@ -343,7 +351,7 @@ function savedKeywords(
     kind: "finding",
     parts: [
       strong(`${formatNumber(easy.length)} of ${of}`),
-      ` are easy to rank for (difficulty ${EASY_DIFFICULTY} or under). Together they get `,
+      ` are easy to rank for (difficulty ${SAM_FINDING_RULES.easyDifficulty} or under). Together they get `,
       strong(
         `${formatNumber(sum(easy.map((row) => row.searchVolume)))} searches a month`,
       ),
@@ -366,6 +374,9 @@ export const samFindings = {
   backlinks,
   rankTracking,
   savedKeywords,
-  easyDifficulty: EASY_DIFFICULTY,
-  strikingRange: [STRIKING_MIN, STRIKING_MAX] as const,
+  easyDifficulty: SAM_FINDING_RULES.easyDifficulty,
+  strikingRange: [
+    SAM_FINDING_RULES.strikingMin,
+    SAM_FINDING_RULES.strikingMax,
+  ] as const,
 };

@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { cn } from "cn";
 import { AskInput } from "@/client/components/chat/SamParts";
@@ -23,7 +22,7 @@ export type SamFindingProp = {
   list?: (matched: number[]) => { label: string; value: string }[];
 };
 
-const LINK =
+export const LINK =
   "h-[34px] gap-1.5 rounded-md px-1 text-sm font-semibold text-foreground hover:bg-transparent hover:underline";
 
 /**
@@ -38,39 +37,43 @@ export function SamFinding({
   page,
 }: {
   card: string;
-  finding: SamFindingProp;
+  /** Without a result, the quiet tray still offers Ask about this. */
+  finding?: SamFindingProp;
   onAsk: (question: string) => void;
   /** The larger page version, under a page title. */
   page?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
   const [listing, setListing] = useState(false);
-  const { result, show, list } = finding;
-  if (!result) return null;
+  const { result, show, list } = finding ?? {};
   const ask = (question: string) => {
     setAsking(false);
     onAsk(question);
   };
   const askLink = asking ? null : (
-    <Button variant="ghost" className={LINK} onClick={() => setAsking(true)}>
+    <Button
+      variant="ghost"
+      className={LINK}
+      aria-label={`Ask about this: ${card}`}
+      onClick={() => setAsking(true)}
+    >
       Ask about this
-      <ArrowRight aria-hidden className="size-3.5" />
+      <Arrow />
     </Button>
   );
   const questions =
-    result.kind === "finding"
+    result?.kind === "finding"
       ? result.questions
-      : samCardQuestions(card)
-          .slice(0, 3)
-          .map((question) => question.text);
+      : samCardQuestions(card).slice(0, 3);
   const opened = asking ? <AskPanel questions={questions} onAsk={ask} /> : null;
 
-  if (result.kind === "quiet")
+  // No rule, or too little saved data for one: nothing to claim, so only the ask.
+  if (result?.kind !== "finding")
     return (
-      <div className="rounded-2xl bg-muted px-4 py-3">
+      <div className="rounded-2xl bg-muted px-4 py-3" data-sam-card={card}>
         <div className="flex items-center gap-3">
           <SamMark className="size-[22px]" />
-          <p className="m-0 flex-1 text-[15px] text-(--body)">{result.text}</p>
+          <p className="m-0 flex-1 text-[15px] text-(--body)">{result?.text}</p>
           {askLink}
         </div>
         {opened}
@@ -79,6 +82,7 @@ export function SamFinding({
 
   return (
     <div
+      data-sam-card={card}
       className={cn(
         "rounded-2xl bg-muted",
         page ? "px-5 py-[18px]" : "px-4 py-3.5",
@@ -113,10 +117,7 @@ export function SamFinding({
                 onClick={() => setListing((open) => !open)}
               >
                 {listing ? "Hide them" : result.show}
-                <ArrowRight
-                  aria-hidden
-                  className={cn("size-3.5", listing && "rotate-90")}
-                />
+                <Arrow className={cn(listing && "rotate-90")} />
               </Button>
             ) : show && result.show ? (
               <Button
@@ -126,7 +127,7 @@ export function SamFinding({
                 render={show}
               >
                 {result.show}
-                <ArrowRight aria-hidden className="size-3.5" />
+                <Arrow />
               </Button>
             ) : null}
             {askLink}
@@ -155,6 +156,25 @@ export function SamFinding({
   );
 }
 
+/** The board's arrow: a shorter head and heavier stroke than lucide's. */
+export function Arrow({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn("size-3.5", className)}
+    >
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
 function AddToPlan({ card, text }: { card: string; text: string }) {
   const { add, projectId } = useAddToActionPlan();
   if (!projectId) return null;
@@ -174,7 +194,8 @@ function AddToPlan({ card, text }: { card: string; text: string }) {
   );
 }
 
-function AskPanel({
+/** Ask about this, opened: the questions, then the user's own. */
+export function AskPanel({
   questions,
   onAsk,
 }: {

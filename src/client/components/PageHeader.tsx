@@ -15,7 +15,7 @@ import {
 export function PageHeader({
   title,
   description,
-  actions: ownActions,
+  actions,
   backLink,
   sam,
   finding,
@@ -25,30 +25,23 @@ export function PageHeader({
   description?: ReactNode;
   actions?: ReactNode;
   backLink?: ReactNode;
-  /** Offers "Analyze with SAM" for what the page shows, under this name. */
+  /** Shows SAM's tray for what the page shows, under this name. */
   sam?: string;
   /** SAM's one line for the page, from its saved data; needs `sam`. */
   finding?: SamFindingProp;
 }) {
   // A page without `sam` still calls the hook and shows neither part.
   const analyze = useAnalyzeWithSam(sam ?? "");
-  // With a finding, SAM sits in the tray under the title, not a button.
+  // SAM sits in the tray under the title, quiet when there is no finding. No
+  // button from the hook means no project, so nothing to ask.
   const tray =
-    sam && finding?.result ? (
+    sam && analyze.button ? (
       <SamFinding
         card={sam}
         finding={finding}
         onAsk={(question) => analyze.ask(sam, question)}
         page
       />
-    ) : null;
-  const samButton = sam && !tray ? analyze.button : null;
-  const actions =
-    samButton || ownActions ? (
-      <>
-        {samButton}
-        {ownActions}
-      </>
     ) : null;
   const header = (
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -87,12 +80,11 @@ export function SectionHeader({
   title: string;
   hint?: string;
   action?: ReactNode;
-  /** Offers "Analyze with SAM" for this section, under this name. */
+  /** Shows SAM's quiet tray for this section, under this name. */
   sam?: string;
 }) {
   // A section without `sam` still calls the hook and shows neither part.
   const analyze = useAnalyzeWithSam(sam ?? "");
-  const samButton = sam ? analyze.button : null;
   return (
     <>
       <div className="flex items-start justify-between gap-3">
@@ -104,13 +96,16 @@ export function SectionHeader({
             <p className="text-[13px] text-muted-foreground">{hint}</p>
           ) : null}
         </div>
-        {samButton || action ? (
-          <div className="flex shrink-0 items-center gap-3">
-            {samButton}
-            {action}
-          </div>
+        {action ? (
+          <div className="flex shrink-0 items-center gap-3">{action}</div>
         ) : null}
       </div>
+      {sam && analyze.button ? (
+        <SamFinding
+          card={sam}
+          onAsk={(question) => analyze.ask(sam, question)}
+        />
+      ) : null}
       {sam ? analyze.insight : null}
     </>
   );
