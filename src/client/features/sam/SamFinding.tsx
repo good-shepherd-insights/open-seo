@@ -67,13 +67,29 @@ export function SamFinding({
       : samCardQuestions(card).slice(0, 3);
   const opened = asking ? <AskPanel questions={questions} onAsk={ask} /> : null;
 
-  // No rule, or too little saved data for one: nothing to claim, so only the ask.
-  if (result?.kind !== "finding")
+  // No rule for this card: nothing true to say, so the mark leads the ask
+  // itself, and opened, the questions, with no empty line beside it.
+  if (!result)
     return (
-      <div className="rounded-2xl bg-muted px-4 py-3" data-sam-card={card}>
+      <div className="rounded-[16px] bg-muted px-4 py-3" data-sam-card={card}>
+        {asking ? (
+          <AskPanel questions={questions} onAsk={ask} mark />
+        ) : (
+          <div className="flex items-center gap-3">
+            <SamMark className="size-[22px]" />
+            {askLink}
+          </div>
+        )}
+      </div>
+    );
+
+  // The quiet line: the rule ran on saved data and nothing needs you.
+  if (result.kind !== "finding")
+    return (
+      <div className="rounded-[16px] bg-muted px-4 py-3" data-sam-card={card}>
         <div className="flex items-center gap-3">
           <SamMark className="size-[22px]" />
-          <p className="m-0 flex-1 text-[15px] text-(--body)">{result?.text}</p>
+          <p className="m-0 flex-1 text-[15px] text-(--body)">{result.text}</p>
           {askLink}
         </div>
         {opened}
@@ -84,7 +100,7 @@ export function SamFinding({
     <div
       data-sam-card={card}
       className={cn(
-        "rounded-2xl bg-muted",
+        "rounded-[16px] bg-muted",
         page ? "px-5 py-[18px]" : "px-4 py-3.5",
       )}
     >
@@ -198,15 +214,33 @@ function AddToPlan({ card, text }: { card: string; text: string }) {
 export function AskPanel({
   questions,
   onAsk,
+  mark,
 }: {
   questions: string[];
   onAsk: (question: string) => void;
+  /** Leads with SAM's mark, for a tray with no line above to divide from. */
+  mark?: boolean;
 }) {
+  const label = (
+    <p className="m-0 text-[12.5px] font-semibold text-muted-foreground">
+      Ask SAM about this
+    </p>
+  );
   return (
-    <div className="mt-3.5 flex flex-col gap-2 border-t border-border pt-3.5">
-      <p className="m-0 text-[12.5px] font-semibold text-muted-foreground">
-        Ask SAM about this
-      </p>
+    <div
+      className={cn(
+        "flex flex-col gap-2",
+        !mark && "mt-3.5 border-t border-border pt-3.5",
+      )}
+    >
+      {mark ? (
+        <div className="flex items-center gap-3">
+          <SamMark className="size-[22px]" />
+          {label}
+        </div>
+      ) : (
+        label
+      )}
       {questions.map((question) => (
         <button
           key={question}
