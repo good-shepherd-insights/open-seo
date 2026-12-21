@@ -214,7 +214,7 @@ function ShellBody({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Notes sit in the page's column, above the scroller so a full-height
             page still fits; hidden when every one is closed. */}
-        <div className="mx-auto w-full max-w-[75rem] space-y-3 px-5 pt-6 empty:hidden">
+        <div className="mx-auto w-full max-w-[1240px] space-y-3 px-5 pt-6 empty:hidden">
           {banner}
         </div>
         <PageScroll>{children}</PageScroll>

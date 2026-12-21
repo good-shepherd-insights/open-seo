@@ -97,7 +97,7 @@ export function ResearchPageShell<TData>({
           : "overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8"
       }
     >
-      <PaidPlanGate {...gate}>
+      <PaidPlanGate {...gate} framed={!contained}>
         <div className="mx-auto max-w-7xl space-y-4">
           <PageHeader
             title={title}

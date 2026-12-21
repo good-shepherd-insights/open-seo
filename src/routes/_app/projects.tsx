@@ -61,7 +61,7 @@ function ProjectsPage() {
           errorFallback="Failed to load projects"
         >
           {(data) => (
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            <ul className="divide-y divide-border overflow-hidden rounded-[1.25rem] border border-border bg-card">
               {data.map((project) => (
                 <li key={project.id}>
                   <Link
@@ -143,11 +143,11 @@ function ArchivedProjects() {
   return (
     <section className="space-y-3">
       <SectionHeader title="Archived" />
-      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <ul className="divide-y divide-border overflow-hidden rounded-[1.25rem] border border-border bg-card">
         {archived.map((project) => (
           <li
             key={project.id}
-            className="flex items-center justify-between gap-3 p-3"
+            className="flex items-center justify-between gap-3 p-7"
           >
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-medium text-muted-foreground">

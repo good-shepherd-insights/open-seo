@@ -26,13 +26,20 @@ export function PaidPlanGate({
   description,
   features,
   alternative,
+  framed = false,
   children,
-}: PaidPlanGateCopy & { children: ReactNode }) {
+}: PaidPlanGateCopy & {
+  /** Inside the padded page frame, which takes another 4.5rem of height. */
+  framed?: boolean;
+  children: ReactNode;
+}) {
   const planStatus = useHostedPlanGate();
   if (planStatus === "loading") return <SkeletonCard />;
   if (planStatus === "paid") return children;
   return (
-    <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+    <div
+      className={`grid place-items-center ${framed ? "min-h-[calc(100dvh-12.5rem)]" : "min-h-[calc(100dvh-8rem)]"}`}
+    >
       <GateCard
         className="max-w-3xl"
         title={`Unlock ${feature}`}
