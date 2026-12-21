@@ -23,24 +23,17 @@ export const TONE_CLASS: Record<Tone, string> = {
   ok: "text-foreground",
   muted: "text-muted-foreground",
   good: "text-success",
-  warn: "text-amber-700 dark:text-warning",
+  warn: "text-warning",
   bad: "text-destructive",
 };
 
 export const SEVERITY: Record<
   IssueSeverity,
-  { label: string; className: string }
+  { label: string; variant: "destructive" | "warning" | "secondary" }
 > = {
-  critical: {
-    label: "Serious",
-    className: "border-destructive text-destructive",
-  },
-  warning: {
-    label: "Warning",
-    className:
-      "border-amber-700 text-amber-700 dark:border-warning dark:text-warning",
-  },
-  info: { label: "Minor", className: "border-info text-info" },
+  critical: { label: "Serious", variant: "destructive" },
+  warning: { label: "Warning", variant: "warning" },
+  info: { label: "Minor", variant: "secondary" },
 };
 
 export function plural(count: number, word: string) {

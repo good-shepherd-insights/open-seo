@@ -87,7 +87,11 @@ export function AgentWalletSettings() {
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
-          <Button size="sm" onClick={() => setIsSessionKeyOpen(true)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setIsSessionKeyOpen(true)}
+          >
             Create session key
           </Button>
           <Button

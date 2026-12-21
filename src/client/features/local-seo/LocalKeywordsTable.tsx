@@ -119,7 +119,7 @@ export function LocalKeywordsTable({
               return (
                 <button
                   type="button"
-                  className="font-mono text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:text-primary"
+                  className="font-mono text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:underline aria-pressed:decoration-solid aria-pressed:decoration-2"
                   aria-pressed={scan.id === selectedScanId}
                   title={`View map for ${row.original.keyword}, ${new Date(check.createdAt).toLocaleString()}`}
                   onClick={(event) => {
@@ -127,9 +127,11 @@ export function LocalKeywordsTable({
                     onSelect(row.id, scan.id);
                   }}
                 >
-                  {scan.status === LocalScanStatus.Failed
-                    ? "Failed"
-                    : (scan.summary?.averageRank ?? "—")}
+                  {scan.status === LocalScanStatus.Failed ? (
+                    <Badge variant="destructive">Failed</Badge>
+                  ) : (
+                    (scan.summary?.averageRank ?? "—")
+                  )}
                 </button>
               );
             },
@@ -221,7 +223,7 @@ export function LocalKeywordsTable({
         description:
           "Enter the searches customers use to find this business. Then check its rankings across the map.",
         action: (
-          <Button size="sm" onClick={onManage}>
+          <Button variant="outline" size="sm" onClick={onManage}>
             Add keywords
           </Button>
         ),
@@ -231,7 +233,7 @@ export function LocalKeywordsTable({
 }
 
 function LastChecked({ scan }: { scan: KeywordRow["latest"] }) {
-  if (!scan) return "Not checked";
+  if (!scan) return <Badge variant="secondary">Not checked</Badge>;
   return (
     <span className="flex flex-wrap items-center gap-2">
       {new Date(scan.createdAt).toLocaleString()}

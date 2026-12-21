@@ -95,7 +95,7 @@ export function AnalysisCard({
               key={`${finding.figure} ${finding.lead}`}
               className="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-3.5 py-1.5"
             >
-              <span className="text-sm font-semibold whitespace-nowrap text-primary tabular-nums">
+              <span className="text-sm font-semibold whitespace-nowrap text-foreground tabular-nums">
                 {finding.figure}
               </span>
               <span className="max-w-[60ch] text-sm leading-[1.55] text-foreground/80">

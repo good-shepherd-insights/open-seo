@@ -220,7 +220,7 @@ function BillingPage() {
                           key={preset}
                           variant="outline"
                           aria-pressed={topUpAmount === preset}
-                          className="min-w-14 aria-pressed:border-primary aria-pressed:bg-muted"
+                          className="min-w-14 aria-pressed:border-foreground aria-pressed:bg-accent"
                           onClick={() => setTopUpAmount(preset)}
                         >
                           {formatUsd(Number(preset))}
@@ -245,6 +245,11 @@ function BillingPage() {
                       </InputGroup>
                     </Field>
                     <Button
+                      variant={
+                        account.isPastDue && canManageBilling
+                          ? "outline"
+                          : "default"
+                      }
                       pending={pendingAction === "topUp"}
                       disabled={
                         !isValidTopUp || pendingAction !== null || budgetSpent
@@ -295,13 +300,13 @@ function BillingPage() {
             <div className="flex min-w-0 flex-col gap-6">
               <Card size="lg">
                 <CardHeader>
-                  <CardTitle className="font-medium text-foreground/80">
+                  <CardTitle>
                     <h2>Plan</h2>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <p className="text-xl font-medium tracking-tight">
+                    <p className="text-xl font-semibold tracking-tight">
                       {account.paidPlanId ? account.paidPlanName : "Starter"}
                     </p>
                     {account.paidPlanId ? (
@@ -323,6 +328,7 @@ function BillingPage() {
                     </p>
                   ) : isFreePlan ? (
                     <Button
+                      variant="outline"
                       nativeButton={false}
                       render={
                         <Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />
@@ -384,7 +390,7 @@ function BillingPage() {
         />
       ) : null}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         Billing is powered by Stripe.
       </p>
     </div>

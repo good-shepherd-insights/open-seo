@@ -46,7 +46,7 @@ function SafeAnchor({ href, children, ...rest }: AnchorProps) {
       href={safeHref}
       target="_blank"
       rel="noreferrer"
-      className="text-primary underline underline-offset-2 hover:text-primary/80"
+      className="text-foreground underline underline-offset-4 hover:decoration-2"
     >
       {children}
     </a>

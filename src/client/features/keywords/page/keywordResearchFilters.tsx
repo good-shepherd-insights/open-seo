@@ -27,7 +27,7 @@ export function FilterIntentSelect({ form }: { form: FiltersForm }) {
                   key={intent}
                   variant="outline"
                   size="sm"
-                  className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+                  className="aria-pressed:border-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
                   pressed={selected.includes(intent)}
                   onPressedChange={() =>
                     field.handleChange(

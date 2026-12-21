@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "cn";
 
-// Row hover and selection use a foreground and primary tint: bg-muted is the
+// Row hover uses a foreground tint and selection the accent: bg-muted is the
 // page background in the light theme, so it would not show on a card.
 // Cells wrap, because tables hold long URLs and titles.
 
@@ -11,7 +11,7 @@ function TableCard({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="table-card"
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card",
+        "overflow-hidden rounded-[1.25rem] border border-border bg-card",
         className,
       )}
       {...props}
@@ -31,7 +31,7 @@ function Table({
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom text-[15px]", className)}
         {...props}
       />
     </div>
@@ -79,7 +79,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-border transition-colors hover:bg-foreground/[0.03] has-aria-expanded:bg-foreground/[0.03] data-[state=selected]:bg-primary/5",
+        "border-b border-border transition-colors hover:bg-foreground/[0.03] has-aria-expanded:bg-foreground/[0.03] data-[state=selected]:bg-accent",
         className,
       )}
       {...props}
@@ -105,7 +105,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "px-3 py-2 align-middle first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0",
+        "h-[46px] px-3 py-2 align-middle first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}

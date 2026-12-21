@@ -70,7 +70,7 @@ export function TrendBars<K extends string>({
                         height: `${top > 0 ? ((row[key] ?? 0) / top) * 100 : 0}%`,
                         backgroundColor:
                           index === current
-                            ? "var(--primary)"
+                            ? "var(--foreground)"
                             : "var(--trend-bar)",
                       }}
                     />

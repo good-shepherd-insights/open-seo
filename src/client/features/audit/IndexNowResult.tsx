@@ -26,20 +26,20 @@ function hostOutcome(result: HostResult, at: string, domain: string) {
   switch (result.status) {
     case "received":
       return {
-        tone: "border-success/60",
+        tone: "bg-(--pill-done-bg)",
         title: `Received by IndexNow at ${at}`,
         body: `${sent} sent. Bing and the other IndexNow search engines decide when to visit, often within a day or two.`,
       };
     case "key_pending":
       return {
-        tone: "border-info/60",
+        tone: "bg-(--pill-neutral-bg)",
         title: `Received at ${at}, key still being checked`,
         body: `${sent} sent. IndexNow hasn’t finished checking your key file yet, which is normal the first time. Keep the file in place.`,
         next: "If the key file is missing when IndexNow checks it, these pages are dropped and you’ll see that here.",
       };
     case "key_rejected":
       return {
-        tone: "border-destructive/60",
+        tone: "bg-(--pill-failed-bg)",
         title: "IndexNow didn’t accept your key file",
         body: "Nothing was sent. IndexNow opened your key file and it didn’t match, or the file is gone.",
         next: "Check the key file, then send again.",
@@ -47,7 +47,7 @@ function hostOutcome(result: HostResult, at: string, domain: string) {
       };
     case "wrong_host":
       return {
-        tone: "border-destructive/60",
+        tone: "bg-(--pill-failed-bg)",
         title: "IndexNow said these pages aren’t on your site",
         body: "Nothing was sent. IndexNow only takes pages on the site that holds the key file.",
         next: `This usually means the key file is on ${domain} but the pages are on www.${domain}, or the other way round. Check the key file on both.`,
@@ -55,27 +55,27 @@ function hostOutcome(result: HostResult, at: string, domain: string) {
       };
     case "rate_limited":
       return {
-        tone: "border-warning/60",
+        tone: "bg-(--pill-waiting-bg)",
         title: `IndexNow asked ${PRODUCT_NAME} to slow down`,
         body: "Nothing was sent. The search engines got too many lists from this site in a short time.",
         next: `Send opens again at ${retry}, the time IndexNow gave. ${PRODUCT_NAME} won’t send before then.`,
       };
     case "unreachable":
       return {
-        tone: "border-warning/60",
+        tone: "bg-(--pill-waiting-bg)",
         title: "IndexNow didn’t answer",
         body: `Nothing was sent. ${PRODUCT_NAME} tried again and still got no answer.`,
         next: "This is on IndexNow’s side. Try again later.",
       };
     case "bad_request":
       return {
-        tone: "border-destructive/60",
+        tone: "bg-(--pill-failed-bg)",
         title: "IndexNow refused the request",
         body: `Nothing was sent. ${result.message}`,
       };
     case "not_sent":
       return {
-        tone: "border-border",
+        tone: "border border-border",
         title: "Not sent",
         body: result.message,
       };
@@ -103,16 +103,13 @@ export function IndexNowResult({
           <div
             key={host.host}
             role="status"
-            className={cn(
-              "flex flex-col gap-2.5 rounded-lg border p-4",
-              outcome.tone,
-            )}
+            className={cn("flex flex-col gap-2.5 rounded-xl p-4", outcome.tone)}
           >
             <strong className="font-medium">{outcome.title}</strong>
             {result.data.hosts.length > 1 ? (
               <p className="text-sm text-muted-foreground">{host.host}</p>
             ) : null}
-            <p className="max-w-3xl text-foreground/80">{outcome.body}</p>
+            <p className="max-w-3xl text-(--body)">{outcome.body}</p>
             {outcome.next ? (
               <p className="text-sm text-muted-foreground">{outcome.next}</p>
             ) : null}

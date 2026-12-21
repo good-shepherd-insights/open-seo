@@ -48,10 +48,8 @@ export function GoogleProjectEmptyState({
         action={
           <div className="flex flex-wrap justify-center gap-2">
             {canAct ? (
-              <Button onClick={onClick} pending={disabled}>
+              <Button variant="outline" onClick={onClick} pending={disabled}>
                 {showGlyph ? (
-                  // The white chip keeps the brand colours readable on a primary
-                  // button.
                   <span className="flex size-5 items-center justify-center rounded-full bg-white">
                     <GoogleGlyph className="size-3.5" />
                   </span>

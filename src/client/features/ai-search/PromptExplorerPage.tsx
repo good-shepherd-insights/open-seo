@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { identity, sortBy } from "remeda";
-import { Columns3, SearchCheck, Sparkles } from "lucide-react";
+import { Columns3, Highlighter, SearchCheck } from "lucide-react";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { ResearchPageShell } from "@/client/features/ai-search/ResearchPageShell";
 import {
@@ -58,7 +58,7 @@ const PROMPT_EXPLORER_BULLETS = [
     body: "Every answer lists the sources it drew from, so you can audit where each model gets its information.",
   },
   {
-    icon: Sparkles,
+    icon: Highlighter,
     title: "Check brand mentions",
     body: "Highlight a brand to instantly see whether it shows up in the answer text or the cited sources.",
   },

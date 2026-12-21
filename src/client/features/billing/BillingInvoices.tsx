@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { Download, ReceiptText } from "lucide-react";
 import { EmptyState } from "@/client/components/EmptyState";
 import { QueryError } from "@/client/components/QueryState";
+import { Badge } from "@/client/components/ui/badge";
 import { buttonVariants } from "@/client/components/ui/button";
 import {
   Field,
@@ -182,7 +183,22 @@ function InvoiceTable() {
               <TableCell className="tabular-nums">
                 {formatAmount(invoice.total, invoice.currency)}
               </TableCell>
-              <TableCell className="capitalize">{invoice.status}</TableCell>
+              <TableCell>
+                <Badge
+                  className="capitalize"
+                  variant={
+                    invoice.status === "paid"
+                      ? "success"
+                      : invoice.status === "open"
+                        ? "warning"
+                        : invoice.status === "uncollectible"
+                          ? "destructive"
+                          : "secondary"
+                  }
+                >
+                  {invoice.status}
+                </Badge>
+              </TableCell>
               <TableCell className="text-right">
                 {invoice.pdfUrl ? (
                   <a

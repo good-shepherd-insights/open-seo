@@ -39,7 +39,7 @@ export function LocalListingChoices({
           <label
             key={listing.business.cid ?? listing.business.placeId ?? index}
             data-index={index}
-            className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5"
+            className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted/50 has-data-checked:border-foreground has-data-checked:bg-accent"
           >
             <RadioGroupItem value={index} className="mt-0.5" />
             <div className="min-w-0 space-y-0.5">

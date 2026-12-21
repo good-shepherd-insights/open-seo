@@ -84,7 +84,7 @@ export function DashboardOnboarding({
           const Icon = item.icon;
           return (
             <AccordionItem key={item.id} value={item.id}>
-              <AccordionTrigger className="items-center gap-3 rounded-none border-0 px-5 py-4 hover:bg-foreground/5 hover:no-underline focus-visible:ring-inset aria-expanded:bg-primary/5 sm:px-6">
+              <AccordionTrigger className="items-center gap-3 rounded-none border-0 px-5 py-4 hover:bg-accent hover:no-underline focus-visible:ring-inset aria-expanded:bg-accent sm:px-6">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/5">
                   <Icon className="size-4" />
                 </span>

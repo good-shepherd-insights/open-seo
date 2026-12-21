@@ -183,13 +183,13 @@ function Eligible({
       {outcome?.status === "not_owner" ? (
         <div
           role="alert"
-          className="flex flex-col gap-2 rounded-lg border border-destructive/60 p-3.5"
+          className="flex flex-col gap-2 rounded-xl bg-(--pill-failed-bg) p-3.5"
         >
           <div className="font-medium">
             Your Google account isn&apos;t an owner of this site in Search
             Console
           </div>
-          <p className="text-foreground/80">
+          <p className="text-(--body)">
             Google only takes these updates from a site owner. Ask whoever
             manages your Search Console to make you an owner, or connect with
             the Google account that already is one. Nothing was sent.
@@ -217,10 +217,10 @@ function Eligible({
       {sent ? (
         <div
           role="status"
-          className="flex flex-col gap-1 rounded-lg border border-success/60 p-3.5"
+          className="flex flex-col gap-1 rounded-xl bg-(--pill-done-bg) p-3.5"
         >
           <div className="font-medium">Google received the update</div>
-          <p className="text-foreground/80">
+          <p className="text-(--body)">
             Sent today at {timeOf(sent.sentAt)}. Google decides when to visit
             the page again.
             {sent.googleReceivedAt
@@ -230,7 +230,7 @@ function Eligible({
         </div>
       ) : null}
       {locked && last ? (
-        <p role="status" className="text-sm text-foreground/80">
+        <p role="status" className="text-sm text-(--body)">
           {sent ? "" : `Already sent at ${formatWhen(last.sentAt)}. `}You can
           send again at {formatWhen(last.nextAt)}.
         </p>
@@ -238,12 +238,12 @@ function Eligible({
       {removed ? (
         <div
           role="status"
-          className="flex flex-col gap-1 rounded-lg border border-border p-3.5"
+          className="flex flex-col gap-1 rounded-xl bg-muted p-3.5"
         >
           <div className="font-medium">
             Submit to Google is off for this page
           </div>
-          <p className="text-foreground/80">
+          <p className="text-(--body)">
             We checked again and the {what} is no longer on the page. If you add
             it back, the next audit will find it and the button returns.
           </p>
@@ -287,11 +287,11 @@ function Eligible({
           onSend={() => publish.mutate()}
           onClose={() => setDialog("none")}
         >
-          <p className="text-foreground/80">
+          <p className="text-(--body)">
             {PRODUCT_NAME} tells Google this {what} page changed, so Google can
             visit it sooner and update its listing.
           </p>
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-foreground/80">
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-(--body)">
             <li>Sent for this one page only.</li>
             <li>You can send it once a day.</li>
             <li>
@@ -326,7 +326,7 @@ function PermissionDialog({
             Allow {PRODUCT_NAME} to submit job and livestream pages
           </AlertDialogTitle>
         </AlertDialogHeader>
-        <p className="text-sm text-foreground/80">
+        <p className="text-sm text-(--body)">
           Right now {PRODUCT_NAME} can only read Search Console. Telling Google
           that a page changed needs one more permission from your Google
           account. Google asks for it once.

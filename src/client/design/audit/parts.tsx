@@ -30,7 +30,7 @@ export function Section({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-medium">{title}</h2>
+          <h2 className="text-[17px] font-semibold">{title}</h2>
           {note ? (
             <p className="mt-1 text-sm text-muted-foreground">{note}</p>
           ) : null}
@@ -80,13 +80,7 @@ export function SeverityCount({
 
 export function SeverityChip({ severity }: { severity: IssueSeverity }) {
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "h-auto rounded-md text-[13px] font-normal",
-        SEVERITY[severity].className,
-      )}
-    >
+    <Badge variant={SEVERITY[severity].variant}>
       {SEVERITY[severity].label}
     </Badge>
   );

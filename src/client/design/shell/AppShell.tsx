@@ -69,8 +69,7 @@ export function AuthenticatedAppLayout({
         <SidebarProvider className="h-[100dvh] min-h-0 overflow-hidden">
           <SidebarInset className="min-h-0 overflow-hidden">
             <ShellHeader {...project} />
-            {banner}
-            <ShellBody {...project} panel={panel}>
+            <ShellBody {...project} panel={panel} banner={banner}>
               {children}
             </ShellBody>
           </SidebarInset>
@@ -99,11 +98,11 @@ function ShellHeader(project: ShellProject) {
       className="flex items-center gap-2.5"
       onClick={close}
     >
-      <span className="flex size-9 items-center justify-center rounded-[9px] bg-white p-1">
+      <span className="flex size-9 items-center justify-center rounded-[9px] border border-border bg-white p-1">
         <BrandIcon className="size-7 object-contain" />
       </span>
       {/* Hidden on narrow phones, where the header also holds Ask SAM, the balance and Menu. */}
-      <span className="hidden text-xl leading-none font-semibold tracking-[-0.035em] text-foreground sm:inline">
+      <span className="hidden text-xl leading-none font-bold tracking-[-0.035em] text-foreground sm:inline">
         {PRODUCT_NAME}
       </span>
     </Link>
@@ -185,7 +184,12 @@ function ShellBody({
   ready,
   children,
   panel,
-}: ShellProject & { children: ReactNode; panel: ReactNode }) {
+  banner,
+}: ShellProject & {
+  children: ReactNode;
+  panel: ReactNode;
+  banner?: ReactNode;
+}) {
   const { isMobile } = useSidebar();
   const onSam = useLocation({
     select: ({ pathname }) => pathname.includes("/sam"),
@@ -207,7 +211,14 @@ function ShellBody({
           )}
         </aside>
       ) : null}
-      <PageScroll>{children}</PageScroll>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* Notes sit in the page's column, above the scroller so a full-height
+            page still fits; hidden when every one is closed. */}
+        <div className="mx-auto w-full max-w-[75rem] space-y-3 px-5 pt-6 empty:hidden">
+          {banner}
+        </div>
+        <PageScroll>{children}</PageScroll>
+      </div>
       {/* The SAM page is the chat itself. */}
       {onSam ? null : panel}
     </div>

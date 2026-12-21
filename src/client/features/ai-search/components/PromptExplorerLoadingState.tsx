@@ -16,10 +16,7 @@ export function PromptExplorerLoadingState({
       {models.map((model) => (
         <article
           key={model}
-          className={cn(
-            "overflow-hidden rounded-r-lg border border-l-4 border-border bg-card",
-            getModelAccent(model).border,
-          )}
+          className="overflow-hidden rounded-[20px] border border-border bg-card"
         >
           <header className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-5 py-3">
             <div className="flex items-center gap-2">

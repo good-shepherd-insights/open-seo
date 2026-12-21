@@ -2,7 +2,7 @@ import { paidHeaders, runOnSubmit } from "@/client/components/SavedResult";
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BarChart3, Quote, Sparkles, TrendingUp } from "lucide-react";
+import { BarChart3, Quote, Search, TrendingUp } from "lucide-react";
 import { lookupBrand } from "@/serverFunctions/ai-search";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { ResearchPageShell } from "@/client/features/ai-search/ResearchPageShell";
@@ -279,7 +279,7 @@ export function BrandLookupPage({
           items={history}
           loaded={historyLoaded}
           onRemove={removeHistoryItem}
-          emptyIcon={Sparkles}
+          emptyIcon={Search}
           emptyTitle="Search a brand name or domain to see how AI cites it"
           getTitle={(item) => (
             <>

@@ -31,7 +31,7 @@ export function SetupBar({
       aria-valuemax={SETUP_CARDS.length}
       aria-valuenow={count}
       aria-label="Setup progress"
-      className="flex gap-1"
+      className="flex gap-1.5"
     >
       {SETUP_CARDS.map((card) => {
         const state = ready[card.id]
@@ -44,12 +44,12 @@ export function SetupBar({
             key={card.id}
             title={state ? `${card.label} (${state})` : card.label}
             className={cn(
-              "h-2 flex-1 rounded-[4px]",
+              "h-1.5 flex-1 rounded-full",
               state === "ready"
                 ? "bg-success"
                 : state === "skipped"
                   ? "border border-dashed border-success"
-                  : "bg-border",
+                  : "bg-input",
             )}
           />
         );

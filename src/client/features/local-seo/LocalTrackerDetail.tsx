@@ -170,7 +170,7 @@ function TrackerContent({
         ) : null}
         {active && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-2 text-sm text-muted-foreground">
-            <Spinner className="size-3.5 text-primary" />
+            <Spinner className="size-3.5 text-foreground" />
             <span>
               Checking {estimate.keywords} keyword
               {estimate.keywords === 1 ? "" : "s"} across {estimate.points}{" "}

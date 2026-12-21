@@ -367,7 +367,11 @@ export function ReportTemplateEditor({
                   placeholder="e.g. A monthly rankings update for the owner, with next steps on the last page"
                   onChange={(event) => setSamAsk(event.target.value)}
                 />
-                <Button disabled={!samAsk.trim()} onClick={draftWithSam}>
+                <Button
+                  variant="ink"
+                  disabled={!samAsk.trim()}
+                  onClick={draftWithSam}
+                >
                   Draft the blocks
                 </Button>
               </div>
@@ -586,7 +590,7 @@ function BlockRow({
   const def = defOf(block.type);
   return (
     <div
-      className={`rounded-lg border ${selected ? "border-primary" : ""} ${dragging ? "opacity-50" : ""}`}
+      className={`rounded-lg border ${selected ? "border-foreground" : ""} ${dragging ? "opacity-50" : ""}`}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();

@@ -157,7 +157,7 @@ function FixPaymentPage() {
     return (
       <Page title="Checking your payment…">
         <Spinner />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[15px] text-muted-foreground">
           Stripe is retrying the charge with your updated card. This usually
           takes a few seconds.
         </p>
@@ -168,13 +168,13 @@ function FixPaymentPage() {
   if (!isPastDue) {
     return (
       <Page title={returned ? "You're all set" : "Your billing is up to date"}>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[15px] text-muted-foreground">
           {returned
             ? "The payment went through and your subscription is active again."
             : "There's nothing outstanding on your account."}{" "}
           <Link
             to={BILLING_ROUTE}
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
           >
             Back to billing
           </Link>
@@ -186,7 +186,7 @@ function FixPaymentPage() {
   if (!canManageBilling) {
     return (
       <Page title="Fix your payment">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[15px] text-muted-foreground">
           A payment for this organization didn&rsquo;t go through. Only the
           organization owner can update the card, so please ask them to visit
           this page.
@@ -197,13 +197,13 @@ function FixPaymentPage() {
 
   return (
     <Page title={returned ? "Still showing as unpaid" : "Fix your payment"}>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-[15px] text-muted-foreground">
         {returned
           ? "Your subscription is still marked past due. Stripe can take a few minutes to retry the charge. If you added a new card but the invoice is still listed as open in the portal, you can pay it there directly."
           : "Your last payment didn't go through. This usually means the card expired or the bank declined the charge. Nothing has been turned off yet."}
       </p>
 
-      <div className="rounded-lg border border-border bg-card p-4">
+      <div className="rounded-xl border border-border bg-card p-4">
         <p className="text-sm font-semibold">Update your payment method</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Add a working card in the billing portal. It becomes your default for
@@ -236,7 +236,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
         <h1 className="mt-1 text-2xl font-bold tracking-tight">{title}</h1>
       </div>
       {children}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         Something look wrong? Email {SUPPORT_EMAIL}.
       </p>
     </div>

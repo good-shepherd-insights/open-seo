@@ -235,7 +235,9 @@ export function AiRunStatus({ run }: { run: AiRun }) {
         </span>
         {run.pending > 0 && <span>{run.pending} pending</span>}
         {run.failed > 0 && (
-          <span className="text-destructive">{run.failed} failed</span>
+          <Badge variant="destructive" size="sm">
+            {run.failed} failed
+          </Badge>
         )}
       </div>
       {pending && (

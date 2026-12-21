@@ -34,12 +34,8 @@ export function formatPosition(value: number): string {
   return value.toFixed(1);
 }
 
-// The --success and --destructive tokens are too light for small text on a
-// white card.
 export function changeClass(improved: boolean): string {
-  return improved
-    ? "text-green-700 dark:text-success"
-    : "text-red-700 dark:text-destructive";
+  return improved ? "text-success" : "text-destructive";
 }
 
 /** A change in clicks with its sign, for example +137 or −21. */
@@ -161,7 +157,7 @@ export function buildStrikingColumns(
           href={safeHttpUrl(getValue()) ?? undefined}
           target="_blank"
           rel="noreferrer"
-          className="block max-w-sm truncate text-primary underline-offset-4 hover:underline"
+          className="block max-w-sm truncate text-foreground underline underline-offset-4 hover:decoration-2"
           title={getValue()}
         >
           {getValue()}

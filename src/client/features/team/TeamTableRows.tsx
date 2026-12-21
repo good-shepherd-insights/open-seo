@@ -116,7 +116,9 @@ export function MemberRow({
       <TableCell>
         <Badge variant="secondary">{formatRole(member.role)}</Badge>
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">Active</TableCell>
+      <TableCell>
+        <Badge variant="success">Active</Badge>
+      </TableCell>
       <TableCell>
         {canRemove ? (
           <RowActionsMenu label={`Actions for ${member.user.email}`}>

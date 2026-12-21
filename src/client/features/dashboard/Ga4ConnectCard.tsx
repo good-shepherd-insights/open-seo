@@ -52,7 +52,9 @@ export function Ga4ConnectCard({
           description="Bring your organic traffic and conversions into your dashboard."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => setUsesGa4(true)}>Yes, connect GA4</Button>
+              <Button variant="outline" onClick={() => setUsesGa4(true)}>
+                Yes, connect GA4
+              </Button>
               <Button
                 variant="outline"
                 disabled={dismissMutation.isPending}

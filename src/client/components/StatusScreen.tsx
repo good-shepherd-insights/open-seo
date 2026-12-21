@@ -51,13 +51,13 @@ export function StatusScreen({
         ) : null}
         {pending ? <Spinner /> : null}
         {description ? (
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-[15px] text-muted-foreground">
             {description}
           </p>
         ) : null}
         {children}
         {footer ? (
-          <div className="text-center text-xs text-muted-foreground">
+          <div className="text-center text-[13px] text-muted-foreground">
             {footer}
           </div>
         ) : null}

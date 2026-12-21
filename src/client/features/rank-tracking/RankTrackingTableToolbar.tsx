@@ -112,7 +112,7 @@ export function RankTrackingTableToolbar({
 
       {isRunning && latestRun ? (
         <div className="ml-2 flex items-center gap-2.5 text-sm font-medium text-foreground">
-          <Spinner className="text-primary" />
+          <Spinner className="text-foreground" />
           <span>
             {latestRun.status === "pending"
               ? "Preparing..."

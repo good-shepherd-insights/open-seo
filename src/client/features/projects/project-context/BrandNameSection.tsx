@@ -61,7 +61,12 @@ export function BrandNameSection({
         placeholder={usesDomain ? (project.domain ?? "") : project?.name}
       />
       <div className="flex justify-end pt-2">
-        <Button type="submit" size="sm" disabled={update.isPending || !changed}>
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          disabled={update.isPending || !changed}
+        >
           Save changes
         </Button>
       </div>

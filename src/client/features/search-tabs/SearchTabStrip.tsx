@@ -175,7 +175,7 @@ function SearchTabStatusIndicator({
       ) : status === "error" ? (
         <span className="size-2 rounded-full bg-destructive" />
       ) : status === "unviewed" ? (
-        <span className="size-2 rounded-full bg-primary" />
+        <span className="size-2 rounded-full bg-foreground" />
       ) : null}
     </span>
   );

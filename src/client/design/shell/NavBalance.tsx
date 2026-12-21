@@ -49,10 +49,10 @@ export function NavBalance({ onNavigate }: { onNavigate: () => void }) {
       className={cn(
         "inline-flex min-h-11 items-center text-[15px] whitespace-nowrap tabular-nums outline-none focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50",
         isOutOfCredits
-          ? "text-red-700 dark:text-[#f29a9a]"
+          ? "text-destructive"
           : isLowCredits
-            ? "text-amber-700 dark:text-[#f0c36a]"
-            : "text-foreground",
+            ? "text-warning"
+            : "text-muted-foreground hover:text-foreground",
       )}
     >
       {isOutOfCredits ? "Out of credits" : `${balance} credits`}

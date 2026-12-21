@@ -6,6 +6,7 @@ import { ArrowUpRight, Bookmark, MapPin, TrendingUp } from "lucide-react";
 import { sortBy } from "remeda";
 import { cn } from "cn";
 import { CardShell } from "@/client/components/CardShell";
+import { MetricRow } from "@/client/features/dashboard/DashboardMetrics";
 import { EmptyState } from "@/client/components/EmptyState";
 import { QueryState } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
@@ -172,41 +173,13 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
                     />
                     <div className="flex flex-col gap-4">
                       {ranked.length ? (
-                        <div>
-                          <div
-                            className="flex h-2 overflow-hidden rounded-full bg-muted"
-                            role="img"
-                            aria-label={`Keywords by position on ${formatRunDay(checkedAt)}`}
-                          >
-                            {RANK_BUCKETS.map((bucket, index) =>
-                              counts[index] ? (
-                                <span
-                                  key={bucket.label}
-                                  className={bucket.className}
-                                  style={{
-                                    width: `${(counts[index] / ranked.length) * 100}%`,
-                                  }}
-                                />
-                              ) : null,
-                            )}
-                          </div>
-                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                            {RANK_BUCKETS.map((bucket, index) => (
-                              <span key={bucket.label}>
-                                <span
-                                  className={cn(
-                                    "mr-1 inline-block size-2 rounded-full",
-                                    bucket.className,
-                                  )}
-                                />
-                                {bucket.label}{" "}
-                                <span className="font-medium text-foreground tabular-nums">
-                                  {counts[index]}
-                                </span>
-                              </span>
-                            ))}
-                          </div>
-                        </div>
+                        <MetricRow
+                          metrics={RANK_BUCKETS.map((bucket, index) => ({
+                            label: bucket.label,
+                            value: formatNumber(counts[index]),
+                            dotClass: bucket.className,
+                          }))}
+                        />
                       ) : null}
                       {top.length ? (
                         <Table className={cardTableClass}>
@@ -234,8 +207,8 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
                                       className={cn(
                                         "ml-1.5 text-xs",
                                         row.change > 0
-                                          ? "text-green-700 dark:text-success"
-                                          : "text-red-700 dark:text-destructive",
+                                          ? "text-success"
+                                          : "text-destructive",
                                       )}
                                     >
                                       {row.change > 0 ? "↑" : "↓"}

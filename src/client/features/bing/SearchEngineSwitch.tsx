@@ -34,7 +34,7 @@ export function SearchEngineSwitch({
         <ToggleGroupItem
           key={engine}
           value={engine}
-          className="px-4 text-muted-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
+          className="px-4 text-muted-foreground aria-pressed:bg-foreground aria-pressed:text-background"
         >
           {label}
         </ToggleGroupItem>

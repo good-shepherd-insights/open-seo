@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Textarea } from "@/client/components/ui/textarea";
@@ -46,7 +47,6 @@ type Answers = ReturnType<typeof useProjectAnswers>;
 
 const fieldClass = "flex min-w-0 flex-[1_1_220px] flex-col gap-1.5";
 const fieldLabel = "text-sm text-muted-foreground";
-const fromOnboarding = "text-sm text-success";
 
 function WebsiteBody({
   projectId,
@@ -64,17 +64,17 @@ function WebsiteBody({
       <div className="flex flex-wrap items-end gap-3">
         <div className={fieldClass}>
           <span className={fieldLabel}>Website</span>
-          <span className="rounded-lg border bg-background px-3.5 py-2.5">
+          <span className="rounded-lg border border-input bg-card px-3.5 py-2.5">
             https://{current.website}
           </span>
           {onboardingCompleted ? (
-            <span className={fromOnboarding}>From onboarding</span>
+            <Badge variant="secondary">From onboarding</Badge>
           ) : null}
         </div>
         <Link
           to="/p/$projectId/settings"
           params={{ projectId }}
-          className="py-2.5 text-sm underline-offset-4 hover:underline"
+          className="py-2.5 text-sm underline underline-offset-4 hover:decoration-2"
         >
           Change in Project settings
         </Link>
@@ -108,7 +108,7 @@ function WebsiteBody({
           onChange={() => setProblem(undefined)}
         />
       </label>
-      <Button type="submit" disabled={answers.save.isPending}>
+      <Button type="submit" variant="outline" disabled={answers.save.isPending}>
         Save
       </Button>
       {problem || answers.save.isError ? (
@@ -180,22 +180,24 @@ function BusinessBody({
           onChange={() => setProblem(undefined)}
         />
       </label>
-      {prefilled ? (
-        <span className={fromOnboarding}>From onboarding</span>
-      ) : null}
+      {prefilled ? <Badge variant="secondary">From onboarding</Badge> : null}
       {problem || answers.save.isError ? (
         <p role="alert" className="text-sm text-destructive">
           {problem ?? "Could not save. Try again."}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button type="submit" disabled={answers.save.isPending}>
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={answers.save.isPending}
+        >
           Save
         </Button>
         <Link
           to="/p/$projectId/context"
           params={{ projectId }}
-          className="text-sm underline-offset-4 hover:underline"
+          className="text-sm underline underline-offset-4 hover:decoration-2"
         >
           See everything in Context
         </Link>

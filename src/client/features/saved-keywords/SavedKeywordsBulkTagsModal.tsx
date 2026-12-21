@@ -148,7 +148,7 @@ export function SavedKeywordsBulkTagsModal({
         {mode === "add" ? (
           <div className="space-y-2">
             {addNames.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/40 p-2">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card p-2">
                 {addNames.map((name) => {
                   const existing = availableByNormalized.get(
                     name.toLocaleLowerCase(),
@@ -205,7 +205,7 @@ export function SavedKeywordsBulkTagsModal({
                   className="w-full justify-start rounded-none font-normal"
                   onClick={handleCreate}
                 >
-                  <Plus data-icon="inline-start" className="text-primary" />
+                  <Plus data-icon="inline-start" className="text-foreground" />
                   <span className="text-muted-foreground">Create</span>
                   <span className="font-medium">
                     &ldquo;{trimmedQuery}&rdquo;
@@ -303,7 +303,7 @@ function SegmentItem({
     <ToggleGroupItem
       value={value}
       disabled={disabled}
-      className="h-6 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+      className="h-6 text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm"
     >
       {label}
       {count > 0 ? <Badge size="sm">{count}</Badge> : null}

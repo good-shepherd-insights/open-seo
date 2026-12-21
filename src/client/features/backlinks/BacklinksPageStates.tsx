@@ -9,14 +9,14 @@ export function BacklinksLoadingState() {
         <Skeleton className="h-6 w-48" />
         <Skeleton className="h-3 w-80" />
       </div>
-      <div className="grid grid-cols-1 gap-3 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
-        <div className="rounded-lg border border-border p-3 md:col-span-2 xl:col-span-1">
+      <div className="mx-4 mb-4 grid grid-cols-1 gap-3 rounded-3xl bg-muted p-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card p-3 md:col-span-2 xl:col-span-1">
           <SkeletonTableRows rows={9} columns={2} />
         </div>
         {Array.from({ length: 2 }, (_, index) => (
           <div
             key={index}
-            className="space-y-3 rounded-lg border border-border p-3"
+            className="space-y-3 rounded-xl border border-border bg-card p-3"
           >
             <Skeleton className="h-4 w-32" />
             <Skeleton className="h-56 w-full" />

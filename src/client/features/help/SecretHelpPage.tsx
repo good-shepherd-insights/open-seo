@@ -12,7 +12,7 @@ import { Separator } from "@/client/components/ui/separator";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 
 export const helpLinkClassName =
-  "font-medium text-primary underline underline-offset-4";
+  "font-medium text-foreground underline underline-offset-4 hover:decoration-2";
 
 /** A terminal command with a copy button. */
 export function CommandBlock({ command }: { command: string }) {

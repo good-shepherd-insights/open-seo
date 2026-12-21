@@ -30,7 +30,7 @@ export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
   const visible = expanded ? ranked : ranked.slice(0, VISIBLE_BRANDS);
   const hiddenCount = ranked.length - visible.length;
   return (
-    <div className="overflow-hidden rounded-lg border bg-card border-border">
+    <div className="overflow-hidden rounded-[20px] border bg-card border-border">
       <h2 className="border-b px-4 py-2 text-sm font-medium border-border">
         Brand comparison
       </h2>

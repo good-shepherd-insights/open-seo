@@ -1,6 +1,6 @@
 import { createColumnHelper } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink, Sparkles } from "lucide-react";
+import { ExternalLink, Play } from "lucide-react";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { HelpLabel } from "@/client/components/HelpLabel";
 import { ExpandableList } from "@/client/components/ExpandableList";
@@ -332,7 +332,7 @@ export function buildTopQueriesColumns({
               />
             }
           >
-            <Sparkles />
+            <Play />
           </TooltipTrigger>
           <TooltipContent side="left">
             Run this prompt in Prompt Explorer

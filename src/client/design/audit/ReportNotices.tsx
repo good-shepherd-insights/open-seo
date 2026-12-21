@@ -83,7 +83,7 @@ export function ReportNotices({
       ) : null}
 
       {shopifyNotice ? (
-        <div className="[&>[data-slot=alert]]:rounded-xl [&>[data-slot=alert]]:border-0 [&>[data-slot=alert]]:border-l-3 [&>[data-slot=alert]]:border-primary [&>[data-slot=alert]]:bg-card [&>[data-slot=alert]]:p-4 [&>[data-slot=alert]]:text-[15px] [&>[data-slot=alert]]:text-foreground">
+        <div className="[&>[data-slot=alert]]:rounded-xl [&>[data-slot=alert]]:border [&>[data-slot=alert]]:border-border [&>[data-slot=alert]]:bg-card [&>[data-slot=alert]]:p-4 [&>[data-slot=alert]]:text-[15px] [&>[data-slot=alert]]:text-foreground">
           {shopifyRateLimited ? (
             <ShopifyRateLimitAlert
               projectId={projectId}
@@ -191,7 +191,7 @@ function Notice({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-xl border-l-3 border-primary bg-card px-4.5 py-3.5 text-[15px]"
+      className="flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-xl border border-border bg-card px-4.5 py-3.5 text-[15px]"
     >
       <div className="min-w-0 flex-1 basis-96">
         <p className="font-medium">{title}</p>

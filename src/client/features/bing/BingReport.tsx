@@ -42,7 +42,7 @@ function Section({
   return (
     <TableCard>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-4">
-        <h2 className="text-lg font-medium">{title}</h2>
+        <h2 className="text-[17px] font-semibold">{title}</h2>
         {note ? (
           <span className="text-sm text-muted-foreground">{note}</span>
         ) : null}
@@ -128,14 +128,14 @@ export function BingReport({ report }: { report: Report | null }) {
                 : "Bing has no traffic data for this site yet. Zeros here mean no data, not no traffic."}
             </p>
           ) : null}
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
             {tiles.map(([name, value]) => (
-              <div key={name} className="rounded-lg border border-border p-4">
-                <div className="text-sm text-muted-foreground">{name}</div>
+              <div key={name} className="bg-card px-5 py-4">
+                <div className="text-[13px] text-muted-foreground">{name}</div>
                 {value === null ? (
-                  <Skeleton className="mt-3 h-6 w-3/5" />
+                  <Skeleton className="mt-3 h-8 w-3/5" />
                 ) : (
-                  <div className="mt-1 text-2xl font-semibold tabular-nums">
+                  <div className="mt-1 text-[2rem] leading-[2.3rem] font-bold tracking-[-0.02em] tabular-nums">
                     {value}
                   </div>
                 )}

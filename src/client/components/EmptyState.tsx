@@ -60,7 +60,7 @@ export function EmptyState({
             variant="icon"
             className={
               kind === "error"
-                ? "bg-destructive/10 text-destructive"
+                ? "bg-(--pill-failed-bg) text-(--pill-failed-fg)"
                 : undefined
             }
           >

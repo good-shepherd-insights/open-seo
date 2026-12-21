@@ -129,7 +129,7 @@ export function Choice<T extends string>({
           key={option}
           variant="outline"
           aria-pressed={option === value}
-          className="aria-pressed:border-primary aria-pressed:text-primary"
+          className="aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
           onClick={() => onChange(option)}
         >
           {text}

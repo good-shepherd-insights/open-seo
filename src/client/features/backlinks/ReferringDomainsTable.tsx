@@ -47,7 +47,7 @@ const baseColumns = [
         <SafeExternalLink
           url={getDomainWebsiteHref(domain)}
           label={domain}
-          className="inline-flex items-center gap-1 break-all text-primary underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1 break-all text-foreground underline underline-offset-4 hover:decoration-2"
         />
       );
     },

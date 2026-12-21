@@ -144,10 +144,7 @@ export function PurchaseDone({ projectId }: { projectId: string | null }) {
       ) : (
         <DialogContent className="gap-5 p-6 sm:max-w-2xl sm:p-8">
           <div className="flex items-start gap-3.5 pr-6">
-            <CircleCheck
-              aria-hidden
-              className="size-9 shrink-0 text-emerald-400"
-            />
+            <CircleCheck aria-hidden className="size-9 shrink-0 text-success" />
             <div>
               <DialogTitle className="text-2xl font-medium tracking-tight">
                 {done.title}
@@ -213,7 +210,7 @@ function SamOn({
     onClose();
     panel?.openChat();
   };
-  const button = "h-11 rounded-[10px] px-[18px] text-[15px]";
+  const button = "h-11 px-[18px] text-[15px]";
   const outline = `${button} font-normal`;
   const facts: { term: string; detail: ReactNode }[] = [
     {
@@ -231,7 +228,7 @@ function SamOn({
         <Link
           to={BILLING_ROUTE}
           onClick={onClose}
-          className="text-foreground/80 underline hover:text-foreground"
+          className="text-foreground underline underline-offset-4 hover:decoration-2"
         >
           Billing
         </Link>
@@ -268,7 +265,7 @@ function SamOn({
           </DialogDescription>
           <div className="mt-[22px] border-t border-border pt-5">
             <p className="text-xl font-semibold tracking-[-0.01em]">
-              <span className="text-primary">{SAM_RECORDS_HEADLINE}</span>{" "}
+              <span className="text-foreground">{SAM_RECORDS_HEADLINE}</span>{" "}
               behind every answer
             </p>
             <div className="mt-3.5">

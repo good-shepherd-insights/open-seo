@@ -95,7 +95,7 @@ export function PromptAnalysis({
           />
         </>
       ) : (
-        <div className="space-y-3 rounded-lg border border-border bg-card p-8 text-center">
+        <div className="space-y-3 rounded-[20px] border border-border bg-card p-8 text-center">
           <h2 className="text-sm font-medium">
             {history.rows.length
               ? "No executions in this period"

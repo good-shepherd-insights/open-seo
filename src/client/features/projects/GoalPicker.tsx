@@ -61,7 +61,7 @@ export function GoalPicker({
               key={goal}
               type="button"
               aria-pressed={on}
-              variant={on ? "default" : "outline"}
+              variant={on ? "ink" : "outline"}
               size="sm"
               onClick={() =>
                 update(
@@ -81,7 +81,7 @@ export function GoalPicker({
         <Button
           type="button"
           aria-pressed={otherOpen}
-          variant={otherOpen ? "default" : "outline"}
+          variant={otherOpen ? "ink" : "outline"}
           size="sm"
           onClick={() => {
             if (otherOpen) update(selected, "");

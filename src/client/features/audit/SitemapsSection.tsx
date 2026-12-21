@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, X } from "lucide-react";
-import { cn } from "cn";
+import { Check } from "lucide-react";
 import { QueryError } from "@/client/components/QueryState";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
 import { Input } from "@/client/components/ui/input";
@@ -67,68 +67,50 @@ function CheckList({
 }) {
   const check = { isPending: checking };
   return (
-    <ul
-      aria-label="Checks"
-      aria-live="polite"
-      className="border-t border-border"
-    >
-      {CHECK_NAMES.map((name, index) => {
-        const item = checks?.checks[index];
-        const why =
-          index === 3 && item?.state === "fail" && checks?.lastSubmit
-            ? `Sent ${formatWhen(checks.lastSubmit.sentAt)}. You can send again after ${formatWhen(checks.lastSubmit.nextAt)}.`
-            : item?.why;
-        return (
-          <li
-            key={name}
-            className="flex items-start gap-3 border-b border-border py-2.5"
-          >
-            <span
-              className={cn(
-                "mt-px inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-background",
-                item?.state === "pass"
-                  ? "bg-success"
-                  : item?.state === "fail"
-                    ? "bg-destructive"
-                    : "border-2 border-border",
-              )}
-            >
-              {item?.state === "pass" ? (
-                <Check aria-hidden className="size-3.5" strokeWidth={3} />
-              ) : item?.state === "fail" ? (
-                <X aria-hidden className="size-3.5" strokeWidth={3} />
-              ) : null}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block">{name}</span>
-              {why ? (
-                <span className="block text-sm text-destructive">{why}</span>
-              ) : null}
-            </span>
-            <span
-              className={cn(
-                "shrink-0 text-sm",
-                check.isPending
-                  ? "text-info"
+    <div className="rounded-3xl bg-muted p-3">
+      <ul
+        aria-label="Checks"
+        aria-live="polite"
+        className="divide-y divide-border rounded-xl border border-border bg-card"
+      >
+        {CHECK_NAMES.map((name, index) => {
+          const item = checks?.checks[index];
+          const why =
+            index === 3 && item?.state === "fail" && checks?.lastSubmit
+              ? `Sent ${formatWhen(checks.lastSubmit.sentAt)}. You can send again after ${formatWhen(checks.lastSubmit.nextAt)}.`
+              : item?.why;
+          return (
+            <li key={name} className="flex items-start gap-3 px-4 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block">{name}</span>
+                {why ? (
+                  <span className="block text-sm text-destructive">{why}</span>
+                ) : null}
+              </span>
+              <Badge
+                variant={
+                  check.isPending
+                    ? "secondary"
+                    : item?.state === "pass"
+                      ? "success"
+                      : item?.state === "fail"
+                        ? "destructive"
+                        : "secondary"
+                }
+              >
+                {check.isPending
+                  ? "Checking…"
                   : item?.state === "pass"
-                    ? "text-success"
+                    ? "Passed"
                     : item?.state === "fail"
-                      ? "text-destructive"
-                      : "text-muted-foreground",
-              )}
-            >
-              {check.isPending
-                ? "Checking…"
-                : item?.state === "pass"
-                  ? "Passed"
-                  : item?.state === "fail"
-                    ? "Did not pass"
-                    : "Not checked yet"}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+                      ? "Did not pass"
+                      : "Not checked yet"}
+              </Badge>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -217,7 +199,7 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
         <div className="min-w-0">
-          <h2 id="sitemaps-h" className="text-lg font-medium">
+          <h2 id="sitemaps-h" className="text-[17px] font-semibold">
             Sitemaps
           </h2>
           <p className="text-sm wrap-anywhere text-muted-foreground">
@@ -228,12 +210,13 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
         {canSubmit && panel === "none" ? (
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
             {locked ? (
-              <span className="text-sm text-amber-700 dark:text-warning">
+              <span className="text-sm text-warning">
                 Sent {formatWhen(last.sentAt)}. Opens again{" "}
                 {formatWhen(last.nextAt)}.
               </span>
             ) : null}
             <Button
+              variant="outline"
               disabled={locked}
               onClick={() => {
                 setUrl(url || base);
@@ -249,11 +232,11 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
       </div>
 
       {access.canManage && access.writesAvailable && !access.granted ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+        <div className="flex flex-col gap-3 rounded-3xl bg-muted p-5">
           <strong className="font-medium">
             Allow {PRODUCT_NAME} to submit sitemaps
           </strong>
-          <p className="max-w-3xl text-foreground/80">
+          <p className="max-w-3xl text-(--body)">
             Right now {PRODUCT_NAME} can only read Search Console. Sending a
             sitemap asks Google to come read your pages, which counts as a
             change, so Google needs your OK first. You can still read your
@@ -272,7 +255,11 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
             ]}
           />
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
-            <Button pending={grant.isPending} onClick={() => grant.mutate()}>
+            <Button
+              variant="outline"
+              pending={grant.isPending}
+              onClick={() => grant.mutate()}
+            >
               {grant.isPending ? "Opening Google…" : "Allow sitemap submits"}
             </Button>
             <span className="text-sm text-muted-foreground">
@@ -284,15 +271,15 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
       ) : null}
 
       {panel === "check" ? (
-        <div className="flex flex-col gap-3.5 rounded-lg border border-border p-4">
+        <div className="flex flex-col gap-3.5">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-            <h3 className="font-medium">Submit a sitemap</h3>
+            <h3 className="font-semibold">Submit a sitemap</h3>
             <span className="text-sm text-muted-foreground">
               Step 1 of 2: check it
             </span>
           </div>
           <div className="flex flex-wrap items-end gap-2.5">
-            <label className="flex min-w-0 flex-[1_1_320px] flex-col gap-1.5 text-sm text-foreground/80">
+            <label className="flex min-w-0 flex-[1_1_320px] flex-col gap-1.5 text-sm font-medium text-foreground">
               Sitemap address
               <Input
                 type="url"
@@ -349,7 +336,7 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
       {panel === "result" && sent ? (
         <div
           role="status"
-          className="flex flex-col gap-2.5 rounded-lg border border-success/60 p-4"
+          className="flex flex-col gap-2.5 rounded-xl bg-(--pill-done-bg) p-4"
         >
           <div className="flex items-center gap-2.5">
             <span className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-success text-background">
@@ -359,8 +346,8 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
               Sent to Google at {formatWhen(sent.sentAt)}
             </strong>
           </div>
-          <p className="wrap-anywhere text-foreground/80">{sent.url}</p>
-          <p className="max-w-3xl text-foreground/80">
+          <p className="wrap-anywhere text-(--body)">{sent.url}</p>
+          <p className="max-w-3xl text-(--body)">
             Google will read it on its own schedule, often within a few days.
             Its status shows in the list below after your next read.
           </p>
@@ -391,7 +378,7 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
           onClose={() => setConfirming(false)}
         >
           <p className="font-medium wrap-anywhere">{url.trim()}</p>
-          <p className="text-foreground/80">
+          <p className="text-(--body)">
             Google is asked to read it for {domain}. Nothing else in Search
             Console changes.
           </p>

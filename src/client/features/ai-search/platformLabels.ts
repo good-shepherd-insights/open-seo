@@ -5,31 +5,22 @@ const MENTION_PLATFORM_LABELS: Record<"chat_gpt" | "google", string> = {
   google: "Google AI Overview",
 };
 
-/**
- * Per-model accent colors. Applied as left-border + dot on response cards so
- * the model header is unambiguously separated from the markdown content that
- * follows. Values are Tailwind color tokens that work in light + dark themes.
- */
+/** Per-model dot colour on response cards; identifies the model in light + dark. */
 type ModelAccent = {
-  border: string;
   dot: string;
 };
 
 const MODEL_ACCENTS: Record<PromptExplorerModel, ModelAccent> = {
   chat_gpt: {
-    border: "border-l-emerald-500",
     dot: "bg-emerald-500",
   },
   claude: {
-    border: "border-l-orange-500",
     dot: "bg-orange-500",
   },
   gemini: {
-    border: "border-l-sky-500",
     dot: "bg-sky-500",
   },
   perplexity: {
-    border: "border-l-violet-500",
     dot: "bg-violet-500",
   },
 };

@@ -11,6 +11,7 @@ import {
   listCrawlerCredentials,
 } from "@/serverFunctions/crawlerAccess";
 import { isCrawlerAccessExpired } from "@/shared/crawler-access";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
   Table,
@@ -124,7 +125,9 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                           ? formatDate(credential.expiresAt)
                           : "Unknown"}
                         {isCrawlerAccessExpired(credential.expiresAt) && (
-                          <span className="ml-2 text-destructive">Expired</span>
+                          <Badge variant="destructive" className="ml-2">
+                            Expired
+                          </Badge>
                         )}
                       </TableCell>
                       <TableCell>

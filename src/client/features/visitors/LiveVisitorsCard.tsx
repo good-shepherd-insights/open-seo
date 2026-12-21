@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Radio } from "lucide-react";
 import { useState } from "react";
 import { CardShell } from "@/client/components/CardShell";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
@@ -44,8 +45,10 @@ export function LiveVisitorsCard({ projectId }: { projectId: string }) {
           People on the site in the last 30 minutes, by page and by device.
         </p>
         {!open ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-dashed border-border p-4">
-            <Button onClick={() => setOpen(true)}>Show live visitors</Button>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl bg-muted p-4">
+            <Button variant="outline" onClick={() => setOpen(true)}>
+              Show live visitors
+            </Button>
             <span className="min-w-0 flex-[1_1_260px] text-sm text-muted-foreground">
               Free. Refreshes every minute, only while this card is open.
               Closing it stops the refresh.
@@ -55,16 +58,13 @@ export function LiveVisitorsCard({ projectId }: { projectId: string }) {
           <>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {live.isFetching ? (
-                <span
-                  role="status"
-                  className="inline-flex items-center gap-2 text-sm text-info"
-                >
+                <Badge role="status" variant="secondary">
                   <span
                     aria-hidden
-                    className="size-2 rounded-full bg-current"
+                    className="size-1.5 rounded-full bg-current"
                   />
                   Reading Google Analytics
-                </span>
+                </Badge>
               ) : null}
               <span className="text-sm text-muted-foreground">
                 Refreshes every minute while open.
@@ -121,7 +121,7 @@ function PeopleList({
   const most = Math.max(1, ...rows.map((row) => row.people));
   return (
     <div
-      className={`flex min-w-0 flex-col gap-2 rounded-lg border border-border px-4 py-3 ${className}`}
+      className={`flex min-w-0 flex-col gap-2 rounded-xl border border-border px-4 py-3 ${className}`}
     >
       <h3 className="m-0 text-[15px] font-medium">{title}</h3>
       {rows.length === 0 ? (
@@ -145,7 +145,7 @@ function PeopleList({
                   </span>
                   <span
                     aria-hidden
-                    className="mt-1 block h-1.5 rounded-full bg-info/40"
+                    className="mt-1 block h-1.5 rounded-full bg-(--trend-bar)"
                     style={{ width: `${(row.people / most) * 100}%` }}
                   />
                 </td>

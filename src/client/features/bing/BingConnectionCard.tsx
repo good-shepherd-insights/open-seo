@@ -180,7 +180,7 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
             <div
               role="group"
               aria-label="Disconnect Bing?"
-              className="space-y-3 rounded-lg border border-destructive/50 p-4 text-sm"
+              className="space-y-3 rounded-xl bg-(--pill-failed-bg) p-4 text-sm"
             >
               <p className="font-medium">Disconnect Bing from {projectName}?</p>
               <p className="text-muted-foreground">
@@ -281,7 +281,7 @@ function BingStatusPill({
         pill === "Connected"
           ? "success"
           : pill === "Not connected" || pill === "Not available"
-            ? "outline"
+            ? "secondary"
             : "warning"
       }
     >

@@ -217,9 +217,7 @@ export function BiggestChangesCard({
             <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
               <ChangeTable
                 title="Gained clicks"
-                icon={
-                  <TrendingUp className="size-4 text-green-700 dark:text-success" />
-                }
+                icon={<TrendingUp className="size-4 text-success" />}
                 rows={changes.gained}
                 keyLabel={keyLabel}
                 emptyText={`No ${noun} gained clicks.`}
@@ -228,9 +226,7 @@ export function BiggestChangesCard({
               />
               <ChangeTable
                 title="Lost clicks"
-                icon={
-                  <TrendingDown className="size-4 text-red-700 dark:text-destructive" />
-                }
+                icon={<TrendingDown className="size-4 text-destructive" />}
                 rows={changes.lost}
                 keyLabel={keyLabel}
                 emptyText={`No ${noun} lost clicks.`}

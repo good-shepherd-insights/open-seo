@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { CopyButton } from "@/client/components/CopyButton";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
   Card,
@@ -235,6 +236,7 @@ function AgentRow({
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
           {showAdd && agent.kind === "link" ? (
             <Button
+              variant="outline"
               nativeButton={false}
               render={
                 <a
@@ -250,7 +252,7 @@ function AgentRow({
           ) : null}
           {showAdd && agent.kind !== "link" ? (
             <Button
-              variant={addLabel ? "default" : "outline"}
+              variant="outline"
               aria-expanded={openedAt !== null}
               onClick={() => onAdd(openedAt === null)}
             >
@@ -285,10 +287,10 @@ function AgentRow({
 function UseText({ lastUsedAt }: { lastUsedAt: string | null }) {
   const recent = usedRecently(lastUsedAt);
   return (
-    <span
-      className={`text-[13px] ${recent ? "text-success" : "text-muted-foreground"}`}
-    >
-      {recent ? "Connected" : "Not used recently"}
+    <span className="inline-flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
+      <Badge size="sm" variant={recent ? "success" : "secondary"}>
+        {recent ? "Connected" : "Not used recently"}
+      </Badge>
       {" · "}
       {lastUsedAt
         ? `last used ${formatRelativeTime(lastUsedAt)}`
@@ -298,14 +300,18 @@ function UseText({ lastUsedAt }: { lastUsedAt: string | null }) {
 }
 
 function StatusText({ status }: { status: AgentStatus }) {
-  const [title, detail, tone] =
+  const [title, detail, tone]: [
+    string,
+    string | null,
+    "success" | "secondary" | "destructive",
+  ] =
     status.status === "connected"
       ? [
           "Connected",
           status.lastUsedAt
             ? `Last used ${formatRelativeTime(status.lastUsedAt)}`
             : null,
-          "text-success",
+          "success",
         ]
       : status.status === "idle"
         ? [
@@ -313,7 +319,7 @@ function StatusText({ status }: { status: AgentStatus }) {
             status.lastUsedAt
               ? `Last used ${formatRelativeTime(status.lastUsedAt)}. Signed in, but no calls in the last 7 days.`
               : "Signed in, but it hasn’t made a call yet.",
-            "text-muted-foreground",
+            "secondary",
           ]
         : status.status === "disconnected"
           ? [
@@ -321,24 +327,24 @@ function StatusText({ status }: { status: AgentStatus }) {
               status.at
                 ? `Disconnected ${formatDay(status.at)}.`
                 : "Disconnected from the agent’s side.",
-              "text-muted-foreground",
+              "secondary",
             ]
           : status.status === "expired"
             ? [
                 "Sign-in expired",
                 `${status.at ? `Expired ${formatDay(status.at)}. ` : ""}Your agent can’t reach your data until you reconnect.`,
-                "text-destructive",
+                "destructive",
               ]
             : status.status === "failed"
               ? [
                   "Couldn’t connect",
                   `${status.reason ?? "Sign-in didn’t finish"}${status.at ? ` at ${formatMoment(status.at)}` : ""}.`,
-                  "text-destructive",
+                  "destructive",
                 ]
-              : ["Not connected", null, "text-muted-foreground"];
+              : ["Not connected", null, "secondary"];
   return (
-    <div role="status">
-      <p className={`text-sm ${tone}`}>{title}</p>
+    <div role="status" className="flex flex-col items-start gap-1">
+      <Badge variant={tone}>{title}</Badge>
       {detail ? (
         <p className="text-[13px] text-muted-foreground">{detail}</p>
       ) : null}

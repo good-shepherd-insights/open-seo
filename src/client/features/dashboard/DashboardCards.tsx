@@ -104,7 +104,7 @@ export function GscCard({
         <DateRangeSelect
           value={dateRange}
           onChange={setDateRange}
-          triggerClassName="border-transparent bg-transparent pl-2 pr-1.5 font-normal text-muted-foreground hover:bg-foreground/5"
+          triggerClassName="border-transparent bg-transparent pl-2 pr-1.5 font-normal text-muted-foreground hover:bg-accent"
         />
       }
       meta={[

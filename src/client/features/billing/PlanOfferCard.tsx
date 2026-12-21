@@ -27,11 +27,11 @@ export function PlanOfferCard({
   children: ReactNode;
 }) {
   return (
-    <Card size="lg" className={cn(highlighted && "border-primary!")}>
+    <Card size="lg" className={cn(highlighted && "border-foreground!")}>
       <CardContent className="flex flex-1 flex-col gap-6">
         <div className="space-y-4">
           <div className="space-y-1">
-            <h2 className="text-xl font-medium">{offer.name}</h2>
+            <h2 className="text-xl font-semibold">{offer.name}</h2>
             {description ? (
               <p className="text-sm text-muted-foreground">{description}</p>
             ) : null}
@@ -40,7 +40,7 @@ export function PlanOfferCard({
               the price instead of at the end of the list. */}
           <div className="space-y-1">
             <p className="flex items-baseline gap-1">
-              <span className="text-4xl tracking-tight">
+              <span className="text-4xl font-bold tracking-[-0.02em] tabular-nums">
                 ${priceUsd.toLocaleString()}
               </span>
               <span className="text-sm text-muted-foreground">/{period}</span>
@@ -56,7 +56,7 @@ export function PlanOfferCard({
             <li key={item} className="flex gap-2.5">
               <Check
                 aria-hidden
-                className="mt-0.5 size-4 shrink-0 text-primary"
+                className="mt-0.5 size-4 shrink-0 text-foreground"
               />
               {item}
             </li>
@@ -74,7 +74,7 @@ export function PlanDetails() {
   return (
     <div className="mx-auto max-w-md border-t border-border pt-7">
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">30-day money-back guarantee</h2>
+        <h2 className="text-lg font-semibold">30-day money-back guarantee</h2>
         <p>
           Not for you? Email us within 30 days of your charge and we&rsquo;ll
           refund your subscription. Cancel anytime. Powered by Stripe.

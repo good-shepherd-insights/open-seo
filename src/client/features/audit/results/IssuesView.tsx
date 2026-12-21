@@ -20,12 +20,6 @@ type AuditRef = { projectId: string; auditId: string };
 
 const MAX_RENDERED_URLS = 100;
 
-const SEVERITY_RULE: Record<IssueSeverity, string> = {
-  critical: "border-l-destructive/60",
-  warning: "border-l-warning/60",
-  info: "border-l-info/60",
-};
-
 const SEVERITY_LABEL: Record<IssueSeverity, string> = {
   critical: "Critical",
   warning: "Warning",
@@ -159,13 +153,7 @@ function IssueRow({
   const analyze = useAnalyzeWithSam(`${group.title} issue`);
 
   return (
-    <div
-      className={
-        open
-          ? `border-l-2 ${SEVERITY_RULE[group.severity]} bg-muted/30`
-          : "border-l-2 border-l-transparent"
-      }
-    >
+    <div className={open ? "bg-muted/30" : undefined}>
       <button
         type="button"
         className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50 transition-colors"
@@ -198,7 +186,7 @@ function IssueRow({
           {group.howToFix && (
             <p className="text-sm max-w-prose">
               <span className="font-medium">How to fix: </span>
-              <span className="text-foreground/80">{group.howToFix}</span>
+              <span className="text-(--body)">{group.howToFix}</span>
             </p>
           )}
           {analyze.insight}
@@ -251,7 +239,7 @@ function AffectedUrlList({
                 className="px-3 py-1.5 text-sm flex flex-col gap-0.5 border-b border-border last:border-b-0"
               >
                 <a
-                  className="text-foreground/80 truncate hover:underline"
+                  className="text-(--body) truncate hover:underline"
                   href={issue.pageUrl}
                   target="_blank"
                   rel="noreferrer"

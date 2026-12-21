@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { CardShell } from "@/client/components/CardShell";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
@@ -48,7 +49,7 @@ const METRIC_ICONS: Record<Ga4BuilderReport["metrics"][number], LucideIcon> = {
 };
 
 const choiceClass =
-  "h-11 rounded-lg border border-border px-3.5 text-sm text-muted-foreground aria-pressed:border-primary aria-pressed:font-semibold aria-pressed:text-foreground";
+  "h-11 rounded-lg border border-border px-3.5 text-sm text-muted-foreground aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground";
 
 /** "Visitors and visits", "Visitors, visits and page views". */
 function listWords(labels: string[]): string {
@@ -147,12 +148,12 @@ export function ReportBuilderCard({
                 <ToggleGroupItem
                   key={metric}
                   value={metric}
-                  className="group/tile flex h-auto min-h-28 flex-col items-start justify-start gap-1 rounded-lg border border-border px-3.5 py-3 text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-muted"
+                  className="group/tile flex h-auto min-h-28 flex-col items-start justify-start gap-1 rounded-lg border border-border px-3.5 py-3 text-left whitespace-normal aria-pressed:border-foreground aria-pressed:bg-accent"
                 >
                   <span className="flex w-full items-center justify-between">
                     <Icon className="size-5" aria-hidden />
                     <Check
-                      className="hidden size-4 text-primary group-aria-pressed/tile:block"
+                      className="hidden size-4 text-foreground group-aria-pressed/tile:block"
                       aria-hidden
                     />
                   </span>
@@ -258,16 +259,13 @@ export function ReportBuilderCard({
           {running ? (
             <>
               <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
-                <span
-                  role="status"
-                  className="inline-flex items-center gap-2 text-sm text-info"
-                >
+                <Badge role="status" variant="secondary">
                   <span
                     aria-hidden
-                    className="size-2 rounded-full bg-current"
+                    className="size-1.5 rounded-full bg-current"
                   />
                   Reading Google Analytics
-                </span>
+                </Badge>
                 <Button variant="outline" className="ml-auto" onClick={cancel}>
                   Cancel
                 </Button>
@@ -324,7 +322,7 @@ export function ReportBuilderCard({
               )}
             </>
           ) : (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-5 py-9 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-3xl bg-muted px-5 py-9 text-center">
               <Table2 className="size-10 text-muted-foreground" aria-hidden />
               <strong className="font-medium">
                 Pick what to count and press Run

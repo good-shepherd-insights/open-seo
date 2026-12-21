@@ -290,7 +290,7 @@ export function DataTable<TData>({
                     data-active={row.id === activeRowId ? "" : undefined}
                     className={
                       onRowClick
-                        ? "cursor-pointer data-active:bg-primary/5 data-active:shadow-[inset_2px_0_0_var(--color-primary)]"
+                        ? "cursor-pointer data-active:bg-accent data-active:shadow-[inset_2px_0_0_var(--color-foreground)]"
                         : undefined
                     }
                     onClick={

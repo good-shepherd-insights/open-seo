@@ -100,7 +100,7 @@ export function BingSitePicker({
   }
   if (notListed || sites.length === 0) {
     return (
-      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+      <div className="space-y-3 rounded-3xl bg-muted p-5 text-sm">
         <h3 className="font-semibold">
           {projectHost ?? "Your site"} isn't in Bing Webmaster Tools yet
         </h3>

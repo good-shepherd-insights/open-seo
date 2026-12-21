@@ -48,12 +48,12 @@ function shareDescription(summary: string, domain: string | null): string {
   return text;
 }
 
-// The app's own light and dark palettes (app.css), so the bar matches the
+// The app's own light and dark palettes (theme.css), so the bar matches the
 // product without loading its stylesheet. Dark follows the OS: an anonymous
 // reader has no stored preference.
 const STYLES = `
-:root{color-scheme:light dark;--bg:oklch(97% 0 0);--surface:oklch(100% 0 0);--border:oklch(92% 0 0);--text:oklch(20% 0 0);--muted:oklch(20% 0 0 / .5);--primary:oklch(50% 0.12 262);--primary-text:oklch(100% 0 0);--ghost-hover:oklch(20% 0 0 / .08)}
-@media (prefers-color-scheme:dark){:root{--bg:oklch(12% 0 0);--surface:oklch(18% 0 0);--border:oklch(27% 0 0);--text:oklch(92% 0 0);--muted:oklch(92% 0 0 / .5);--primary:oklch(66% 0.12 262);--ghost-hover:oklch(92% 0 0 / .1)}}
+:root{color-scheme:light dark;--bg:#faf9f7;--surface:#fff;--border:#e7e5e0;--text:#16171b;--muted:#6a6c72;--primary:#ffb612;--primary-text:#16171b;--ghost-hover:#f0eeea}
+@media (prefers-color-scheme:dark){:root{--bg:#141518;--surface:#1c1e22;--border:#2c2f35;--text:#f2f3f5;--muted:#9aa0aa;--ghost-hover:#2c2f35}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -63,7 +63,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 h1{margin:0;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{margin:0;font-size:12px;color:var(--muted)}
 .actions{display:flex;flex-shrink:0;align-items:center;gap:8px}
-.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid transparent;border-radius:6px;font:inherit;font-weight:600;color:inherit;background:transparent;cursor:pointer;text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid transparent;border-radius:999px;font:inherit;font-weight:600;color:inherit;background:transparent;cursor:pointer;text-decoration:none}
 .btn:hover{background:var(--ghost-hover)}
 .btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}
 .btn.primary:hover{filter:brightness(.92)}

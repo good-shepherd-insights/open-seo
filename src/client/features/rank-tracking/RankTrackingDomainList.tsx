@@ -161,7 +161,7 @@ export function RankTrackingDomainList({
       <Card className="gap-0 py-0">
         <CardHeader className="px-5 pt-4 pb-3">
           <CardTitle>
-            <h2 className="text-sm font-semibold">Tracked Domains</h2>
+            <h2 className="text-[17px] font-semibold">Tracked Domains</h2>
           </CardTitle>
           <CardAction className="flex items-center gap-3 self-center">
             {analyze.button}

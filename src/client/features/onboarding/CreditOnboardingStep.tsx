@@ -7,6 +7,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/client/components/ui/alert";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
@@ -151,8 +152,8 @@ export function CreditOnboardingStep({
                   className={cn(
                     "w-full rounded-xl border p-4 text-left transition-colors",
                     on
-                      ? "border-2 border-primary bg-muted"
-                      : "border-border hover:bg-muted/50",
+                      ? "border-2 border-foreground bg-accent"
+                      : "border-border hover:bg-accent/60",
                   )}
                 >
                   <span className="flex items-baseline justify-between gap-3">
@@ -163,9 +164,9 @@ export function CreditOnboardingStep({
                     {option.note}
                   </span>
                   {option.badge && (
-                    <span className="mt-2 inline-block rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
+                    <Badge variant="soft" className="mt-2">
                       {option.badge}
-                    </span>
+                    </Badge>
                   )}
                 </button>
               );

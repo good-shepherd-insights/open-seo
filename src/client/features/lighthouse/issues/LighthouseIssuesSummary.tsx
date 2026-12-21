@@ -26,7 +26,7 @@ export function LighthouseIssuesSummary({
         </div>
       ) : null}
       {metricItems.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 rounded-lg border border-border bg-muted/30 px-4 py-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 rounded-2xl bg-muted px-4 py-3">
           {metricItems.map((metric) => (
             <div
               key={metric.label}

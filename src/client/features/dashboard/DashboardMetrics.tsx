@@ -11,11 +11,7 @@ import { formatCount } from "@/client/features/search-performance/SearchPerforma
 
 function changeClass(change: number | null): string {
   if (!change) return "text-muted-foreground";
-  // The --success and --destructive tokens are too light for small text on a
-  // white card.
-  return change > 0
-    ? "text-green-700 dark:text-success"
-    : "text-red-700 dark:text-destructive";
+  return change > 0 ? "text-success" : "text-destructive";
 }
 
 function changeLabel(change: number | null): string {
@@ -37,10 +33,15 @@ export function MetricRow({
   }[];
 }) {
   return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-3">
+    <dl
+      className={cn(
+        "grid gap-px overflow-hidden rounded-xl border border-border bg-border",
+        metrics.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2",
+      )}
+    >
       {metrics.map((metric) => (
-        <div key={metric.label}>
-          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div key={metric.label} className="bg-card px-5 py-4">
+          <dt className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
             {metric.label}
             {metric.dotClass ? (
               <span
@@ -49,12 +50,15 @@ export function MetricRow({
               />
             ) : null}
           </dt>
-          <dd className="mt-1 text-xl leading-7 font-semibold tabular-nums">
+          <dd className="mt-1 text-[2rem] leading-[2.3rem] font-bold tracking-[-0.02em] tabular-nums">
             {metric.value}
           </dd>
           {metric.change === undefined ? null : (
             <dd
-              className={cn("text-xs tabular-nums", changeClass(metric.change))}
+              className={cn(
+                "text-[13px] tabular-nums",
+                changeClass(metric.change),
+              )}
             >
               {changeLabel(metric.change)}
             </dd>
@@ -68,11 +72,11 @@ export function MetricRow({
 export function MetricsSkeleton() {
   return (
     <div className="flex flex-1 flex-col gap-4" aria-busy>
-      <div className="flex flex-wrap gap-x-6 gap-y-3">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="space-y-2">
+          <div key={index} className="space-y-2 bg-card px-5 py-4">
             <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-6 w-14" />
+            <Skeleton className="h-9 w-16" />
           </div>
         ))}
       </div>

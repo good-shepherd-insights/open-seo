@@ -178,7 +178,7 @@ function LaunchOptions({
   maxPagesLimit,
 }: Props) {
   return (
-    <Field className="rounded-lg border border-border p-3">
+    <Field className="rounded-2xl bg-muted p-3">
       <FieldLabel htmlFor="audit-max-pages">Max pages</FieldLabel>
       <launchForm.Field name="maxPagesInput">
         {(field) => (
@@ -219,7 +219,7 @@ function LaunchOptions({
 
 function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
   return (
-    <Field className="rounded-lg border border-border p-3">
+    <Field className="rounded-2xl bg-muted p-3">
       <div className="flex items-center gap-2">
         <launchForm.Field name="runLighthouse">
           {(field) => (
@@ -260,7 +260,7 @@ function RenderingOptions({
   canRenderJavaScript,
 }: Pick<Props, "launchForm" | "maxPagesLimit" | "canRenderJavaScript">) {
   return (
-    <Field className="rounded-lg border border-border p-3">
+    <Field className="rounded-2xl bg-muted p-3">
       <div className="flex items-center gap-2">
         <launchForm.Field name="renderJavaScript">
           {(field) => (

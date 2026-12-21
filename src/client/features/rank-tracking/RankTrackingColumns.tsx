@@ -193,9 +193,7 @@ function PinButton({
       aria-label={label}
       aria-pressed={pinned}
       title={label}
-      className={
-        pinned ? "text-amber-500 hover:text-amber-600" : "text-muted-foreground"
-      }
+      className={pinned ? "text-foreground" : "text-muted-foreground"}
     >
       <Star className={pinned ? "fill-current" : undefined} />
     </Button>

@@ -72,18 +72,15 @@ function BingNotConnected({ projectId }: { projectId: string }) {
   return (
     <Card size="lg">
       <CardContent className="space-y-4">
-        <h2 className="text-lg font-medium">Bing isn't connected yet</h2>
+        <h2 className="text-[17px] font-semibold">Bing isn't connected yet</h2>
         <p className="text-sm">
           Connect Bing Webmaster Tools to see how people find your site on Bing,
           next to what Google shows you. Here's what Bing adds:
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           {PITCH.map(({ icon: Icon, title, text }) => (
-            <div
-              key={title}
-              className="space-y-2 rounded-lg border border-border p-4"
-            >
-              <Icon className="size-5 text-primary" aria-hidden />
+            <div key={title} className="space-y-2 rounded-2xl bg-muted p-4">
+              <Icon className="size-5 text-foreground" aria-hidden />
               <h3 className="text-sm font-medium">{title}</h3>
               <p className="text-sm text-muted-foreground">{text}</p>
             </div>
@@ -249,15 +246,17 @@ export function BingView({
           <Card size="lg">
             <CardContent className="space-y-4">
               <div className="flex flex-wrap items-baseline gap-x-3">
-                <h2 className="text-lg font-medium">Google and Bing totals</h2>
+                <h2 className="text-[17px] font-semibold">
+                  Google and Bing totals
+                </h2>
                 <span className="text-sm text-muted-foreground">
                   Last 28 days
                 </span>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
-                <div className="space-y-3 rounded-lg border border-border p-4">
+                <div className="space-y-3 rounded-3xl bg-muted p-5">
                   <div>
-                    <h3 className="font-medium">Google</h3>
+                    <h3 className="font-semibold">Google</h3>
                     <p className="text-sm text-muted-foreground">
                       Search Console
                     </p>
@@ -303,9 +302,9 @@ export function BingView({
                     />
                   )}
                 </div>
-                <div className="space-y-3 rounded-lg border border-border p-4">
+                <div className="space-y-3 rounded-3xl bg-muted p-5">
                   <div>
-                    <h3 className="font-medium">Bing</h3>
+                    <h3 className="font-semibold">Bing</h3>
                     <p className="break-all text-sm text-muted-foreground">
                       Bing Webmaster Tools
                       {connectionQuery.data?.siteUrl
@@ -337,7 +336,10 @@ export function BingView({
                           }
                         />
                         {reportQuery.isPending ? (
-                          <p role="status" className="text-sm text-primary">
+                          <p
+                            role="status"
+                            className="text-sm text-muted-foreground"
+                          >
                             Reading from Bing…
                           </p>
                         ) : null}

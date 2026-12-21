@@ -34,7 +34,7 @@ export const TopNav = memo(function TopNav({
         <GetStartedNavItem
           projectId={projectId}
           className={tabClass}
-          activeClassName="border-primary text-foreground"
+          activeClassName="border-foreground font-semibold text-foreground"
         />
       ) : null}
       {groups.map((group) => (
@@ -64,8 +64,8 @@ const TopNavGroup = memo(function TopNavGroup({
 }) {
   const className = cn(
     tabClass,
-    activePage && "border-primary text-foreground",
-    featured && "font-semibold text-primary hover:text-primary",
+    activePage && "border-foreground font-semibold text-foreground",
+    featured && "font-semibold text-foreground",
   );
   const [only] = items;
   if (placeholder) {
@@ -97,7 +97,7 @@ const TopNavGroup = memo(function TopNavGroup({
               key={link.to}
               render={<Link {...link} />}
               aria-current={active ? "page" : undefined}
-              className={active ? "text-primary" : undefined}
+              className={active ? "font-semibold" : undefined}
             >
               {name}
             </DropdownMenuItem>

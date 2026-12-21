@@ -63,7 +63,7 @@ export function SamFeatureGrid({ compact = false }: { compact?: boolean }) {
         >
           <span
             aria-hidden
-            className="inline-flex size-9 flex-none items-center justify-center rounded-[10px] bg-secondary text-primary"
+            className="inline-flex size-9 flex-none items-center justify-center rounded-[10px] bg-secondary text-foreground"
           >
             <Icon />
           </span>

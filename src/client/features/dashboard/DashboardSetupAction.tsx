@@ -168,7 +168,7 @@ export function DashboardSetupAction({
             <p className="text-sm text-muted-foreground">
               <Link
                 to="/ai"
-                className="text-primary underline-offset-4 hover:underline"
+                className="text-foreground underline underline-offset-4 hover:decoration-2"
               >
                 Connect your agent
               </Link>

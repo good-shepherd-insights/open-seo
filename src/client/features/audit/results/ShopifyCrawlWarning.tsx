@@ -196,7 +196,7 @@ export function ShopifyCrawlWarning({
         <div className="flex flex-wrap items-center gap-4">
           {rerunButton}
           <a
-            className="text-primary underline underline-offset-3"
+            className="text-foreground underline underline-offset-4 hover:decoration-2"
             href={SHOPIFY_CRAWLER_ACCESS_DOC_URL}
             target="_blank"
             rel="noreferrer"

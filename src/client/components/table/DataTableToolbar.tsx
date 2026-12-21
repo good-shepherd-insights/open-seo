@@ -140,7 +140,7 @@ export function DataTableFilterPanel({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-3 border-b border-border bg-foreground/[0.02] px-4 py-3">
+    <div className="space-y-3 border-b border-border bg-muted px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold">Refine results</p>

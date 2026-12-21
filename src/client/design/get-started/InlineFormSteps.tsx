@@ -81,6 +81,7 @@ export function InlineKeywordsStep({ projectId }: { projectId: string }) {
         />
         <Button
           type="submit"
+          variant="outline"
           disabled={!keyword.trim()}
           pending={save.isPending}
         >
@@ -134,7 +135,7 @@ export function InlineRankTrackingStep({
         <RankConfigSetup projectId={projectId} config={config} />
       ) : (
         <div>
-          <Button onClick={() => setAdding(true)}>
+          <Button variant="outline" onClick={() => setAdding(true)}>
             <Plus data-icon="inline-start" />
             Add Domain
           </Button>
@@ -208,6 +209,7 @@ function RankConfigSetup({
           Add Keywords
         </Button>
         <Button
+          variant="outline"
           disabled={keywordCount === 0 || isBusy}
           pending={isPending}
           onClick={() => setConfirming(true)}
@@ -277,7 +279,7 @@ export function InlineLocalSeoStep({ projectId }: { projectId: string }) {
         <LocalTrackerSetup projectId={projectId} trackerId={trackerId} />
       ) : (
         <div>
-          <Button onClick={() => setAdding(true)}>
+          <Button variant="outline" onClick={() => setAdding(true)}>
             <Plus data-icon="inline-start" />
             Add Business
           </Button>

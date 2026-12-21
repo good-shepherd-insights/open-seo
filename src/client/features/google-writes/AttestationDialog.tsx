@@ -73,10 +73,7 @@ export function AttestationDialog({
             <span>{attestation}</span>
           </label>
           {agreed ? null : (
-            <p
-              aria-live="polite"
-              className="text-xs text-amber-700 dark:text-warning"
-            >
+            <p aria-live="polite" className="text-xs text-warning">
               Tick the box to turn on {sendLabel}.
             </p>
           )}

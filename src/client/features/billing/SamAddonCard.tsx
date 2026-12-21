@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { ErrorState } from "@/client/components/ErrorState";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
   Card,
@@ -50,15 +51,19 @@ export function SamAddonCard({
   return (
     <Card size="lg">
       <CardHeader>
-        <CardTitle className="font-medium text-foreground/80">
+        <CardTitle>
           <h2>SAM</h2>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <p className="text-xl font-medium tracking-tight">
-            {active ? "Active" : `$${SAM_ADDON_OFFER.priceUsd}/month`}
-          </p>
+          {active ? (
+            <Badge variant="success">Active</Badge>
+          ) : (
+            <p className="text-xl font-bold tracking-[-0.02em] tabular-nums">
+              ${SAM_ADDON_OFFER.priceUsd}/month
+            </p>
+          )}
           <p className="text-muted-foreground">
             Includes ${SAM_ADDON_OFFER.monthlyCreditsUsd} of SAM credits each
             month
@@ -66,7 +71,7 @@ export function SamAddonCard({
         </div>
         {canManage ? (
           <Button
-            variant={active ? "outline" : "default"}
+            variant={active ? "outline" : "ink"}
             pending={open.isPending}
             disabled={open.isPending}
             onClick={() => open.mutate()}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QueryState } from "@/client/components/QueryState";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Checkbox } from "@/client/components/ui/checkbox";
 import { Input } from "@/client/components/ui/input";
@@ -190,13 +191,13 @@ function Picker({
         </Button>
         <p
           aria-live="polite"
-          className={`ml-auto flex min-h-11 items-center text-sm ${selected >= limit ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}
+          className={`ml-auto flex min-h-11 items-center text-sm ${selected >= limit ? "text-warning" : "text-muted-foreground"}`}
         >
           {selected} of {limit} pages selected
         </p>
       </div>
       {capNote ? (
-        <p role="status" className="text-sm text-amber-600 dark:text-amber-400">
+        <p role="status" className="text-sm text-warning">
           {capNote}
         </p>
       ) : null}
@@ -235,10 +236,12 @@ function Picker({
                   <td className="py-2 pr-3.5 text-sm text-muted-foreground">
                     {page.template}
                   </td>
-                  <td
-                    className={`py-2 text-sm ${done ? "text-emerald-700 dark:text-emerald-400" : on ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}
-                  >
-                    {done ? "Tested" : on ? "Will be tested" : "Not tested"}
+                  <td className="py-2">
+                    <Badge
+                      variant={done ? "success" : on ? "warning" : "secondary"}
+                    >
+                      {done ? "Tested" : on ? "Will be tested" : "Not tested"}
+                    </Badge>
                   </td>
                 </tr>
               );

@@ -273,7 +273,7 @@ function SourceRow({
           <SafeExternalLink
             url={row.url || `https://${row.domain}`}
             label={row.title || row.url || row.domain}
-            className="flex items-start gap-1.5 break-all text-sm text-primary hover:underline"
+            className="flex items-start gap-1.5 break-all text-sm text-foreground underline underline-offset-4 hover:decoration-2"
           />
           <p className="mt-1 text-xs text-muted-foreground">{row.domain}</p>
         </TableCell>

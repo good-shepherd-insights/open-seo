@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { QueryError } from "@/client/components/QueryState";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
@@ -24,12 +25,13 @@ type SitemapRow = Extract<
 const plural = (count: number, word: string) =>
   `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
 
-function status(row: SitemapRow): [string, string] {
-  if (row.errors > 0)
-    return ["Google couldn’t read all of it", "text-destructive"];
-  if (row.isPending) return ["Waiting for Google", "text-info"];
-  if (!row.lastDownloaded) return ["Not read yet", "text-muted-foreground"];
-  return ["Read by Google", "text-success"];
+function status(
+  row: SitemapRow,
+): [string, "success" | "secondary" | "destructive" | "warning"] {
+  if (row.errors > 0) return ["Google couldn’t read all of it", "destructive"];
+  if (row.isPending) return ["Waiting for Google", "warning"];
+  if (!row.lastDownloaded) return ["Not read yet", "secondary"];
+  return ["Read by Google", "success"];
 }
 
 function problems(row: SitemapRow) {
@@ -61,7 +63,7 @@ export function SitemapsTable({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-        <h3 className="font-medium">Your sitemaps in Search Console</h3>
+        <h3 className="font-semibold">Your sitemaps in Search Console</h3>
         {list.isFetching ? (
           <span role="status" className="text-sm text-info">
             Reading sitemaps from Search Console…
@@ -94,8 +96,10 @@ export function SitemapsTable({
                 >
                   {sentRow.url}
                 </TableCell>
-                <TableCell className={cn(cell, "text-info")}>
-                  Sent {formatWhen(sentRow.sentAt)}, waiting for Google
+                <TableCell className={cell}>
+                  <Badge variant="warning">
+                    Sent {formatWhen(sentRow.sentAt)}, waiting for Google
+                  </Badge>
                 </TableCell>
                 <TableCell
                   className={cn(cell, "text-right text-muted-foreground")}
@@ -127,7 +131,9 @@ export function SitemapsTable({
                       >
                         {row.path}
                       </TableCell>
-                      <TableCell className={cn(cell, tone)}>{label}</TableCell>
+                      <TableCell className={cell}>
+                        <Badge variant={tone}>{label}</Badge>
+                      </TableCell>
                       <TableCell
                         className={cn(cell, "text-right tabular-nums")}
                       >
@@ -147,7 +153,7 @@ export function SitemapsTable({
                           row.errors > 0
                             ? "text-destructive"
                             : row.warnings > 0
-                              ? "text-amber-700 dark:text-warning"
+                              ? "text-warning"
                               : "text-muted-foreground",
                         )}
                       >

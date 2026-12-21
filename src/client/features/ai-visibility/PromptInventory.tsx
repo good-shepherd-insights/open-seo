@@ -217,7 +217,7 @@ export function PromptInventory({
                           <Link
                             to="/p/$projectId/ai-visibility/prompts/$promptId"
                             params={{ projectId, promptId: prompt.id }}
-                            className="whitespace-pre-wrap text-sm font-medium underline-offset-4 hover:text-primary hover:underline"
+                            className="whitespace-pre-wrap text-sm font-medium underline-offset-4 hover:underline"
                             data-ph-mask
                             // The row navigates too; this keeps new-tab clicks to one tab.
                             onClick={(event) => event.stopPropagation()}

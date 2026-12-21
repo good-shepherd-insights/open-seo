@@ -18,7 +18,7 @@ export function GscPropertySetupHelp({
 }) {
   return (
     <>
-      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+      <div className="space-y-3 rounded-3xl bg-muted p-4 text-sm">
         <h2 className="font-semibold">We couldn’t find your website</h2>
         <p className="break-words text-muted-foreground">
           We checked{" "}

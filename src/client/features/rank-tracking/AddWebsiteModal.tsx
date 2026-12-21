@@ -259,7 +259,7 @@ function AddWebsiteForm({
             ) : (
               <div className="flex flex-col gap-1.5">
                 <span className={LABEL}>Website</span>
-                <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border bg-background px-3.5">
+                <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border bg-card px-3.5">
                   <span className="truncate font-medium">{values.domain}</span>
                   <button
                     type="button"

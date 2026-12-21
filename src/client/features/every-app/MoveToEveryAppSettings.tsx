@@ -49,7 +49,7 @@ export function MoveToEveryAppSettings() {
             Get team sign-in and all your apps in one place. Every project,
             history and chat moves over intact.{" "}
             <a
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-foreground underline underline-offset-4 hover:decoration-2"
               href="https://everyapp.com/docs/apps/openseo"
               target="_blank"
               rel="noreferrer"
@@ -108,7 +108,7 @@ function MoveDialog({ onClose }: { onClose: () => void }) {
                 <Button
                   variant="outline"
                   aria-pressed={path === GatewayPath.SetUp}
-                  className="aria-pressed:border-primary aria-pressed:bg-primary/10"
+                  className="aria-pressed:border-foreground aria-pressed:bg-accent"
                   onClick={() => setPath(GatewayPath.SetUp)}
                 >
                   Set up my Gateway
@@ -116,7 +116,7 @@ function MoveDialog({ onClose }: { onClose: () => void }) {
                 <Button
                   variant="outline"
                   aria-pressed={path === GatewayPath.Existing}
-                  className="aria-pressed:border-primary aria-pressed:bg-primary/10"
+                  className="aria-pressed:border-foreground aria-pressed:bg-accent"
                   onClick={() => setPath(GatewayPath.Existing)}
                 >
                   I have a Gateway
@@ -162,7 +162,7 @@ function GatewaySetupSteps({ onReady }: { onReady: () => void }) {
         <p className="text-sm text-muted-foreground">
           Needs{" "}
           <a
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
             href="https://dash.cloudflare.com/"
             target="_blank"
             rel="noreferrer"
@@ -281,7 +281,7 @@ function MoveDone({ origin }: { origin: string }) {
         </li>
       </ul>
       <a
-        className="inline-block font-medium text-primary underline-offset-4 hover:underline"
+        className="inline-block font-medium text-foreground underline underline-offset-4 hover:decoration-2"
         href={origin}
         target="_blank"
         rel="noreferrer"

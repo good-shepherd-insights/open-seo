@@ -197,7 +197,7 @@ function PromptTrackingContent({
         <>
           {progress.error && <AiQueryError error={progress.error} />}
           {/* One card, like rank tracking: tracker header, trend, then tabs. */}
-          <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-border bg-card">
             <div className="space-y-3 px-4 pt-4 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">

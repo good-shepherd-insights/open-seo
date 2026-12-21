@@ -58,7 +58,7 @@ export function ActionPlanStrip({
     <div className="space-y-3">
       <section
         aria-label="Your action plan"
-        className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-xl border border-border bg-card px-5 py-4"
+        className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[20px] border border-border bg-card px-5 py-4"
       >
         <div className="flex min-w-[200px] flex-[0_1_240px] flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3">
@@ -81,7 +81,7 @@ export function ActionPlanStrip({
                   key={step.key}
                   className={cn(
                     "h-1.5 flex-1 rounded-full",
-                    done.has(step.key) ? "bg-primary" : "bg-muted",
+                    done.has(step.key) ? "bg-foreground" : "bg-muted",
                   )}
                 />
               ))}
@@ -213,7 +213,7 @@ function MakePlanPanel({
   return (
     <section
       aria-labelledby="make-plan-title"
-      className="flex flex-col gap-5 rounded-xl border bg-card p-5"
+      className="flex flex-col gap-5 rounded-[20px] border bg-card p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 max-w-160">

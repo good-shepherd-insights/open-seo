@@ -58,15 +58,20 @@ export function RecentSearches<TItem extends { timestamp: number }>({
   }
 
   const list = (
-    <ul className={cn("grid gap-2", embedded && "md:grid-cols-2")}>
+    <ul
+      className={cn(
+        "grid gap-2 rounded-3xl bg-muted p-3",
+        embedded && "md:grid-cols-2",
+      )}
+    >
       {items.map((item) => (
         <li
           key={item.timestamp}
-          className="group flex min-w-0 items-center gap-2 rounded-lg border border-border p-2"
+          className="group flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-2 py-1.5"
         >
           {renderLink(item, {
             className:
-              "flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-left transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50",
+              "flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
             children: (
               <>
                 <Clock
@@ -85,7 +90,7 @@ export function RecentSearches<TItem extends { timestamp: number }>({
             ),
           })}
           <div className="flex shrink-0 items-center gap-1">
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[13px] text-muted-foreground">
               {new Date(item.timestamp).toLocaleDateString(undefined, {
                 month: "short",
                 day: "numeric",

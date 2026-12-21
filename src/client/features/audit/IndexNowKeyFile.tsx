@@ -1,6 +1,7 @@
-import { Check, Download, X } from "lucide-react";
+import { Download } from "lucide-react";
 import { cn } from "cn";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import type { checkIndexNowKeyFiles } from "@/serverFunctions/indexnow";
 import { PRODUCT_NAME } from "@/shared/branding";
@@ -71,19 +72,19 @@ export function KeyFileStep({
       : hosts;
   const fileName = `${indexNowKey}.txt`;
   return (
-    <div className="flex flex-col gap-3.5 rounded-lg border border-border p-4">
+    <div className="flex flex-col gap-3.5 rounded-3xl bg-muted p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <h3 className="font-medium">Add your key file</h3>
+        <h3 className="font-semibold">Add your key file</h3>
         <span className="text-sm text-muted-foreground">
           One time, a few minutes
         </span>
       </div>
-      <p className="max-w-3xl text-foreground/80">
+      <p className="max-w-3xl text-(--body)">
         The key file proves the site is yours. IndexNow reads it before it takes
         any page {PRODUCT_NAME} sends. Leave it in place for as long as you use
         IndexNow.
       </p>
-      <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-foreground/80">
+      <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-(--body)">
         <li>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             Download your key file.
@@ -111,7 +112,7 @@ export function KeyFileStep({
         </li>
       </ol>
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
-        <Button pending={checking} onClick={onCheck}>
+        <Button variant="outline" pending={checking} onClick={onCheck}>
           {checking ? "Checking…" : hosts ? "Check again" : "Check key file"}
         </Button>
         <span className="text-sm text-muted-foreground">
@@ -121,7 +122,7 @@ export function KeyFileStep({
       <ul
         aria-label="Key file checks"
         aria-live="polite"
-        className="border-t border-border"
+        className="divide-y divide-border rounded-xl border border-border bg-card"
       >
         {shown.map(({ host, status }) => (
           <CheckRow
@@ -158,45 +159,37 @@ export function CheckRow({
   state: string;
   checking: boolean;
 }) {
-  const tone = checking
-    ? "text-info"
-    : mark === "pass"
-      ? "text-success"
-      : mark === "fail"
-        ? "text-destructive"
-        : mark === "warn"
-          ? "text-amber-700 dark:text-warning"
-          : "text-muted-foreground";
   const shown = checking ? null : mark;
+  const tone =
+    shown === "pass"
+      ? "success"
+      : shown === "fail"
+        ? "destructive"
+        : shown === "warn"
+          ? "warning"
+          : "secondary";
   return (
-    <li className="flex items-start gap-3 border-b border-border py-2.5">
-      <span
-        className={cn(
-          "mt-px inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-background",
-          !shown
-            ? "border-2 border-border"
-            : shown === "pass"
-              ? "bg-success"
-              : shown === "fail"
-                ? "bg-destructive"
-                : "bg-warning",
-        )}
-      >
-        {!shown ? null : shown === "pass" ? (
-          <Check aria-hidden className="size-3.5" strokeWidth={3} />
-        ) : (
-          <X aria-hidden className="size-3.5" strokeWidth={3} />
-        )}
-      </span>
+    <li className="flex items-start gap-3 px-4 py-3">
       <span className="min-w-0 flex-1">
         <span className="block wrap-anywhere">{name}</span>
         {why && !checking ? (
-          <span className={cn("block text-sm wrap-anywhere", tone)}>{why}</span>
+          <span
+            className={cn(
+              "block text-sm wrap-anywhere",
+              shown === "fail"
+                ? "text-destructive"
+                : shown === "warn"
+                  ? "text-warning"
+                  : "text-muted-foreground",
+            )}
+          >
+            {why}
+          </span>
         ) : null}
       </span>
-      <span className={cn("shrink-0 text-sm", tone)}>
+      <Badge variant={tone} className="h-auto min-h-6 py-1 whitespace-normal">
         {checking ? "Checking…" : state}
-      </span>
+      </Badge>
     </li>
   );
 }

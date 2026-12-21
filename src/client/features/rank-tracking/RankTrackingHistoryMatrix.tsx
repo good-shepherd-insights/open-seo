@@ -161,7 +161,7 @@ function MatrixCell({
         <span className="text-success">▲{change}</span>
       )}
       {change != null && change < 0 && (
-        <span className="text-warning">▼{-change}</span>
+        <span className="text-destructive">▼{-change}</span>
       )}
     </span>
   );

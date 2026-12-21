@@ -47,6 +47,7 @@ export function WorkspaceMergeBanner() {
       </AlertDescription>
       <Button
         size="sm"
+        variant="outline"
         className="mt-4 justify-self-start"
         pending={mergeMutation.isPending}
         onClick={() => mergeMutation.mutate()}

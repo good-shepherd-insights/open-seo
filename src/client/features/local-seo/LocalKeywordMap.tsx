@@ -4,6 +4,7 @@ import {
   type getLocalTracker,
 } from "@/serverFunctions/local-seo";
 import { QueryError } from "@/client/components/QueryState";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
 import {
@@ -64,11 +65,13 @@ export function LocalKeywordMap({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
           <h3 className="text-sm font-semibold">{keyword.keyword}</h3>
-          <p className="text-xs text-muted-foreground">
-            {selectedScan
-              ? `${historical ? "Saved check" : "Latest check"} · ${new Date(selectedScan.createdAt).toLocaleString()}`
-              : "Not checked yet"}
-          </p>
+          <div className="text-xs text-muted-foreground">
+            {selectedScan ? (
+              `${historical ? "Saved check" : "Latest check"} · ${new Date(selectedScan.createdAt).toLocaleString()}`
+            ) : (
+              <Badge variant="secondary">Not checked yet</Badge>
+            )}
+          </div>
         </div>
         {historical && (
           <Button

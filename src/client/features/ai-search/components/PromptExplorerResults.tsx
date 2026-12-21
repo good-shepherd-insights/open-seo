@@ -27,7 +27,7 @@ type Props = {
 };
 
 const ARTICLE_CLASS =
-  "overflow-hidden rounded-r-lg border border-l-4 border-border bg-card";
+  "overflow-hidden rounded-[20px] border border-border bg-card";
 
 export function PromptExplorerResults({ result }: Props) {
   return (
@@ -56,12 +56,10 @@ function ModelResultCard({
   modelResult: PromptExplorerModelResult;
   highlightBrand: string | null;
 }) {
-  const accent = getModelAccent(modelResult.model);
-
   if (modelResult.status === "error") {
     const skipped = modelResult.errorCode === "UNSUPPORTED_COUNTRY";
     return (
-      <article className={cn(ARTICLE_CLASS, accent.border)}>
+      <article className={ARTICLE_CLASS}>
         <ModelHeader
           model={modelResult.model}
           modelName={null}
@@ -85,7 +83,7 @@ function ModelResultCard({
   }
 
   return (
-    <article className={cn(ARTICLE_CLASS, accent.border)}>
+    <article className={ARTICLE_CLASS}>
       <ModelHeader
         model={modelResult.model}
         modelName={modelResult.modelName}
@@ -160,7 +158,7 @@ function CitationsList({
               target="_blank"
               rel="noreferrer"
               className={`inline-flex items-start gap-1 underline underline-offset-2 ${
-                citation.matchedBrand ? "font-medium text-primary" : ""
+                citation.matchedBrand ? "font-medium text-foreground" : ""
               }`}
             >
               <span className="break-all">

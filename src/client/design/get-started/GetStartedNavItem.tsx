@@ -24,7 +24,7 @@ export function GetStartedNavItem({
       onClick={onClick}
     >
       Get started
-      <span className="rounded-full bg-muted px-[7px] py-px text-[13px] text-foreground/80 tabular-nums">
+      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground tabular-nums">
         {openCount} left
       </span>
     </Link>

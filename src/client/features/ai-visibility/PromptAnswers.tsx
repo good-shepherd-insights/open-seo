@@ -22,7 +22,7 @@ export function PromptAnswers({
 }) {
   return (
     <section
-      className="overflow-hidden rounded-lg border bg-card border-border"
+      className="overflow-hidden rounded-[20px] border bg-card border-border"
       aria-label="Selected execution answer"
     >
       <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3 border-border">

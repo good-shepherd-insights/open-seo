@@ -68,7 +68,7 @@ export function PhoneMenu({
               <GetStartedNavItem
                 projectId={projectId}
                 className={cn(rowClass, "mt-4 gap-2")}
-                activeClassName="text-primary"
+                activeClassName="font-semibold text-foreground"
                 onClick={onClose}
               />
             ) : null}
@@ -89,7 +89,8 @@ export function PhoneMenu({
                       }
                       className={cn(
                         rowClass,
-                        activePages.includes(item.link.to) && "text-primary",
+                        activePages.includes(item.link.to) &&
+                          "font-semibold text-foreground",
                       )}
                       onClick={onClose}
                     >

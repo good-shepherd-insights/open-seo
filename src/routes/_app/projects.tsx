@@ -61,13 +61,13 @@ function ProjectsPage() {
           errorFallback="Failed to load projects"
         >
           {(data) => (
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
               {data.map((project) => (
                 <li key={project.id}>
                   <Link
                     to="/p/$projectId/settings"
                     params={{ projectId: project.id }}
-                    className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-muted"
+                    className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-accent"
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className="flex items-center gap-2">
@@ -80,7 +80,7 @@ function ProjectsPage() {
                           </Badge>
                         ) : null}
                       </span>
-                      <span className="truncate text-xs text-muted-foreground">
+                      <span className="truncate text-[13px] text-muted-foreground">
                         {project.domain ?? "No domain set"}
                       </span>
                     </span>
@@ -143,7 +143,7 @@ function ArchivedProjects() {
   return (
     <section className="space-y-3">
       <SectionHeader title="Archived" />
-      <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {archived.map((project) => (
           <li
             key={project.id}
@@ -153,7 +153,7 @@ function ArchivedProjects() {
               <span className="truncate font-medium text-muted-foreground">
                 {project.name}
               </span>
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-[13px] text-muted-foreground">
                 {project.domain ?? "No domain set"}
               </span>
             </span>

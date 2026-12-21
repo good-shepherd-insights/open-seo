@@ -47,7 +47,7 @@ const columns = [
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 font-medium text-primary hover:underline"
+              className="flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline hover:decoration-2"
               title={row.original.title}
             >
               <span className="truncate">{label}</span>

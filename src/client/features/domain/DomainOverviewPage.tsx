@@ -710,39 +710,41 @@ export function DomainOverviewPage({
                 <div className="px-4 pb-3">{analyze.insight}</div>
               ) : null}
               <div className="px-4 pb-4">
-                <div className="w-full max-w-xl rounded-lg border border-border p-3">
-                  <MetricsTable
-                    rows={[
-                      {
-                        label: overviewMetricsHint ? (
-                          <HelpLabel
-                            label="Estimated organic traffic"
-                            helpText={overviewMetricsHint}
-                          />
-                        ) : (
-                          "Estimated organic traffic"
-                        ),
-                        value: formatMetric(
-                          state.overview.organicTraffic,
-                          state.overview.hasData,
-                        ),
-                      },
-                      {
-                        label: overviewMetricsHint ? (
-                          <HelpLabel
-                            label="Organic keywords"
-                            helpText={overviewMetricsHint}
-                          />
-                        ) : (
-                          "Organic keywords"
-                        ),
-                        value: formatMetric(
-                          state.overview.organicKeywords,
-                          state.overview.hasData,
-                        ),
-                      },
-                    ]}
-                  />
+                <div className="w-full max-w-xl rounded-3xl bg-muted p-3">
+                  <div className="rounded-xl border border-border bg-card p-3">
+                    <MetricsTable
+                      rows={[
+                        {
+                          label: overviewMetricsHint ? (
+                            <HelpLabel
+                              label="Estimated organic traffic"
+                              helpText={overviewMetricsHint}
+                            />
+                          ) : (
+                            "Estimated organic traffic"
+                          ),
+                          value: formatMetric(
+                            state.overview.organicTraffic,
+                            state.overview.hasData,
+                          ),
+                        },
+                        {
+                          label: overviewMetricsHint ? (
+                            <HelpLabel
+                              label="Organic keywords"
+                              helpText={overviewMetricsHint}
+                            />
+                          ) : (
+                            "Organic keywords"
+                          ),
+                          value: formatMetric(
+                            state.overview.organicKeywords,
+                            state.overview.hasData,
+                          ),
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
               </div>
 

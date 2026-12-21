@@ -240,7 +240,7 @@ function ProgressCard({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-medium">
-            <Spinner className="text-primary" aria-hidden />
+            <Spinner className="text-foreground" aria-hidden />
             {isLighthousePhase ? "Running Lighthouse checks" : "Crawling pages"}
           </CardTitle>
           <CardAction>
@@ -306,13 +306,13 @@ function ProgressRow({
     <div
       className={`flex items-center justify-between gap-3 px-2 py-1.5 rounded text-sm ${
         index === 0
-          ? "bg-primary/5 animate-in fade-in slide-in-from-top-1 duration-300"
+          ? "bg-accent animate-in fade-in slide-in-from-top-1 duration-300"
           : ""
       }`}
     >
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <HttpStatusBadge code={entry.statusCode} />
-        <span className="truncate text-foreground/80" title={entry.url}>
+        <span className="truncate text-(--body)" title={entry.url}>
           {pathname}
         </span>
       </div>

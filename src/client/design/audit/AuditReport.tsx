@@ -142,7 +142,12 @@ export function AuditReport({
             >
               Report
             </Button>
-            <Button pending={rerun.isPending} onClick={() => rerun.mutate()}>
+            <Button
+              variant="outline"
+              className="h-11 px-4"
+              pending={rerun.isPending}
+              onClick={() => rerun.mutate()}
+            >
               {rerun.isPending ? "Starting…" : "Run again"}
             </Button>
           </>

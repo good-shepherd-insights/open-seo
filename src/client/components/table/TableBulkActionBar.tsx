@@ -73,7 +73,7 @@ export function TableBulkActionButton({
       className={
         variant === "danger"
           ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
-          : "aria-pressed:bg-primary/10 aria-pressed:text-primary"
+          : "aria-pressed:bg-foreground aria-pressed:text-background"
       }
     >
       {icon}

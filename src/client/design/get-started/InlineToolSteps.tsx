@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QueryError } from "@/client/components/QueryState";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
   SuggestionChips,
@@ -83,25 +84,25 @@ export function InlineAuditStep({ projectId, domain }: StepProps) {
   if (!domain) return <NoWebsite />;
   const status = audit
     ? running
-      ? { tone: "text-muted-foreground", text: "Scan running" }
+      ? ({ tone: "secondary", text: "Scan running" } as const)
       : audit.status === AuditStatus.Completed
-        ? { tone: "text-success", text: "Scan finished" }
-        : { tone: "text-destructive", text: "Scan didn’t finish" }
+        ? ({ tone: "success", text: "Scan finished" } as const)
+        : ({ tone: "destructive", text: "Scan didn’t finish" } as const)
     : null;
   return (
     <>
       <div className="flex flex-wrap gap-3">
         <div className={fieldClass}>
           <span className={fieldLabel}>Website</span>
-          <span className="rounded-lg border bg-background px-3.5 py-2.5">
+          <span className="rounded-lg border border-input bg-card px-3.5 py-2.5">
             https://{domain}
           </span>
         </div>
       </div>
       {audit && status ? (
-        <div role="status" className={row}>
-          <span className={status.tone}>{status.text}</span>
-          <span className="text-muted-foreground tabular-nums">
+        <div role="status" className={`${row} rounded-3xl bg-muted p-4`}>
+          <Badge variant={status.tone}>{status.text}</Badge>
+          <span className="text-(--body) tabular-nums">
             {running
               ? `${audit.pagesCrawled} of up to ${audit.pagesTotal} pages crawled`
               : `${audit.pagesCrawled} pages checked`}{" "}
@@ -114,6 +115,7 @@ export function InlineAuditStep({ projectId, domain }: StepProps) {
       ) : null}
       <div className={row}>
         <Button
+          variant="outline"
           onClick={() => start.mutate()}
           pending={start.isPending}
           disabled={running}
@@ -163,6 +165,7 @@ function LookupStep({
     <>
       <div className={row}>
         <Button
+          variant="outline"
           onClick={() => lookup.mutate(target)}
           pending={lookup.isPending}
         >

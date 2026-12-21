@@ -74,7 +74,7 @@ export function SearchConsoleTable({
                 index === pageIndex && drill && safeHttpUrl(key) ? (
                   <button
                     key={index}
-                    className="block break-all text-left text-primary hover:underline"
+                    className="block break-all text-left text-foreground underline underline-offset-4 hover:decoration-2"
                     disabled={busy}
                     onClick={() => drill(key)}
                   >

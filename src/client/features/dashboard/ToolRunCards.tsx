@@ -137,7 +137,9 @@ export function KeywordResearchCard({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <Button type="submit">Search</Button>
+          <Button type="submit" variant="outline">
+            Search
+          </Button>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <LocationChipSelect

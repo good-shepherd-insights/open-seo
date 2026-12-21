@@ -69,7 +69,7 @@ const CHART_METRICS: Metric[] = [
   "organicTraffic",
 ];
 
-// The project's site takes the brand color; competitors get these in order.
+// The project's site takes the ink color; competitors get these in order.
 const COLORS = [
   "#4f7fe0",
   "#16a394",
@@ -168,7 +168,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
   const rivals = sites.filter((site) => !site.isProject);
   const color = (site: Site) =>
     site.isProject
-      ? "var(--primary)"
+      ? "var(--foreground)"
       : COLORS[rivals.indexOf(site) % COLORS.length];
   const picked = rivals.filter(
     (site) => hasData(site) && !left.includes(site.domain),
@@ -312,7 +312,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
               >
                 <span className="text-sm text-muted-foreground">Compare</span>
                 {you ? (
-                  <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-primary bg-muted px-3.5 text-sm">
+                  <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-foreground bg-muted px-3.5 text-sm">
                     <Dot color={color(you)} />
                     {you.domain} · your site
                   </span>

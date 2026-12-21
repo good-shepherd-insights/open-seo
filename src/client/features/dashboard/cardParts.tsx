@@ -14,7 +14,7 @@ export const moreDetailsClass = cn(
 /** A card's link to its tool: an arrow icon, named by its aria-label and title. */
 export const openToolClass = cn(
   buttonVariants({ variant: "ghost", size: "icon" }),
-  "size-11 text-foreground/80 [&_svg:not([class*='size-'])]:size-[18px]",
+  "size-11 text-(--body) [&_svg:not([class*='size-'])]:size-[18px]",
 );
 
 /** Supporting text beside a card title. */
@@ -72,7 +72,7 @@ export function LastRunLine({
   parts: (string | null | undefined)[];
 }) {
   return (
-    <p className="-mt-2 mb-3 text-sm text-muted-foreground">
+    <p className="-mt-2 mb-3 text-[13px] text-muted-foreground">
       {parts.filter(Boolean).join(" · ")}
     </p>
   );

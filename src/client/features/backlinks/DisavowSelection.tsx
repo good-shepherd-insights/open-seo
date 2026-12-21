@@ -172,7 +172,7 @@ function DisavowFile({
   return (
     <section
       aria-label="Disavow file"
-      className="mx-4 mb-4 rounded-xl border border-border bg-muted/40 p-4 text-[15px]"
+      className="mx-4 mb-4 rounded-3xl bg-muted p-4 text-[15px]"
     >
       <h3 className="text-lg font-medium">Disavow file</h3>
       <p className="mt-1 text-sm text-muted-foreground">
@@ -187,7 +187,7 @@ function DisavowFile({
         <pre
           role="region"
           aria-label="File preview"
-          className="max-h-[480px] min-w-0 overflow-y-auto rounded-lg border border-border bg-background px-4 py-3.5 font-mono text-[13px] leading-[1.7] break-all whitespace-pre-wrap"
+          className="max-h-[480px] min-w-0 overflow-y-auto rounded-xl border border-border bg-card px-4 py-3.5 font-mono text-[13px] leading-[1.7] break-all whitespace-pre-wrap"
         >
           {fileText.split("\n").map((line, index) =>
             line.startsWith("#") ? (

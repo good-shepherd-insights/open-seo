@@ -42,7 +42,7 @@ export function FreePlanBanner() {
             auto-reload budget, so credits are paused{until}.{" "}
             <Link
               to={BILLING_ROUTE}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
             >
               Raise your budget
             </Link>{" "}
@@ -92,14 +92,14 @@ export function FreePlanBanner() {
     <Link
       to={SUBSCRIBE_ROUTE}
       search={{ upgrade: true }}
-      className="font-medium text-primary underline-offset-4 hover:underline"
+      className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
     >
       Upgrade your plan
     </Link>
   ) : (
     <Link
       to={BILLING_ROUTE}
-      className="font-medium text-primary underline-offset-4 hover:underline"
+      className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
     >
       Buy more credits
     </Link>
@@ -113,7 +113,7 @@ export function FreePlanBanner() {
             You&rsquo;ve used your Starter credits.{" "}
             <Link
               to={BILLING_ROUTE}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
             >
               Buy more credits
             </Link>{" "}
@@ -121,7 +121,7 @@ export function FreePlanBanner() {
             <Link
               to={SUBSCRIBE_ROUTE}
               search={{ upgrade: true }}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
             >
               upgrade your plan
             </Link>{" "}
@@ -133,7 +133,7 @@ export function FreePlanBanner() {
             your card.{" "}
             <Link
               to={BILLING_ROUTE}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
             >
               Update your card
             </Link>{" "}
@@ -171,14 +171,14 @@ export function FreePlanBanner() {
         <Link
           to={SUBSCRIBE_ROUTE}
           search={{ upgrade: true }}
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
         >
           Upgrade anytime
         </Link>{" "}
         or{" "}
         <Link
           to="/support"
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
         >
           reach out with questions
         </Link>

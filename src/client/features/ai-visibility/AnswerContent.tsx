@@ -163,22 +163,25 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
                   This answer has no citations.
                 </p>
               )}
-              {citations.map((source) => (
-                <div
-                  key={source.url}
-                  className="space-y-2 rounded-lg border bg-card p-3 border-border"
-                >
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <DomainFavicon domain={source.domain} />
-                    <span className="truncate">{source.domain}</span>
+              {citations.length > 0 && (
+                <div className="rounded-3xl bg-muted p-3">
+                  <div className="divide-y divide-border rounded-xl border border-border bg-card">
+                    {citations.map((source) => (
+                      <div key={source.url} className="space-y-2 px-4 py-3">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <DomainFavicon domain={source.domain} />
+                          <span className="truncate">{source.domain}</span>
+                        </div>
+                        <SafeExternalLink
+                          url={source.url}
+                          label={source.title || source.url}
+                          className="flex items-start gap-1 break-words text-sm font-medium hover:underline"
+                        />
+                      </div>
+                    ))}
                   </div>
-                  <SafeExternalLink
-                    url={source.url}
-                    label={source.title || source.url}
-                    className="flex items-start gap-1 break-words text-sm font-medium hover:text-primary hover:underline"
-                  />
                 </div>
-              ))}
+              )}
             </TabsContent>
             <TabsContent value="brands" className="space-y-3">
               <p className="text-xs text-muted-foreground">
@@ -190,68 +193,76 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
                   No brand evidence was captured.
                 </p>
               )}
-              {answer.observation.brands.map((brand) => {
-                const spans =
-                  answer.mentions.find(
-                    (mention) => mention.domain === brand.domain,
-                  )?.spans ?? [];
-                return (
-                  <div
-                    key={brand.domain}
-                    className="space-y-2 rounded-lg border bg-card p-3 border-border"
-                  >
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      <DomainFavicon domain={brand.domain} />
-                      {aiBrandLabel(brand)}
-                      {brand.own && (
-                        <Badge variant="secondary" size="sm">
-                          You
-                        </Badge>
-                      )}
-                    </div>
-                    {answered && (
-                      <div className="flex flex-wrap gap-1.5">
-                        <AiMatchBadge value={brand.mentioned} />
-                        <AiMatchBadge value={brand.cited} positive="Cited" />
-                      </div>
-                    )}
-                    {spans.length > 0 && answer.answerText && (
-                      <Accordion>
-                        <AccordionItem value="mentions">
-                          <AccordionTrigger className="py-1 text-xs">
-                            Mention excerpts ({spans.length})
-                          </AccordionTrigger>
-                          <AccordionContent
-                            className="space-y-2 pt-2 text-xs text-muted-foreground"
-                            data-ph-mask
-                          >
-                            {spans.map((span, index) => (
-                              <p key={`${span.start}-${span.end}-${index}`}>
-                                “
-                                {answer.answerText!.slice(
-                                  Math.max(0, span.start - 70),
-                                  span.start,
-                                )}
-                                <mark className="bg-primary/15 text-foreground">
-                                  {answer.answerText!.slice(
-                                    span.start,
-                                    span.end,
-                                  )}
-                                </mark>
-                                {answer.answerText!.slice(
-                                  span.end,
-                                  span.end + 70,
-                                )}
-                                ”
-                              </p>
-                            ))}
-                          </AccordionContent>
-                        </AccordionItem>
-                      </Accordion>
-                    )}
+              {answer.observation.brands.length > 0 && (
+                <div className="rounded-3xl bg-muted p-3">
+                  <div className="divide-y divide-border rounded-xl border border-border bg-card">
+                    {answer.observation.brands.map((brand) => {
+                      const spans =
+                        answer.mentions.find(
+                          (mention) => mention.domain === brand.domain,
+                        )?.spans ?? [];
+                      return (
+                        <div key={brand.domain} className="space-y-2 px-4 py-3">
+                          <div className="flex items-center gap-2 text-sm font-medium">
+                            <DomainFavicon domain={brand.domain} />
+                            {aiBrandLabel(brand)}
+                            {brand.own && (
+                              <Badge variant="secondary" size="sm">
+                                You
+                              </Badge>
+                            )}
+                          </div>
+                          {answered && (
+                            <div className="flex flex-wrap gap-1.5">
+                              <AiMatchBadge value={brand.mentioned} />
+                              <AiMatchBadge
+                                value={brand.cited}
+                                positive="Cited"
+                              />
+                            </div>
+                          )}
+                          {spans.length > 0 && answer.answerText && (
+                            <Accordion>
+                              <AccordionItem value="mentions">
+                                <AccordionTrigger className="py-1 text-xs">
+                                  Mention excerpts ({spans.length})
+                                </AccordionTrigger>
+                                <AccordionContent
+                                  className="space-y-2 pt-2 text-xs text-muted-foreground"
+                                  data-ph-mask
+                                >
+                                  {spans.map((span, index) => (
+                                    <p
+                                      key={`${span.start}-${span.end}-${index}`}
+                                    >
+                                      “
+                                      {answer.answerText!.slice(
+                                        Math.max(0, span.start - 70),
+                                        span.start,
+                                      )}
+                                      <mark className="bg-accent text-foreground">
+                                        {answer.answerText!.slice(
+                                          span.start,
+                                          span.end,
+                                        )}
+                                      </mark>
+                                      {answer.answerText!.slice(
+                                        span.end,
+                                        span.end + 70,
+                                      )}
+                                      ”
+                                    </p>
+                                  ))}
+                                </AccordionContent>
+                              </AccordionItem>
+                            </Accordion>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </aside>

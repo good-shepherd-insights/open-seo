@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { QueryError } from "@/client/components/QueryState";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
+import { Badge } from "@/client/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -30,32 +31,29 @@ const SOURCE_WORDS: Record<IndexNowSource, string> = {
 function outcomeWords(
   outcome: IndexNowSubmissionState,
   retryAt: string | null,
-): [string, string] {
+): [string, "success" | "secondary" | "destructive" | "warning"] {
   switch (outcome) {
     case "received":
-      return ["Received", "text-success"];
+      return ["Received", "success"];
     case "key_pending":
-      return ["Received, key still being checked", "text-info"];
+      return ["Received, key still being checked", "secondary"];
     case "bad_request":
-      return ["Not sent: IndexNow refused the request", "text-destructive"];
+      return ["Not sent: IndexNow refused the request", "destructive"];
     case "key_rejected":
-      return ["Not sent: key file not accepted", "text-destructive"];
+      return ["Not sent: key file not accepted", "destructive"];
     case "wrong_host":
-      return ["Not sent: pages not on this site", "text-destructive"];
+      return ["Not sent: pages not on this site", "destructive"];
     case "rate_limited":
       return [
         `Not sent: too many sends, opens again at ${retryAt ? formatWhen(retryAt) : "a later time"}`,
-        "text-amber-700 dark:text-warning",
+        "warning",
       ];
     case "unreachable":
-      return ["IndexNow didn’t answer", "text-amber-700 dark:text-warning"];
+      return ["IndexNow didn’t answer", "warning"];
     case "sending":
-      return ["Sending", "text-info"];
+      return ["Sending", "secondary"];
     case "interrupted":
-      return [
-        "Stopped before IndexNow answered",
-        "text-amber-700 dark:text-warning",
-      ];
+      return ["Stopped before IndexNow answered", "warning"];
   }
 }
 
@@ -69,7 +67,7 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
   const cell = "py-3 align-top";
   return (
     <>
-      <h3 className="font-medium">Your IndexNow submissions</h3>
+      <h3 className="font-semibold">Your IndexNow submissions</h3>
       {history.isError ? (
         <QueryError
           error={history.error}
@@ -102,8 +100,13 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
                     <TableCell className={cell}>
                       {SOURCE_WORDS[row.source]}
                     </TableCell>
-                    <TableCell className={cn(cell, "whitespace-normal", tone)}>
-                      {label}
+                    <TableCell className={cn(cell, "whitespace-normal")}>
+                      <Badge
+                        variant={tone}
+                        className="h-auto min-h-6 py-1 whitespace-normal"
+                      >
+                        {label}
+                      </Badge>
                     </TableCell>
                   </TableRow>
                 );

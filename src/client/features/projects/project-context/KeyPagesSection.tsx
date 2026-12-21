@@ -130,7 +130,7 @@ function KeyPageForm({
 
   return (
     <form
-      className="space-y-2 bg-muted/40 p-3"
+      className="space-y-2 bg-muted p-3"
       onSubmit={(event) => {
         event.preventDefault();
         if (!draft.url.trim() || pending) return;

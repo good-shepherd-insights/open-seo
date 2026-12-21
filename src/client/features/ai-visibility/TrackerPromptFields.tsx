@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useMutation } from "@tanstack/react-query";
 import Papa from "papaparse";
-import { Plus, Loader2, Sparkles } from "lucide-react";
+import { Plus, Loader2, ListPlus } from "lucide-react";
 import { generateAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { AiQueryError } from "./shared";
 import { toast } from "sonner";
@@ -106,7 +106,7 @@ export function TrackerPromptFields({
             {generate.isPending ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
-              <Sparkles className="size-4" />
+              <ListPlus className="size-4" />
             )}
             {generate.isPending ? "Generating…" : "Generate"}
           </Button>

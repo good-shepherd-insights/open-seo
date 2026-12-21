@@ -81,7 +81,7 @@ export function SearchPerformanceTextFilters({
   return (
     <form
       id="search-performance-filters"
-      className="space-y-3 border-b border-border bg-muted/20 px-4 py-3"
+      className="space-y-3 border-b border-border bg-muted px-4 py-3"
       onSubmit={(event) => {
         event.preventDefault();
         setPage(page.trim());

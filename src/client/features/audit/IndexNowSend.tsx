@@ -109,14 +109,14 @@ export function IndexNowSend({
   const offSite = checked?.offSite ?? [];
 
   return (
-    <div className="flex flex-col gap-3.5 rounded-lg border border-border p-4">
+    <div className="flex flex-col gap-3.5 rounded-3xl bg-muted p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <h3 className="font-medium">Send pages to IndexNow</h3>
+        <h3 className="font-semibold">Send pages to IndexNow</h3>
         <span className="text-sm text-muted-foreground">
           Step 1 of 2: check them
         </span>
       </div>
-      <label className="flex flex-col gap-1.5 text-sm text-foreground/80">
+      <label className="flex flex-col gap-1.5 text-sm text-(--body)">
         Pages you added, changed or removed
         <Textarea
           rows={5}
@@ -160,7 +160,7 @@ export function IndexNowSend({
       <ul
         aria-label="Checks"
         aria-live="polite"
-        className="border-t border-border"
+        className="divide-y divide-border rounded-xl border border-border bg-card"
       >
         <CheckRow
           name="Key file still opens"
@@ -239,7 +239,7 @@ export function IndexNowSend({
           onSend={() => send.mutate(checked.onSite)}
           onClose={() => setConfirming(false)}
         >
-          <p className="text-foreground/80">
+          <p className="text-(--body)">
             Bing, Yandex, Seznam, Naver, Yep and the other IndexNow search
             engines are asked to visit these pages on {domain}. Nothing on your
             site changes.

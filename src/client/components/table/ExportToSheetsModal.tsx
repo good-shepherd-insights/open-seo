@@ -45,7 +45,7 @@ export function ExportToSheetsModal() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 pr-8 leading-snug">
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-(--pill-done-bg) text-(--pill-done-fg)">
               <Check className="size-4" />
             </span>
             Copied {rowCount} row{rowCount === 1 ? "" : "s"} to your clipboard

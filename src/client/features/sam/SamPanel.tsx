@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Maximize2, Plus, X } from "lucide-react";
+import { Maximize2, Plus, Sparkles, X } from "lucide-react";
 import {
   createContext,
   Suspense,
@@ -123,7 +123,7 @@ function SamPanel({
       className="fixed inset-0 z-40 flex flex-col bg-card md:static md:z-auto md:w-[420px] md:shrink-0 md:border-l md:border-border"
     >
       <header className="flex shrink-0 items-center gap-1 border-b border-border py-2 pr-2 pl-4">
-        <span className="flex-1 text-xs font-semibold tracking-wide text-primary">
+        <span className="flex-1 text-xs font-semibold tracking-wide text-foreground">
           SAM
         </span>
         <Button
@@ -203,12 +203,14 @@ export function AskSamButton({ className }: { className?: string }) {
   const panel = useSamPanel();
   if (!panel) return null;
   return (
-    <button
-      type="button"
-      className={`min-h-11 cursor-pointer text-[15px] font-medium text-primary hover:underline ${className ?? ""}`}
+    <Button
+      variant="ink"
+      size="sm"
+      className={`px-4 text-sm ${className ?? ""}`}
       onClick={() => panel.openSam()}
     >
+      <Sparkles aria-hidden />
       Ask SAM
-    </button>
+    </Button>
   );
 }

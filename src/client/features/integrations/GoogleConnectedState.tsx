@@ -42,7 +42,12 @@ export function GoogleConnectedState({
               : `Ask ${email ?? "the person who connected it"} to reconnect it${canManage ? ", or use Change to connect your own account" : ""}.`
           }
         >
-          <Button size="sm" disabled={disabled} onClick={onReconnect}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={onReconnect}
+          >
             Reconnect
           </Button>
         </ReconnectNotice>

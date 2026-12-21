@@ -4,8 +4,8 @@ import { cn } from "cn";
 import { Card, CardContent } from "@/client/components/ui/card";
 
 const ICON_TONES = {
-  primary: "bg-primary/10 text-primary",
-  warning: "bg-warning/15 text-warning-foreground dark:text-warning",
+  primary: "bg-accent text-foreground",
+  warning: "bg-(--pill-waiting-bg) text-(--pill-waiting-fg)",
 };
 
 /**
@@ -52,8 +52,10 @@ export function GateCard({
             </div>
           ) : null}
           {badge}
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-          <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+          <h2 className="text-[22px] leading-7 font-[650] tracking-[-0.02em]">
+            {title}
+          </h2>
+          <div className="space-y-3 text-[15px] leading-relaxed text-(--body)">
             {description}
           </div>
         </div>
@@ -65,11 +67,11 @@ export function GateCard({
         <CardContent className="grid grid-cols-1 gap-5 border-t border-border py-6 sm:grid-cols-3">
           {features.map((feature) => (
             <div key={feature.title} className="space-y-2">
-              <div className="inline-flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="inline-flex size-9 items-center justify-center rounded-lg bg-accent text-foreground">
                 <feature.icon className="size-4" aria-hidden />
               </div>
               <h3 className="text-sm font-semibold">{feature.title}</h3>
-              <p className="text-xs leading-relaxed text-muted-foreground">
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
                 {feature.body}
               </p>
             </div>

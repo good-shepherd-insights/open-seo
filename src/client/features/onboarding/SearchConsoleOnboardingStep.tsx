@@ -170,11 +170,11 @@ function GscConnect({
           isRetrying={connectionQuery.isFetching}
         />
       ) : connected ? (
-        <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/10 p-3.5 text-sm">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success/20 text-success">
+        <div className="flex items-center gap-3 rounded-xl bg-(--pill-done-bg) p-3.5 text-sm">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-card text-success">
             <Check className="size-3.5" />
           </span>
-          <span className="min-w-0 text-foreground/80">
+          <span className="min-w-0 text-(--body)">
             Connected to{" "}
             <span className="font-mono break-all">{connection?.property}</span>.
           </span>
@@ -217,7 +217,7 @@ function GscConnect({
             <Button
               type="button"
               variant="outline"
-              className="h-auto gap-2.5 bg-card px-4 py-2.5 font-semibold shadow-sm hover:bg-background hover:shadow dark:border-border dark:bg-card dark:hover:bg-background"
+              className="h-auto gap-2.5 px-4 py-2.5"
               onClick={handleConnect}
               disabled={linking}
               aria-busy={linking}

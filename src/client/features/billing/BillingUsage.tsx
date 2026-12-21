@@ -120,7 +120,9 @@ function UsageChart({
           <p className="text-sm text-muted-foreground">
             Spent in the last 30 days
           </p>
-          <p className="text-3xl tracking-tight">${totalUsd.toFixed(2)}</p>
+          <p className="text-3xl font-bold tracking-[-0.02em] tabular-nums">
+            ${totalUsd.toFixed(2)}
+          </p>
         </div>
         <p className="text-sm">
           <span className="text-muted-foreground">
@@ -159,7 +161,7 @@ function UsageChart({
                 key={d.date}
                 className={cn(
                   "min-w-0 flex-1 rounded-t-xs",
-                  n === index ? "bg-primary" : "bg-muted-foreground/60",
+                  n === index ? "bg-foreground" : "bg-(--trend-bar)",
                 )}
                 style={{ height: `${Math.max(0, d.usd / (step * 4)) * 100}%` }}
               />
@@ -231,7 +233,7 @@ function Breakdown({
             </div>
             <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-primary"
+                className="h-full rounded-full bg-foreground"
                 style={{ width: `${(row.usd / total) * 100}%` }}
               />
             </div>

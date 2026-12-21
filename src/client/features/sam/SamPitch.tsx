@@ -63,7 +63,7 @@ export function SamPitch({
           id="sam-pitch-title"
           className="m-0 pr-10 text-[30px] leading-[1.2] font-semibold tracking-[-0.02em]"
         >
-          <span className="text-primary">{SAM_RECORDS_HEADLINE}</span> behind
+          <span className="text-foreground">{SAM_RECORDS_HEADLINE}</span> behind
           every SAM answer.
         </h2>
         <p className="mt-2 text-base text-foreground/80">
@@ -94,10 +94,10 @@ export function SamPitch({
         <p className="text-sm text-muted-foreground">{lead}</p>
         <p className="mt-2 text-[22px] leading-[1.6] font-medium tracking-[-0.01em]">
           Help{" "}
-          <span className="text-primary">{business ?? "your business"}</span>{" "}
+          <span className="text-foreground">{business ?? "your business"}</span>{" "}
           get more customers than{" "}
           <span className="whitespace-nowrap">
-            <span className="text-primary">
+            <span className="text-foreground">
               {competitor ?? "your competitors"}
             </span>
             .
@@ -117,7 +117,7 @@ export function SamPitch({
                     card ? samCardReturnPath(card, question) : undefined,
                   )
                 }
-                className="rounded-[10px] px-[18px] text-[15px]"
+                className="px-[18px] text-[15px]"
               >
                 Add SAM
               </Button>
@@ -125,7 +125,7 @@ export function SamPitch({
                 <Button
                   variant="outline"
                   onClick={onClose}
-                  className="rounded-[10px] px-[18px] text-[15px] font-normal"
+                  className="px-[18px] text-[15px] font-normal"
                 >
                   Not now
                 </Button>

@@ -44,7 +44,7 @@ export const LINK =
   "relative cursor-pointer text-[13px] underline underline-offset-4 opacity-85 hover:opacity-100 after:absolute after:-inset-x-2 after:-inset-y-3";
 export const FROM = "text-[13px] text-success";
 export const LABEL = "text-sm text-muted-foreground";
-const PICKED = "border-primary bg-primary/12";
+const PICKED = "border-foreground bg-accent";
 
 /** Moves focus into a field that replaces the button just pressed. */
 const focusSoon = (id: string) =>
@@ -71,7 +71,7 @@ function Segmented<T extends string>({
         const picked = items.find((item) => item.value === next[0]);
         if (picked) onChange(picked.value);
       }}
-      className="grid w-full grid-cols-4 rounded-lg border bg-background p-[3px]"
+      className="grid w-full grid-cols-4 rounded-lg border bg-card p-[3px]"
     >
       {items.map((item) => (
         <ToggleGroupItem
@@ -160,7 +160,7 @@ export function PlaceField({
           )}
         </>
       ) : (
-        <div className="flex min-h-11 items-center gap-2 rounded-lg border border-input bg-input/30 px-3">
+        <div className="flex min-h-11 items-center gap-2 rounded-lg border border-input bg-card px-3">
           <MapPin aria-hidden className="size-4 text-muted-foreground" />
           <span className="flex-1 truncate font-medium">
             {level === "country"
@@ -320,12 +320,12 @@ export function DeviceTiles({
             aria-pressed={on[device]}
             onClick={() => toggle(device)}
             className={cn(
-              "relative flex h-16 cursor-pointer items-center gap-3 rounded-lg border border-input bg-input/30 px-3.5 font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              "relative flex h-16 cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-3.5 font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
               on[device] && PICKED,
             )}
           >
             {on[device] ? (
-              <span className="absolute top-2 right-2 grid size-[18px] place-items-center rounded-full bg-primary text-primary-foreground">
+              <span className="absolute top-2 right-2 grid size-[18px] place-items-center rounded-full bg-foreground text-background">
                 <Check aria-hidden className="size-3" />
               </span>
             ) : null}
@@ -333,7 +333,7 @@ export function DeviceTiles({
               aria-hidden
               className={cn(
                 "size-6",
-                on[device] ? "text-primary" : "text-muted-foreground",
+                on[device] ? "text-foreground" : "text-muted-foreground",
               )}
             />
             {label}

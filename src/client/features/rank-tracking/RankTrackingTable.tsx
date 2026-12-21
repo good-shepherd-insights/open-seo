@@ -244,7 +244,7 @@ export function RankTrackingTable({
           title: "No keywords yet",
           description: "Add the keywords you want to track for this domain.",
           action: (
-            <Button size="sm" onClick={onAddKeywords}>
+            <Button variant="outline" size="sm" onClick={onAddKeywords}>
               <Plus data-icon="inline-start" />
               Add Keywords
             </Button>

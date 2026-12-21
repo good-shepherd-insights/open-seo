@@ -166,7 +166,7 @@ export function SearchPerformanceChart({
 
   return (
     <div className="@container flex flex-col gap-4">
-      <div className="-mx-2 grid grid-cols-2 gap-1 @3xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border @3xl:grid-cols-4">
         {metrics.map((metric) => {
           const isOn = active.includes(metric.key);
           const change = metricChange(
@@ -181,11 +181,12 @@ export function SearchPerformanceChart({
               aria-pressed={isOn}
               onClick={() => toggle(metric.key)}
               className={cn(
-                "rounded-lg px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                isOn ? "bg-foreground/[0.04]" : "hover:bg-foreground/[0.03]",
+                "px-5 py-4 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                "bg-card",
+                !isOn && "hover:bg-accent",
               )}
             >
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
                 <span
                   aria-hidden
                   className={cn(
@@ -199,8 +200,8 @@ export function SearchPerformanceChart({
                 </span>
                 {metric.label}
               </span>
-              <span className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-                <span className="text-xl leading-7 font-semibold tabular-nums">
+              <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                <span className="text-[2rem] leading-[2.3rem] font-bold tracking-[-0.02em] tabular-nums">
                   {/* Without impressions there is no position to average. */}
                   {metric.key === "position" && totals.position <= 0
                     ? "—"
@@ -209,7 +210,7 @@ export function SearchPerformanceChart({
                 {change ? (
                   <span
                     className={cn(
-                      "text-xs tabular-nums",
+                      "text-[13px] tabular-nums",
                       changeClass(change.improved),
                     )}
                   >

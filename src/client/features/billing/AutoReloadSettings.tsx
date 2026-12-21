@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
   Card,
@@ -45,16 +46,16 @@ type AutoReload = NonNullable<
 
 const STATE_LABELS: Record<
   ReturnType<typeof useCreditBalance>["autoReloadState"],
-  { label: string; className: string }
+  {
+    label: string;
+    variant: "secondary" | "success" | "destructive" | "warning";
+  }
 > = {
-  off: { label: "Off", className: "text-muted-foreground" },
-  on: { label: "On", className: "" },
-  card_failed: { label: "Not working", className: "text-destructive" },
-  failed: { label: "Not working", className: "text-destructive" },
-  budget_spent: {
-    label: "Paused",
-    className: "text-amber-700 dark:text-amber-500",
-  },
+  off: { label: "Off", variant: "secondary" },
+  on: { label: "On", variant: "success" },
+  card_failed: { label: "Not working", variant: "destructive" },
+  failed: { label: "Not working", variant: "destructive" },
+  budget_spent: { label: "Paused", variant: "warning" },
 };
 
 /**
@@ -174,11 +175,13 @@ export function AutoReloadSettings() {
   return (
     <Card size="lg">
       <CardHeader>
-        <CardTitle className="font-medium text-foreground/80">
+        <CardTitle>
           <h2>Auto-reload</h2>
         </CardTitle>
-        <CardAction className={STATE_LABELS[autoReloadState].className}>
-          {STATE_LABELS[autoReloadState].label}
+        <CardAction>
+          <Badge variant={STATE_LABELS[autoReloadState].variant}>
+            {STATE_LABELS[autoReloadState].label}
+          </Badge>
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -240,10 +243,11 @@ export function AutoReloadSettings() {
               including ones you buy yourself.
             </p>
 
-            {hint ? <p className="text-xs text-amber-600">{hint}</p> : null}
+            {hint ? <p className="text-xs text-warning">{hint}</p> : null}
 
             <div className="flex flex-wrap items-center gap-2">
               <Button
+                variant="outline"
                 pending={saving}
                 disabled={mutation.isPending || !canSubmit}
                 onClick={() =>

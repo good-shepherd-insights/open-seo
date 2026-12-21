@@ -35,7 +35,7 @@ export function SuggestedSites({
         <li key={site.domain}>
           {renderLink(site.domain, {
             className:
-              "group flex w-full min-w-0 items-center gap-3 rounded-lg text-left border border-border px-3 py-2.5 transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50",
+              "group flex w-full min-w-0 items-center gap-3 rounded-lg text-left border border-border px-3 py-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
             children: (
               <>
                 <DomainFavicon domain={site.domain} />

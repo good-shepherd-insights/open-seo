@@ -79,7 +79,7 @@ export function BacklinksIllustration() {
         width="80"
         height="36"
         rx="9"
-        className="fill-primary/10 stroke-primary/30"
+        className="fill-foreground/10 stroke-foreground/30"
       />
       <rect
         x="180"
@@ -87,7 +87,7 @@ export function BacklinksIllustration() {
         width="46"
         height="3"
         rx="1.5"
-        className="fill-primary/40"
+        className="fill-foreground/40"
       />
     </svg>
   );
@@ -99,8 +99,8 @@ const MODEL_DOTS = ["bg-success/60", "bg-warning/70", "bg-info/60"];
 export function ModelAnswersIllustration() {
   return (
     <div aria-hidden className="flex w-64 flex-col gap-2 py-2">
-      <div className="ml-auto flex w-36 items-center rounded-lg bg-primary/10 px-3 py-2.5">
-        <div className="h-1.5 w-24 rounded-full bg-primary/40" />
+      <div className="ml-auto flex w-36 items-center rounded-lg bg-foreground/10 px-3 py-2.5">
+        <div className="h-1.5 w-24 rounded-full bg-foreground/40" />
       </div>
       <div className="grid grid-cols-3 gap-2">
         {MODEL_DOTS.map((dot, index) => (
@@ -227,7 +227,7 @@ export function ReportIllustration() {
         {REPORT_BARS.map((height, index) => (
           <div
             key={index}
-            className={cn("w-3 rounded-sm bg-primary/30", height)}
+            className={cn("w-3 rounded-sm bg-foreground/30", height)}
           />
         ))}
       </div>
@@ -246,7 +246,7 @@ export function AiMentionIllustration() {
         <div className={cn(bar, "w-full")} />
         <div className="flex items-center gap-1.5">
           <div className={cn(bar, "w-12")} />
-          <div className="h-3.5 w-16 rounded-full bg-primary/20 ring-1 ring-primary/30" />
+          <div className="h-3.5 w-16 rounded-full bg-foreground/20 ring-1 ring-foreground/30" />
           <div className={cn(bar, "w-14")} />
         </div>
         <div className={cn(bar, "w-32")} />

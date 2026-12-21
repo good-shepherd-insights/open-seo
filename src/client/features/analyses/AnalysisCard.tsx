@@ -117,13 +117,15 @@ export function AnalysisCard({
               ))}
             </ul>
           </div>
-          <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-2.5 rounded-lg border p-4">
+          <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-2.5 rounded-3xl bg-muted p-4">
             <strong className="font-medium">Not read yet</strong>
             <span className="text-sm text-muted-foreground">
               Reads the {sources} history saved in {PRODUCT_NAME}. It takes a
               few seconds.
             </span>
-            <Button onClick={() => void query.refetch()}>Read now</Button>
+            <Button variant="outline" onClick={() => void query.refetch()}>
+              Read now
+            </Button>
             <span className="text-xs text-muted-foreground">
               Free. Nothing is read from Google and nothing changes there.
             </span>
@@ -165,12 +167,18 @@ function AnalysisResultView({ result }: { result: AnalysisResult }) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{result.period}</p>
       {result.tiles.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {result.tiles.map((tile) => (
-            <div key={tile.label} className="rounded-lg border px-4 py-3">
-              <div className="text-sm text-muted-foreground">{tile.label}</div>
-              <div className="mt-1 text-2xl font-medium">{tile.value}</div>
-              <div className="text-xs text-muted-foreground">{tile.detail}</div>
+            <div key={tile.label} className="bg-card px-5 py-4">
+              <div className="text-[13px] text-muted-foreground">
+                {tile.label}
+              </div>
+              <div className="mt-1 text-[2rem] leading-[2.3rem] font-bold tracking-[-0.02em] tabular-nums">
+                {tile.value}
+              </div>
+              <div className="text-[13px] text-muted-foreground">
+                {tile.detail}
+              </div>
             </div>
           ))}
         </div>

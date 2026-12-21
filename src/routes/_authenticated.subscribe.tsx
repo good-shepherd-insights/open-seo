@@ -50,7 +50,7 @@ const FINALIZING_POLL_MS = 1000;
 // The billing period switch is a segmented control: the chosen period sits
 // raised on the muted track.
 const PERIOD_ITEM_CLASS =
-  "h-8 gap-2 rounded-md! px-3 text-muted-foreground hover:bg-transparent aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm";
+  "h-8 gap-2 rounded-full! px-3 text-(--body) hover:bg-transparent aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-sm";
 
 export const Route = createFileRoute("/_authenticated/subscribe")({
   head: () =>
@@ -330,7 +330,7 @@ function SubscribePage() {
                   ? `Welcome to ${PRODUCT_NAME}, ${firstName}!`
                   : `Welcome to ${PRODUCT_NAME}!`}
           </h1>
-          <p className="text-sm text-balance text-muted-foreground">
+          <p className="text-[15px] text-balance text-muted-foreground">
             SEO on your terms. All your SEO tools in one place at a fair price.
           </p>
         </div>
@@ -343,7 +343,7 @@ function SubscribePage() {
               // A press on the active item empties the group. Keep one item on.
               if (next[0]) setYearly(next[0] === "yearly");
             }}
-            className="mx-auto rounded-lg bg-foreground/[0.06] p-1"
+            className="mx-auto rounded-full bg-muted p-[3px]"
             aria-label="Billing period"
           >
             <ToggleGroupItem value="monthly" className={PERIOD_ITEM_CLASS}>

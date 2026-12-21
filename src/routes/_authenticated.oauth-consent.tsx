@@ -230,7 +230,7 @@ function ConsentRequest({
           <ul className="space-y-2 rounded-lg border border-border bg-muted/50 px-3 py-3 text-sm text-pretty sm:px-4">
             {PERMISSIONS.map((permission) => (
               <li key={permission} className="flex gap-2.5">
-                <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                <Check className="mt-0.5 size-4 shrink-0 text-foreground" />
                 {permission}
               </li>
             ))}

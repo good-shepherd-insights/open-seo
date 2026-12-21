@@ -322,7 +322,7 @@ function CustomSectionForm({
 
   return (
     <form
-      className="space-y-2 rounded-lg border border-border bg-muted/40 p-3"
+      className="space-y-2 rounded-3xl bg-muted p-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (pending || !content.trim()) return;

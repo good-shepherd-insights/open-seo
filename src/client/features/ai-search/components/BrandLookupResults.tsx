@@ -181,7 +181,9 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
                     <InfoTooltip text="ChatGPT data covers US English only." />
                   )}
                   {row.status === "error" && (
-                    <span className="text-destructive">Unavailable</span>
+                    <Badge variant="destructive" size="sm">
+                      Unavailable
+                    </Badge>
                   )}
                 </span>
               </TableCell>

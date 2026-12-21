@@ -29,14 +29,16 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
   return (
     <Card size="lg">
       <CardHeader>
-        <CardTitle className="font-medium text-foreground/80">
+        <CardTitle>
           <h2>Credits left</h2>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-5xl tracking-tight">${totalRemaining.toFixed(2)}</p>
+        <p className="text-5xl font-bold tracking-[-0.02em] tabular-nums">
+          ${totalRemaining.toFixed(2)}
+        </p>
         {isOutOfCredits ? (
-          <p className="flex gap-1.5 text-red-700 dark:text-destructive">
+          <p className="flex gap-1.5 text-destructive">
             <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
             {isFreePlan
               ? "You’ve used your Starter credits. Buy more below or upgrade your plan to keep going."
@@ -47,7 +49,7 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
                 }.`}
           </p>
         ) : isLowCredits ? (
-          <p className="flex gap-1.5 text-amber-700 dark:text-amber-500">
+          <p className="flex gap-1.5 text-warning">
             <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span>
               You&rsquo;re running low on credits.{" "}
@@ -63,17 +65,17 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
           className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-foreground/10"
         >
           <div
-            className="bg-primary"
+            className="bg-foreground"
             style={{ width: share(monthlyRemaining) }}
           />
           <div
-            className="bg-foreground/60"
+            className="bg-(--trend-bar)"
             style={{ width: share(topUpRemaining) }}
           />
         </div>
         <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
           <Balance
-            swatch="bg-primary"
+            swatch="bg-foreground"
             label={isFreePlan ? "Starter credits" : "Monthly credits"}
             note={
               isFreePlan
@@ -89,7 +91,7 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
               : ""}
           </Balance>
           <Balance
-            swatch="bg-foreground/60"
+            swatch="bg-(--trend-bar)"
             label="Top-up credits"
             note={`Used after ${isFreePlan ? "Starter" : "monthly"} credits. Never expire.`}
           >
@@ -123,7 +125,7 @@ function Balance({
         <span aria-hidden className={`size-2.5 rounded-sm ${swatch}`} />
         {label}
       </p>
-      <p className="tabular-nums">{children}</p>
+      <p className="font-semibold tabular-nums">{children}</p>
       {note ? <p className="text-muted-foreground">{note}</p> : null}
     </div>
   );

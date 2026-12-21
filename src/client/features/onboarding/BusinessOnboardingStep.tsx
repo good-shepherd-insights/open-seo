@@ -289,6 +289,7 @@ function SiteReadFailed({
           />
           <Button
             type="button"
+            variant="outline"
             disabled={!address.trim()}
             pending={retry.isPending}
             onClick={() => retry.mutate()}

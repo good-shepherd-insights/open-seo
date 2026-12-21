@@ -167,7 +167,7 @@ export function SerpWidget({
                         )}
                         {url ? (
                           <button
-                            className="flex max-w-full items-start gap-1 text-left font-medium text-primary hover:underline"
+                            className="flex max-w-full items-start gap-1 text-left font-medium text-foreground underline underline-offset-4 hover:decoration-2"
                             disabled={host.busy}
                             onClick={() => host.open(url)}
                           >

@@ -56,7 +56,7 @@ export function AgentStrip({
               ? ` · last used ${formatRelativeTime(connected.lastUsedAt)}`
               : ""
           }`,
-          tone: "text-success",
+          tone: "text-(--body)",
           action: "Manage",
         }
       : idle

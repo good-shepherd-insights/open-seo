@@ -85,10 +85,10 @@ function OverviewGrid({
 
   return (
     <div
-      className={`grid grid-cols-1 gap-3 ${domainScope ? "md:grid-cols-2 xl:grid-cols-3" : ""}`}
+      className={`grid grid-cols-1 gap-3 rounded-3xl bg-muted p-3 ${domainScope ? "md:grid-cols-2 xl:grid-cols-3" : ""}`}
     >
       <div
-        className={`w-full max-w-xl rounded-lg border border-border p-3 ${domainScope ? "md:col-span-2 xl:col-span-1" : ""}`}
+        className={`w-full max-w-xl rounded-xl border border-border bg-card p-3 ${domainScope ? "md:col-span-2 xl:col-span-1" : ""}`}
       >
         <MetricsTable
           rows={summaryStats.map((item) => ({
@@ -131,7 +131,7 @@ function TrendPanel({
   title: string;
 }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
+    <div className="space-y-2 rounded-xl border border-border bg-card p-3">
       <div>
         <h3 className="text-sm font-medium">{title}</h3>
         <p className="text-xs text-muted-foreground">{description}</p>

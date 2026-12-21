@@ -16,7 +16,10 @@ export function Freshness({
         ? ` · ${getStandardErrorMessage(new Error(refreshError), "Could not update. Showing saved results.")}`
         : ""}
       {refreshError === "INSUFFICIENT_CREDITS" ? (
-        <Link to="/billing" className="ml-2 text-primary underline">
+        <Link
+          to="/billing"
+          className="ml-2 text-foreground underline underline-offset-4 hover:decoration-2"
+        >
           Add credits
         </Link>
       ) : null}

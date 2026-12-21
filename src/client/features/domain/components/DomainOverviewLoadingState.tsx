@@ -9,8 +9,10 @@ export function DomainOverviewLoadingState() {
         <Skeleton className="h-6 w-48" />
       </div>
       <div className="px-4 pb-4">
-        <div className="w-full max-w-xl rounded-lg border border-border p-3">
-          <SkeletonTableRows rows={3} columns={2} />
+        <div className="w-full max-w-xl rounded-3xl bg-muted p-3">
+          <div className="rounded-xl border border-border bg-card p-3">
+            <SkeletonTableRows rows={3} columns={2} />
+          </div>
         </div>
       </div>
       <div className="px-4 pb-4">

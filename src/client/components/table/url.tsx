@@ -46,7 +46,7 @@ export function ExternalUrlCell({
 
   return (
     <a
-      className="inline-flex max-w-full items-center gap-1 text-primary underline-offset-4 hover:underline"
+      className="inline-flex max-w-full items-center gap-1 text-foreground underline underline-offset-4 hover:decoration-2"
       href={href}
       target="_blank"
       rel="noreferrer"

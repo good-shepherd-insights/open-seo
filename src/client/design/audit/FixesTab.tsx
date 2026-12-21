@@ -142,7 +142,7 @@ function Places({
             >
               <span className="min-w-0 flex-1 wrap-anywhere">
                 {pagePath(issue.pageUrl, canonicalHost)}
-                <span className="block text-sm text-foreground/80">
+                <span className="block text-sm text-(--body)">
                   {describeIssue(issue, canonicalHost)}
                 </span>
               </span>

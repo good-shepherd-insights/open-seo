@@ -5,6 +5,7 @@ import { Check, Circle } from "lucide-react";
 import { toast } from "sonner";
 import { BackLink, PageHeader } from "@/client/components/PageHeader";
 import { QueryState } from "@/client/components/QueryState";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { dashboardAnalysesQueryKey } from "@/client/features/analyses/DashboardAnalyses";
 import { gscPropertyLabel } from "@/client/features/dashboard/cardParts";
@@ -257,16 +258,16 @@ function AnalysisItem({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
         <span className="text-muted-foreground">Needs</span>
         {def.needs.map((need) => (
-          <span
+          <Badge
             key={need}
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-px ${connected[need] === null ? "border-warning text-warning" : "text-muted-foreground"}`}
+            variant={connected[need] === null ? "warning" : "secondary"}
           >
             <NeedMark ok={connected[need] !== null} />
             {NEED_LABELS[need]}
             <span className="sr-only">
               {connected[need] === null ? ", not connected" : ", connected"}
             </span>
-          </span>
+          </Badge>
         ))}
       </div>
 

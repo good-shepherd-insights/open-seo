@@ -38,7 +38,7 @@ export function PageHeader({
       <div className="min-w-0 flex-1 basis-64 space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? (
-          <div className="text-sm text-muted-foreground">{description}</div>
+          <div className="text-[15px] text-(--body)">{description}</div>
         ) : null}
       </div>
       {actions ? (
@@ -79,9 +79,11 @@ export function SectionHeader({
     <>
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-0.5">
-          <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
+          <h2 className="text-[22px] leading-7 font-[650] tracking-[-0.02em]">
+            {title}
+          </h2>
           {hint ? (
-            <p className="text-xs text-muted-foreground">{hint}</p>
+            <p className="text-[13px] text-muted-foreground">{hint}</p>
           ) : null}
         </div>
         {samButton || action ? (

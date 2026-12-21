@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { QueryError } from "@/client/components/QueryState";
+import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
@@ -139,7 +140,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
           <h1 className="text-[26px] leading-tight font-medium tracking-[-0.02em]">
             Set up your dashboard
           </h1>
-          <p className="mt-1 text-muted-foreground">
+          <p className="mt-1 text-(--body)">
             {activation.domain ? `${activation.domain} · ` : ""}
             {SETUP_STEPS.length} short steps. Each one turns on cards on your
             dashboard.
@@ -157,10 +158,10 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
 
       <section
         aria-label="Setup progress"
-        className="flex flex-col gap-3 rounded-xl bg-card p-5"
+        className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-6"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="text-xl font-medium">
+          <h2 className="text-[17px] font-semibold">
             {progress.cardsReady} of {SETUP_CARDS.length} dashboard cards are
             ready
           </h2>
@@ -179,7 +180,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
       <div className="flex flex-col items-start gap-6 lg:flex-row">
         <nav
           aria-label="Setup steps"
-          className="flex w-full flex-col gap-0.5 rounded-xl bg-card px-2.5 pt-1.5 pb-2.5 lg:sticky lg:top-4 lg:w-[380px] lg:flex-none"
+          className="flex w-full flex-col gap-0.5 rounded-[20px] border border-border bg-card px-3 pt-2 pb-3 lg:sticky lg:top-4 lg:w-[380px] lg:flex-none"
         >
           {SETUP_STEPS.map((step, position) => {
             const done = isDone(step.id);
@@ -202,7 +203,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
                   aria-current={active ? "step" : undefined}
                   className={cn(
                     "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 text-left",
-                    active ? "bg-muted" : "hover:bg-muted/50",
+                    active ? "bg-accent" : "hover:bg-accent/60",
                   )}
                   onClick={() => goTo(step.id)}
                 >
@@ -211,10 +212,12 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
                     className={cn(
                       "inline-flex size-7 flex-none items-center justify-center rounded-full text-[13px]",
                       active
-                        ? "bg-primary font-semibold text-primary-foreground"
+                        ? "bg-foreground font-semibold text-background"
                         : done
-                          ? "bg-success/15 text-success"
-                          : "border border-border text-muted-foreground",
+                          ? "bg-(--pill-done-bg) text-(--pill-done-fg)"
+                          : skipped
+                            ? "border border-dashed border-input text-muted-foreground"
+                            : "border border-border text-muted-foreground",
                     )}
                   >
                     {done && !active ? (
@@ -228,7 +231,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
                       className={cn(
                         "block",
                         active && "font-medium",
-                        !done && !active && "text-foreground/80",
+                        !done && !active && "text-(--body)",
                       )}
                     >
                       {step.title}
@@ -239,13 +242,13 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
                   </span>
                   <span className="flex-none text-[13px]">
                     {active ? (
-                      <span className="font-medium text-primary">
+                      <Badge variant="secondary" className="bg-card">
                         You are here
-                      </span>
+                      </Badge>
                     ) : done ? (
-                      <span className="text-success">Done</span>
+                      <Badge variant="success">Done</Badge>
                     ) : skipped ? (
-                      <span className="text-muted-foreground">Skipped</span>
+                      <Badge variant="secondary">Skipped</Badge>
                     ) : null}
                   </span>
                 </button>
@@ -258,12 +261,15 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
           aria-labelledby="step-title"
           className="flex w-full min-w-0 flex-1 flex-col gap-5"
         >
-          <div className="flex flex-col gap-5 rounded-xl bg-card p-6">
+          <div className="flex flex-col gap-5 rounded-[20px] border border-border bg-card p-7">
             <div>
-              <h2 id="step-title" className="text-[22px] font-medium">
+              <h2
+                id="step-title"
+                className="text-[22px] leading-7 font-[650] tracking-[-0.02em]"
+              >
                 {current.title}
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-[13px] text-muted-foreground">
                 Step {index + 1} of {SETUP_STEPS.length}
                 {turnsOn ? ` · ${turnsOn}` : ""}
                 {currentDone ? " · Done" : ""}
@@ -272,11 +278,11 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
             <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-6 gap-y-4">
               <div>
                 <h3 className="mb-1 font-medium">What you get</h3>
-                <p className="text-foreground/80">{current.get}</p>
+                <p className="text-(--body)">{current.get}</p>
               </div>
               <div>
                 <h3 className="mb-1 font-medium">Why it matters</h3>
-                <p className="text-foreground/80">{current.why}</p>
+                <p className="text-(--body)">{current.why}</p>
               </div>
             </div>
             <div className="flex flex-col gap-4 border-t pt-4">{content}</div>
@@ -290,7 +296,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
             {previous ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 className="h-11 px-3.5"
                 onClick={() => goTo(previous.id)}
               >
@@ -301,7 +307,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
               <Button
                 type="button"
                 variant="link"
-                className="h-11 px-3.5 text-foreground/80 underline underline-offset-4"
+                className="h-11 px-3.5 text-(--body) underline underline-offset-4"
                 onClick={skip}
               >
                 Skip this step

@@ -518,11 +518,7 @@ function StepCard({
   const analyze = useAnalyzeWithSam(card);
   const doneBox = (
     <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 px-2 text-[0.9375rem]">
-      <Checkbox
-        className="size-5 data-checked:border-success data-checked:bg-success dark:data-checked:bg-success"
-        checked={done}
-        onCheckedChange={onDone}
-      />
+      <Checkbox className="size-5" checked={done} onCheckedChange={onDone} />
       Done
     </label>
   );
@@ -534,7 +530,7 @@ function StepCard({
       >
         <span
           aria-hidden
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-success text-primary-foreground"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-(--pill-done-bg) text-(--pill-done-fg)"
         >
           <Check className="size-5" strokeWidth={3} />
         </span>
@@ -555,7 +551,7 @@ function StepCard({
         className={cn(
           "inline-flex size-10 items-center justify-center rounded-full border-[1.5px] font-semibold tabular-nums",
           current
-            ? "border-primary text-primary"
+            ? "border-foreground text-foreground"
             : "border-input text-muted-foreground",
         )}
       >
@@ -577,8 +573,8 @@ function StepCard({
         ) : null}
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <Button
-            variant="outline"
-            className="h-12 gap-2 border-primary bg-primary/14 px-5 font-semibold text-primary hover:bg-primary/20 hover:text-primary dark:border-primary dark:bg-primary/14 dark:hover:bg-primary/20"
+            variant="ink"
+            className="h-12 gap-2 px-5"
             onClick={() => analyze.ask(card, step.ask)}
           >
             <Sparkles className="size-[18px]" aria-hidden />
@@ -640,7 +636,7 @@ function LaterCard({
             <Link
               to={TOOL_ROUTES[item.link.tool]}
               params={{ projectId }}
-              className="text-sm text-primary underline-offset-4 hover:underline"
+              className="text-sm text-foreground underline underline-offset-4 hover:decoration-2"
             >
               {item.link.label}
             </Link>

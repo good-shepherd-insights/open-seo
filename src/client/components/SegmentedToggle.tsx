@@ -35,9 +35,7 @@ export function SegmentedToggle<T extends string>({
         const picked = items.find((item) => item.value === next[0]);
         if (picked) onChange(picked.value);
       }}
-      // A border (not an inset ring) keeps the padding clear, and the larger outer
-      // radius keeps the pressed pill concentric with the track.
-      className="rounded-lg border border-border bg-muted p-0.5 data-[size=sm]:rounded-lg"
+      className="rounded-full bg-muted p-[3px] data-[size=sm]:rounded-full"
     >
       {items.map((item) => (
         <ToggleGroupItem
@@ -45,7 +43,7 @@ export function SegmentedToggle<T extends string>({
           value={item.value}
           aria-label={showLabels ? undefined : item.label}
           title={item.label}
-          className="h-[22px] text-muted-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
+          className="h-7 rounded-full px-2.5 text-[13px] text-(--body) aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-sm"
         >
           {item.icon}
           {showLabels && (

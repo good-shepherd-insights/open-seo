@@ -81,7 +81,7 @@ export function DeviceRankCell({
           {previousPosition}
         </span>
         <span className="text-muted-foreground/60">→</span>
-        <span className="font-mono rounded px-1.5 py-0.5 text-xs font-semibold bg-destructive/15 text-destructive">
+        <span className="font-mono rounded-full px-2 py-0.5 text-xs font-semibold bg-(--pill-failed-bg) text-(--pill-failed-fg)">
           lost
         </span>
       </span>
@@ -95,9 +95,9 @@ export function DeviceRankCell({
 
   // Both exist — show old → new with colored badge
   const change = previousPosition - position!;
-  let badgeClass = "bg-muted text-foreground";
-  if (change > 0) badgeClass = "bg-success/20 text-success";
-  if (change < 0) badgeClass = "bg-warning/20 text-warning";
+  let badgeClass = "bg-(--pill-neutral-bg) text-(--pill-neutral-fg)";
+  if (change > 0) badgeClass = "bg-(--pill-done-bg) text-(--pill-done-fg)";
+  if (change < 0) badgeClass = "bg-(--pill-failed-bg) text-(--pill-failed-fg)";
 
   return (
     <span className="inline-flex items-center gap-1.5">
@@ -106,7 +106,7 @@ export function DeviceRankCell({
       </span>
       <span className="text-muted-foreground/60">→</span>
       <span
-        className={`font-mono rounded px-1.5 py-0.5 text-xs font-semibold ${badgeClass}`}
+        className={`font-mono rounded-full px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
       >
         {position}
       </span>

@@ -7,7 +7,7 @@ import {
   useParams,
   useRouter,
 } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, X } from "lucide-react";
+import { ArrowRight, Sparkles, X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { samCardQuestions } from "@/client/features/sam/samCardQuestions";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
@@ -100,14 +100,15 @@ export function useAnalyzeWithSam(card: string) {
       <AnalyzeMenu card={card} onAsk={(text) => ask(card, text)} />
     ) : (
       <Button
-        variant="link"
+        variant="outline"
         size="sm"
-        className="px-0"
+        className="px-3.5 text-sm"
         data-sam-card={card}
         aria-expanded={open}
         aria-label={`Analyze ${card} with SAM`}
         onClick={() => ask(open ? null : card)}
       >
+        <Sparkles aria-hidden="true" />
         Analyze with SAM
       </Button>
     ),
@@ -146,16 +147,16 @@ function AnalyzeMenu({
       <PopoverTrigger
         render={
           <Button
-            variant="link"
+            variant="outline"
             size="sm"
-            className="px-0"
+            className="px-3.5 text-sm"
             data-sam-card={card}
             aria-label={`Analyze ${card} with SAM`}
           />
         }
       >
+        <Sparkles aria-hidden="true" />
         Analyze with SAM
-        <ChevronDown aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent
         align="end"
@@ -174,7 +175,7 @@ function AnalyzeMenu({
           >
             <ArrowRight
               aria-hidden="true"
-              className="mt-0.5 size-4 flex-none text-primary"
+              className="mt-0.5 size-4 flex-none text-foreground"
             />
             <span className="min-w-0 flex-1">
               {item.text}
@@ -264,7 +265,7 @@ function SamInsight({
       className="my-1 flex w-full flex-col gap-4 rounded-xl border border-border bg-background px-5 pt-3 pb-5 text-sm shadow-[inset_0_1px_3px_rgba(0,0,0,0.35)]"
     >
       <div className="flex items-center gap-2 border-b border-muted pb-3">
-        <span className="text-[13px] font-semibold tracking-[0.04em] text-primary">
+        <span className="text-[13px] font-semibold tracking-[0.04em] text-foreground">
           SAM
         </span>
         <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
@@ -274,7 +275,7 @@ function SamInsight({
           {panel && create.data ? (
             <button
               type="button"
-              className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-sm font-medium whitespace-nowrap text-primary"
+              className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-sm font-medium whitespace-nowrap text-foreground underline underline-offset-4"
               onClick={() => {
                 shareHistory.current?.();
                 panel.openSam(create.data.id);

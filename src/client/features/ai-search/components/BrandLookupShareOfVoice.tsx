@@ -88,7 +88,7 @@ function LeaderboardRow({
     <li
       className={cn(
         "grid grid-cols-[1.25rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-2.5",
-        entry.isTarget && "bg-primary/5",
+        entry.isTarget && "bg-accent",
       )}
     >
       <span className="text-xs text-muted-foreground tabular-nums">{rank}</span>

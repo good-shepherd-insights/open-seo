@@ -87,7 +87,7 @@ export function DocumentReportPage({
           />
         ) : (
           // The pages keep their paper size; narrow screens scroll sideways.
-          <div className="overflow-x-auto rounded-xl bg-muted/40 py-6">
+          <div className="overflow-x-auto rounded-3xl bg-muted py-10">
             <PrintDocumentStyles />
             <div className="wp-doc">{document()}</div>
           </div>

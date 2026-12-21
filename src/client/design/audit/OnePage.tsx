@@ -120,10 +120,7 @@ function Issues({
           {issues
             .filter((issue) => issue.issueType === fix.issueType)
             .map((issue) => (
-              <p
-                key={issue.id}
-                className="text-sm wrap-anywhere text-foreground/80"
-              >
+              <p key={issue.id} className="text-sm wrap-anywhere text-(--body)">
                 {describeIssue(issue, canonicalHost)}
               </p>
             ))}
@@ -137,7 +134,7 @@ function Issues({
 function InGoogle({ page }: { page: ReportPage }) {
   return (
     <Section title="How it can look in Google">
-      <div className="rounded-lg bg-background p-4">
+      <div className="rounded-2xl bg-muted p-4">
         <p className="text-sm wrap-anywhere text-muted-foreground">
           {page.url}
         </p>

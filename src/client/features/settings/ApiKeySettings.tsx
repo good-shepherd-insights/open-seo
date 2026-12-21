@@ -109,7 +109,11 @@ export function ApiKeySettings() {
             can't use the normal sign-in.
           </p>
         </div>
-        <Button size="sm" onClick={() => setIsCreateOpen(true)}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setIsCreateOpen(true)}
+        >
           Create API key
         </Button>
       </div>
