@@ -64,11 +64,13 @@ export function GoogleProjectEmptyState({
     );
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <p className="text-sm text-muted-foreground">{description}</p>
-      {/* Actions sit bottom-right, with Dismiss (children) just left of the
-          connect action. */}
-      <div className="mt-auto flex flex-wrap items-center justify-end gap-1">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <p className="flex-[1_1_240px] text-sm text-muted-foreground">
+        {description}
+      </p>
+      {/* Actions sit beside the text, with Dismiss (children) just left of
+          the connect action. */}
+      <div className="flex flex-wrap items-center gap-1">
         {children}
         {canAct ? (
           <Button

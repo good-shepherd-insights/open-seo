@@ -337,6 +337,6 @@ export function stepContent({
         </>
       );
     case "agent":
-      return <AgentStrip />;
+      return <AgentStrip className="rounded-3xl border-0 bg-muted p-5" />;
   }
 }

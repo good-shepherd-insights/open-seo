@@ -259,33 +259,34 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
 
         <section
           aria-labelledby="step-title"
-          className="flex w-full min-w-0 flex-1 flex-col gap-5"
+          className="flex w-full min-w-0 flex-1 flex-col gap-6 rounded-[20px] border border-border bg-card p-8"
         >
-          <div className="flex flex-col gap-5 rounded-[20px] border border-border bg-card p-7">
+          <div>
+            <p className="text-[13px] text-muted-foreground">
+              Step {index + 1} of {SETUP_STEPS.length}
+              {turnsOn ? ` · ${turnsOn}` : ""}
+              {currentDone ? " · Done" : ""}
+            </p>
+            <h2
+              id="step-title"
+              className="mt-1 text-[22px] leading-7 font-[650] tracking-[-0.02em]"
+            >
+              {current.title}
+            </h2>
+          </div>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-6 gap-y-4">
             <div>
-              <h2
-                id="step-title"
-                className="text-[22px] leading-7 font-[650] tracking-[-0.02em]"
-              >
-                {current.title}
-              </h2>
-              <p className="mt-1 text-[13px] text-muted-foreground">
-                Step {index + 1} of {SETUP_STEPS.length}
-                {turnsOn ? ` · ${turnsOn}` : ""}
-                {currentDone ? " · Done" : ""}
-              </p>
+              <h3 className="mb-1 font-medium">What you get</h3>
+              <p className="text-(--body)">{current.get}</p>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-6 gap-y-4">
-              <div>
-                <h3 className="mb-1 font-medium">What you get</h3>
-                <p className="text-(--body)">{current.get}</p>
-              </div>
-              <div>
-                <h3 className="mb-1 font-medium">Why it matters</h3>
-                <p className="text-(--body)">{current.why}</p>
-              </div>
+            <div>
+              <h3 className="mb-1 font-medium">Why it matters</h3>
+              <p className="text-(--body)">{current.why}</p>
             </div>
-            <div className="flex flex-col gap-4 border-t pt-4">{content}</div>
+          </div>
+          {/* Cards a step reuses from the dashboard sit as trays in this card. */}
+          <div className="flex flex-col gap-5 *:data-[slot=card]:rounded-3xl *:data-[slot=card]:border-0 *:data-[slot=card]:bg-muted *:data-[slot=card]:[--card-spacing:--spacing(5)]!">
+            {content}
           </div>
           {save.isError ? (
             <p role="alert" className="text-sm text-destructive">
