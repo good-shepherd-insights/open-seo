@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  actionPlanFindings,
   actionPlanSteps,
   aiMatches,
   aiObservations,
@@ -35,6 +36,52 @@ async function setDone(projectId: string, stepKey: string, done: boolean) {
     .insert(actionPlanSteps)
     .values({ projectId, stepKey, doneAt: new Date().toISOString() })
     .onConflictDoNothing();
+}
+
+async function listFindings(projectId: string) {
+  return db
+    .select({
+      id: actionPlanFindings.id,
+      card: actionPlanFindings.card,
+      text: actionPlanFindings.text,
+      doneAt: actionPlanFindings.doneAt,
+    })
+    .from(actionPlanFindings)
+    .where(eq(actionPlanFindings.projectId, projectId))
+    .orderBy(actionPlanFindings.createdAt);
+}
+
+async function addFinding(finding: {
+  projectId: string;
+  card: string;
+  text: string;
+  createdByUserId: string;
+}) {
+  const id = crypto.randomUUID();
+  await db.insert(actionPlanFindings).values({
+    ...finding,
+    id,
+    createdAt: new Date().toISOString(),
+  });
+  return { id };
+}
+
+// Every write is keyed by project too: the id alone comes from the caller.
+const findingInProject = (projectId: string, id: string) =>
+  and(
+    eq(actionPlanFindings.projectId, projectId),
+    eq(actionPlanFindings.id, id),
+  );
+
+async function removeFinding(projectId: string, id: string) {
+  await db.delete(actionPlanFindings).where(findingInProject(projectId, id));
+}
+
+async function setFindingDone(projectId: string, id: string, done: boolean) {
+  await db
+    .update(actionPlanFindings)
+    .set({ doneAt: done ? new Date().toISOString() : null })
+    .where(findingInProject(projectId, id));
 }
 
 /** One audit's issues of the given types, with the page each was found on. */
@@ -119,6 +166,10 @@ async function getLatestAiRun(projectId: string) {
 export const ActionPlanRepository = {
   listDone,
   setDone,
+  listFindings,
+  addFinding,
+  removeFinding,
+  setFindingDone,
   listAuditIssues,
   listAuditPages,
   getLatestAiRun,

@@ -10,7 +10,6 @@ import {
 import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
 import { CopyButton } from "@/client/components/CopyButton";
 import { Markdown } from "@/client/components/Markdown";
-import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
   Collapsible,
@@ -19,6 +18,7 @@ import {
 } from "@/client/components/ui/collapsible";
 import { Spinner } from "@/client/components/ui/spinner";
 import { Textarea } from "@/client/components/ui/textarea";
+import { SamMark } from "@/client/features/sam/SamMark";
 
 // Turn a tool part type ("tool-get_serp_results") into a readable label
 // ("Get serp results"). SAM exposes the full MCP tool surface, too many tools
@@ -82,11 +82,7 @@ function MessageActions({
   onStartEdit?: () => void;
 }) {
   return (
-    <div
-      className={`flex gap-0.5 text-muted-foreground reveal-on-hover ${
-        message.role === "user" ? "justify-end" : ""
-      }`}
-    >
+    <div className="flex gap-0.5 text-muted-foreground reveal-on-hover">
       <CopyButton
         value={messageText(message)}
         successMessage="Message copied"
@@ -151,8 +147,8 @@ function ReasoningBlock({
   );
 }
 
-// A small inline badge for one tool call, rendered in document order inside the
-// assistant bubble so the sequence of work stays visible after it completes.
+// One step line for a tool call, in document order inside SAM's turn, so the
+// sequence of work stays visible after it completes.
 function ToolBadge({
   part,
   live,
@@ -174,26 +170,66 @@ function ToolBadge({
   const isError = state === "output-error" || (!isDone && !live && !waiting);
   const isRunning = !isError && !isDone && !waiting;
   return (
-    <Badge
-      variant={isError ? "destructive" : "secondary"}
-      className="h-6 px-2.5 font-normal"
+    <div
+      className={`flex items-center gap-3 text-[14.5px] ${
+        isRunning ? "font-semibold text-foreground" : "text-(--body)"
+      }`}
     >
-      {isRunning ? (
-        <Spinner />
-      ) : isError ? (
-        <AlertTriangle />
-      ) : isDone ? (
-        <Check />
-      ) : null}
+      <span
+        className={`flex size-[22px] shrink-0 items-center justify-center rounded-full ${
+          isRunning
+            ? "bg-foreground"
+            : isError
+              ? "bg-destructive/10 text-destructive"
+              : "bg-success/15 text-success"
+        }`}
+      >
+        {isRunning ? (
+          <span className="size-2 animate-pulse rounded-full bg-primary" />
+        ) : isError ? (
+          <AlertTriangle className="size-3.5" />
+        ) : isDone ? (
+          <Check className="size-3.5" strokeWidth={2.5} />
+        ) : null}
+      </span>
       {isRunning ? `${runningText}…` : doneText}
-    </Badge>
+    </div>
   );
 }
 
+/** SAM's name over its turn, with what it read when the answer says so. */
+export function SamByline({ context }: { context?: string }) {
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <SamMark className="size-[18px]" />
+      <span className="font-bold text-foreground">SAM</span>
+      {context ? (
+        <span className="truncate text-muted-foreground">read {context}</span>
+      ) : null}
+    </div>
+  );
+}
+
+// The analysis's own "source" (the card and its saved data), when SAM sent one.
+function analysisSource(message: UIMessage): string | undefined {
+  for (const part of message.parts) {
+    if (part.type !== "tool-show_analysis" || !("input" in part)) continue;
+    const input: unknown = part.input;
+    if (
+      typeof input === "object" &&
+      input !== null &&
+      "source" in input &&
+      typeof input.source === "string"
+    )
+      return input.source;
+  }
+  return undefined;
+}
+
 /**
- * One chat message bubble. User turns render as a right-aligned bubble;
- * assistant turns render each part (reasoning, markdown text, tool badges) in
- * document order, flush with the column.
+ * One chat message. User turns render as "You" over the plain question, with
+ * a rule between exchanges; assistant turns render SAM's byline, then each
+ * part (reasoning, markdown text, step lines) in document order.
  *
  * Every settled message gets a hover copy button. User messages additionally
  * get undo (rewind the conversation to before this message) and edit (rewind,
@@ -230,9 +266,9 @@ export function ChatMessage({
         if (text && text !== messageText(message)) onEdit(text);
       };
       return (
-        <div className="flex flex-col items-end gap-1.5 pl-8 sm:pl-16">
+        <div className="flex flex-col items-start gap-1.5">
           <Textarea
-            className="max-h-36 max-w-xl"
+            className="max-h-36"
             value={draft}
             autoFocus
             onChange={(event) => setDraft(event.target.value)}
@@ -256,17 +292,12 @@ export function ChatMessage({
       );
     }
     return (
-      <div className="group flex flex-col gap-1">
-        <div className="flex justify-end pl-8 sm:pl-16">
-          <div className="rounded-xl bg-muted px-4 py-2.5 text-sm text-foreground">
-            {message.parts.map((part, index) =>
-              part.type === "text" ? (
-                <span key={index} className="whitespace-pre-wrap">
-                  {part.text}
-                </span>
-              ) : null,
-            )}
-          </div>
+      <div className="group flex flex-col gap-1 not-first:border-t not-first:border-border not-first:pt-6">
+        <div>
+          <p className="text-xs font-semibold text-muted-foreground">You</p>
+          <p className="mt-0.5 text-[15px] font-semibold whitespace-pre-wrap text-foreground">
+            {messageText(message)}
+          </p>
         </div>
         <MessageActions
           message={message}
@@ -288,8 +319,9 @@ export function ChatMessage({
     (part) => isToolUIPart(part) && part.state === "approval-requested",
   );
   return (
-    <div className="group flex flex-col gap-1">
-      <div className="min-w-0 space-y-2 text-sm">
+    <div className="group flex flex-col gap-3">
+      <SamByline context={analysisSource(message)} />
+      <div className="min-w-0 space-y-2.5 text-sm">
         {message.parts.map((part, index) => {
           if (part.type === "reasoning") {
             return part.text.trim() ? (

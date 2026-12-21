@@ -6,7 +6,6 @@ import {
   type KeyboardEvent,
 } from "react";
 import { ArrowUp, Square } from "lucide-react";
-import { useIsMobile } from "@/client/hooks/use-mobile";
 import {
   InputGroup,
   InputGroupAddon,
@@ -26,7 +25,6 @@ export function ChatComposer({
   /** Cancels the running turn; while busy the send button becomes Stop. */
   onStop: () => void;
 }) {
-  const isMobile = useIsMobile();
   const [value, setValue] = useState("");
   const field = useRef<HTMLTextAreaElement | null>(null);
 
@@ -67,21 +65,18 @@ export function ChatComposer({
     <form onSubmit={handleSubmit}>
       {/* InputGroup dims itself when it holds a disabled control. The empty
           composer disables only Send, so keep the field at full strength. */}
-      <InputGroup className="h-auto items-end rounded-xl bg-card has-disabled:bg-card has-disabled:opacity-100 dark:has-disabled:bg-input/30">
+      <InputGroup className="h-auto min-h-11 items-end rounded-[22px] bg-card has-disabled:bg-card has-disabled:opacity-100 dark:has-disabled:bg-input/30">
         <InputGroupTextarea
           ref={field}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={handleKey}
           rows={1}
-          placeholder={
-            isMobile
-              ? "Ask SAM anything…"
-              : "Ask SAM to research, analyze, or track anything…"
-          }
-          className="field-sizing-fixed max-h-40 min-h-0 px-3 py-2.5 leading-relaxed"
+          aria-label="Message SAM"
+          placeholder="Message SAM"
+          className="field-sizing-fixed max-h-40 min-h-0 py-2.5 pl-3.5 text-sm leading-relaxed"
         />
-        <InputGroupAddon align="inline-end" className="self-end pb-1.5">
+        <InputGroupAddon align="inline-end" className="self-end pr-1.5 pb-1.5">
           {busy ? (
             <InputGroupButton
               variant="secondary"
@@ -95,7 +90,7 @@ export function ChatComposer({
           ) : (
             <InputGroupButton
               type="submit"
-              variant="default"
+              variant="ink"
               size="icon-sm"
               className="rounded-full"
               aria-label="Send message"

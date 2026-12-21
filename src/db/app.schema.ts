@@ -707,6 +707,26 @@ export const actionPlanSteps = sqliteTable(
   (table) => [primaryKey({ columns: [table.projectId, table.stepKey] })],
 );
 
+// SAM findings someone added to a project's Action plan, shown beside the
+// generated steps. done_at is null until the finding is marked done.
+export const actionPlanFindings = sqliteTable(
+  "action_plan_findings",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    card: text("card").notNull(),
+    text: text("text").notNull(),
+    createdAt: text("created_at").notNull(),
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    doneAt: text("done_at"),
+  },
+  (table) => [index("action_plan_findings_project_idx").on(table.projectId)],
+);
+
 // Where each person is in a project's Get started page, so they come back to
 // the same step. Skips are dashboard_step_dismissals rows for the same person
 // and project; which cards are ready is derived from the tools' stored results.

@@ -110,3 +110,50 @@ async function newestSavedPlan(projectId: string) {
     savedAt: newest.fetchedAt,
   };
 }
+
+/** SAM findings added to the plan by hand. Free: stored rows only. */
+export const getActionPlanFindings = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(projectInput)
+  .handler(({ context }) => ActionPlanService.listFindings(context.projectId));
+
+export const addSamFindingToActionPlan = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    projectInput.extend({
+      card: z.string().trim().min(1).max(80),
+      text: z.string().trim().min(1).max(500),
+    }),
+  )
+  .handler(({ data, context }) =>
+    ActionPlanService.addFinding({
+      projectId: context.projectId,
+      card: data.card,
+      text: data.text,
+      createdByUserId: context.userId,
+    }),
+  );
+
+const findingInput = projectInput.extend({ id: z.string().min(1).max(100) });
+
+export const removeSamFindingFromActionPlan = createServerFn({
+  method: "POST",
+})
+  .middleware(requireProjectContext)
+  .validator(findingInput)
+  .handler(async ({ data, context }) => {
+    await ActionPlanService.removeFinding(context.projectId, data.id);
+    return { ok: true };
+  });
+
+export const setSamFindingDone = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(findingInput.extend({ done: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await ActionPlanService.setFindingDone(
+      context.projectId,
+      data.id,
+      data.done,
+    );
+    return { ok: true };
+  });

@@ -1,5 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Maximize2, Plus, Sparkles, X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
 import {
   createContext,
   Suspense,
@@ -12,7 +13,9 @@ import { QueryError } from "@/client/components/QueryState";
 import { StatusScreen } from "@/client/components/StatusScreen";
 import { Button } from "@/client/components/ui/button";
 import { Dialog, DialogContent } from "@/client/components/ui/dialog";
+import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { SamConversation } from "@/client/features/sam/SamConversation";
+import { SamMark } from "@/client/features/sam/SamMark";
 import { SamPitch } from "@/client/features/sam/SamPitch";
 import { useHasSam } from "@/client/features/sam/useHasSam";
 import { useSamSessions } from "@/client/features/sam/useSamSessions";
@@ -109,6 +112,10 @@ function SamPanel({
     // The panel shows a failed start itself, so no global error toast.
     { onCreated: onSession, onCreateError: () => undefined },
   );
+  // The project list is already cached by the header's project menu.
+  const domain = useQuery(projectsQueryOptions()).data?.find(
+    (project) => project.id === projectId,
+  )?.domain;
   // Opens the latest chat, or starts one when the project has none.
   const current = sessionId ?? sessions.data?.[0]?.id;
   const needsChat = !current && sessions.data?.length === 0 && create.isIdle;
@@ -120,26 +127,35 @@ function SamPanel({
   return (
     <aside
       aria-label="SAM chat"
-      className="fixed inset-0 z-40 flex flex-col bg-card md:static md:z-auto md:w-[420px] md:shrink-0 md:border-l md:border-border"
+      className="fixed inset-0 z-40 flex flex-col bg-card md:static md:z-auto md:w-[460px] md:shrink-0 md:border-l md:border-border"
     >
-      <header className="flex shrink-0 items-center gap-1 border-b border-border py-2 pr-2 pl-4">
-        <span className="flex-1 text-xs font-semibold tracking-wide text-foreground">
-          SAM
-        </span>
+      <header className="flex shrink-0 items-center gap-1 border-b border-border py-4 pr-3 pl-5">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <SamMark className="size-7" />
+          <div className="min-w-0">
+            <p className="text-base leading-tight font-bold text-foreground">
+              SAM
+            </p>
+            {domain ? (
+              <p className="truncate text-[12.5px] text-muted-foreground">
+                {domain}
+              </p>
+            ) : null}
+          </div>
+        </div>
         <Button
           variant="ghost"
-          size="icon"
-          aria-label="New chat"
-          title="New chat"
+          className="h-9 rounded-full px-2.5 text-sm"
           pending={create.isPending}
           onClick={() => create.mutate()}
         >
-          <Plus />
+          New chat
         </Button>
         {current ? (
           <Button
             variant="ghost"
             size="icon"
+            className="size-9 rounded-full text-muted-foreground"
             aria-label="Open SAM full page"
             title="Open full page"
             nativeButton={false}
@@ -158,6 +174,7 @@ function SamPanel({
         <Button
           variant="ghost"
           size="icon"
+          className="size-9 rounded-full text-muted-foreground"
           aria-label="Close SAM"
           title="Close"
           onClick={onClose}
@@ -205,11 +222,11 @@ export function AskSamButton({ className }: { className?: string }) {
   return (
     <Button
       variant="ink"
-      size="sm"
-      className={`px-4 text-sm ${className ?? ""}`}
+      className={`h-9 gap-2 px-3.5 text-sm ${className ?? ""}`}
       onClick={() => panel.openSam()}
     >
-      <Sparkles aria-hidden />
+      {/* No tile on the ink button: only the route shows, as on the board. */}
+      <SamMark className="size-5 [&_rect]:hidden" />
       Ask SAM
     </Button>
   );

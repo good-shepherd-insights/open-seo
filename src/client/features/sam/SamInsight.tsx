@@ -7,18 +7,27 @@ import {
   useParams,
   useRouter,
 } from "@tanstack/react-router";
-import { ArrowRight, Sparkles, X } from "lucide-react";
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
+import { cn } from "cn";
+import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
+import { findLastIndex } from "remeda";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { samCardQuestions } from "@/client/features/sam/samCardQuestions";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
 import { useSamPanel } from "@/client/features/sam/SamPanel";
+import { SamMark } from "@/client/features/sam/SamMark";
 import { useSamChat } from "@/client/features/sam/useSamChat";
 import {
   SAM_CARD_PARAM,
   SAM_QUESTION_PARAM,
   SAM_START_PARAM,
 } from "@/client/features/sam/samReturn";
-import { AnalysisCard, ApprovalAsk } from "@/client/components/chat/SamParts";
+import {
+  AnalysisCard,
+  ApprovalAsk,
+  AskInput,
+  toolLabel,
+} from "@/client/components/chat/SamParts";
 import { ErrorState } from "@/client/components/ErrorState";
 import {
   getErrorCode,
@@ -26,14 +35,11 @@ import {
 } from "@/client/lib/error-messages";
 import { Markdown } from "@/client/components/Markdown";
 import { Button } from "@/client/components/ui/button";
-import { Input } from "@/client/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/client/components/ui/popover";
-import { Separator } from "@/client/components/ui/separator";
-import { Spinner } from "@/client/components/ui/spinner";
 import { BILLING_ROUTE } from "@/shared/billing";
 
 // Stripe's return is a full page load: one card takes it, once.
@@ -93,23 +99,31 @@ export function useAnalyzeWithSam(card: string) {
       insight: null,
       ask: (_subject: string, _question?: string) => {},
     };
+  const label = (
+    <>
+      <SamMark className="size-5" />
+      Analyze with SAM
+    </>
+  );
   return {
     // Everyone chooses what SAM looks at first; without the add-on, Ask
     // shows the pitch. Outside the app shell there is only the button.
     button: panel ? (
-      <AnalyzeMenu card={card} onAsk={(text) => ask(card, text)} />
+      <AnalyzeMenu
+        card={card}
+        label={label}
+        onAsk={(text) => ask(card, text)}
+      />
     ) : (
       <Button
-        variant="outline"
-        size="sm"
-        className="px-3.5 text-sm"
+        variant="ink"
+        className={ANALYZE_BUTTON}
         data-sam-card={card}
         aria-expanded={open}
         aria-label={`Analyze ${card} with SAM`}
         onClick={() => ask(open ? null : card)}
       >
-        <Sparkles aria-hidden="true" />
-        Analyze with SAM
+        {label}
       </Button>
     ),
     insight: asked ? (
@@ -127,19 +141,21 @@ export function useAnalyzeWithSam(card: string) {
   };
 }
 
+const ANALYZE_BUTTON = "h-9 gap-2 px-3.5 text-sm";
+
 /** The subscriber's Analyze with SAM: common questions, or their own. */
 function AnalyzeMenu({
   card,
+  label,
   onAsk,
 }: {
   card: string;
+  label: React.ReactNode;
   onAsk: (question: string) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [text, setText] = useState("");
   const pick = (question: string) => {
     setMenuOpen(false);
-    setText("");
     onAsk(question);
   };
   return (
@@ -147,64 +163,50 @@ function AnalyzeMenu({
       <PopoverTrigger
         render={
           <Button
-            variant="outline"
-            size="sm"
-            className="px-3.5 text-sm"
+            variant="ink"
+            className={ANALYZE_BUTTON}
             data-sam-card={card}
             aria-label={`Analyze ${card} with SAM`}
           />
         }
       >
-        <Sparkles aria-hidden="true" />
-        Analyze with SAM
+        {label}
+        <ChevronDown aria-hidden="true" className="size-3" />
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        aria-label={`Analyze ${card} with SAM`}
-        className="w-[372px] max-w-[calc(100vw-2rem)] gap-0 p-1.5"
+        aria-label="What should SAM look at?"
+        className="w-[420px] max-w-[calc(100vw-2rem)] gap-0 rounded-[18px] border border-border p-2.5 ring-0"
       >
-        <p className="px-2.5 pt-2 pb-1 text-[13px] text-muted-foreground">
+        <p className="m-0 flex items-center gap-2.5 px-2.5 pt-2 pb-2.5 text-[15px] font-bold text-foreground">
+          <SamMark className="size-[22px]" />
           What should SAM look at?
         </p>
         {samCardQuestions(card).map((item) => (
           <button
             key={item.text}
             type="button"
-            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2 text-left outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="grid min-h-14 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2 text-left text-foreground outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
             onClick={() => pick(item.text)}
           >
-            <ArrowRight
-              aria-hidden="true"
-              className="mt-0.5 size-4 flex-none text-foreground"
-            />
-            <span className="min-w-0 flex-1">
-              {item.text}
-              <small className="block text-[13px] text-muted-foreground">
+            <span>
+              <span className="block text-[14.5px] font-semibold">
+                {item.text}
+              </span>
+              <span className="block text-[13px] text-muted-foreground">
                 {item.detail}
-              </small>
+              </span>
             </span>
+            <ChevronRight
+              aria-hidden="true"
+              className="size-3 text-muted-foreground"
+            />
           </button>
         ))}
-        <Separator className="my-1.5" />
-        <form
-          className="flex gap-1.5 p-1"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (text.trim()) pick(text.trim());
-          }}
-        >
-          <Input
-            aria-label={`Ask SAM about ${card}`}
-            placeholder="Ask SAM about this card…"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            className="h-11 flex-1"
-          />
-          <Button type="submit" className="h-11" disabled={!text.trim()}>
-            Ask
-          </Button>
-        </form>
-        <p className="px-2.5 py-1.5 text-[13px] text-muted-foreground">
+        <div className="px-0.5 pt-2.5 pb-1">
+          <AskInput label="Or type your own question" onAsk={pick} />
+        </div>
+        <p className="m-0 px-2.5 pt-1 pb-1.5 text-[12.5px] text-muted-foreground">
           SAM reads this card’s latest results and your business profile.
         </p>
       </PopoverContent>
@@ -250,6 +252,10 @@ function SamInsight({
   );
   // Set by the running analysis: hands its messages to the side chat.
   const shareHistory = useRef<(() => void) | null>(null);
+  // While SAM works the header offers Stop; before a run exists, Stop closes.
+  const [running, setRunning] = useState(true);
+  const stopRun = useRef<() => void>(onClose);
+  const working = running && !create.isError;
   // A ref: dev mode runs effects twice.
   const started = useRef(false);
   useEffect(() => {
@@ -262,44 +268,58 @@ function SamInsight({
   return (
     <section
       aria-label={`SAM analysis of ${card}`}
-      className="my-1 flex w-full flex-col gap-4 rounded-xl border border-border bg-background px-5 pt-3 pb-5 text-sm shadow-[inset_0_1px_3px_rgba(0,0,0,0.35)]"
+      className="my-1 flex w-full flex-col gap-4 rounded-[18px] bg-muted p-5 text-sm text-foreground"
     >
-      <div className="flex items-center gap-2 border-b border-muted pb-3">
-        <span className="text-[13px] font-semibold tracking-[0.04em] text-foreground">
-          SAM
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-          {card}
-        </span>
-        <span className="inline-flex items-center gap-4">
-          {panel && create.data ? (
-            <button
-              type="button"
-              className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-sm font-medium whitespace-nowrap text-foreground underline underline-offset-4"
-              onClick={() => {
-                shareHistory.current?.();
-                panel.openSam(create.data.id);
-              }}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <SamMark className="size-[26px]" />
+          <span className="text-[15px] font-bold">SAM</span>
+          <span className="min-w-0 truncate text-[13px] text-muted-foreground">
+            on {card}
+          </span>
+        </div>
+        <div className="flex flex-none items-center gap-1">
+          {working ? (
+            <Button
+              variant="outline"
+              className="h-9 px-3.5 text-sm"
+              onClick={() => stopRun.current()}
             >
-              Continue in chat
-            </button>
-          ) : null}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="-my-2.5 -mr-3 size-11 text-muted-foreground"
-            aria-label="Close SAM analysis"
-            title="Close"
-            onClick={onClose}
-          >
-            <X />
-          </Button>
-        </span>
+              Stop
+            </Button>
+          ) : (
+            <>
+              {panel && create.data ? (
+                <Button
+                  variant="ghost"
+                  className="h-9 rounded-full px-2.5 text-sm"
+                  onClick={() => {
+                    shareHistory.current?.();
+                    panel.openSam(create.data.id);
+                  }}
+                >
+                  Continue in chat
+                </Button>
+              ) : null}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-9 rounded-full text-muted-foreground"
+                aria-label="Close SAM analysis"
+                title="Close"
+                onClick={onClose}
+              >
+                <X />
+              </Button>
+            </>
+          )}
+        </div>
       </div>
       {question ? (
-        <p className="-mt-3 mb-0 pt-1 text-sm text-muted-foreground">
-          You asked: {question}
-        </p>
+        <div>
+          <p className="m-0 text-[12.5px] text-muted-foreground">You asked</p>
+          <p className="m-0 text-[15px] font-medium">{question}</p>
+        </div>
       ) : null}
       {create.isError ? (
         failed
@@ -316,6 +336,8 @@ function SamInsight({
               ask={`Analyze the "${card}" section on the ${page} page.${question ? ` The user asks: ${question}` : ""}${settings}`}
               card={card}
               shareHistory={shareHistory}
+              stopRun={stopRun}
+              onRunning={setRunning}
             />
           </Suspense>
         </CatchBoundary>
@@ -326,20 +348,97 @@ function SamInsight({
   );
 }
 
-function Reading({ card, onStop }: { card: string; onStop?: () => void }) {
+type Step = { label: string; state: "done" | "current" | "pending" };
+
+// Before SAM has called any tool: nothing more is known yet.
+const FIRST_STEPS: Step[] = [
+  { label: "Deciding what to read", state: "current" },
+  { label: "Writing the answer", state: "pending" },
+];
+
+/** What SAM is doing, from its real tool calls; the bar is steps done of steps known. */
+function Reading({
+  card,
+  steps = FIRST_STEPS,
+}: {
+  card: string;
+  steps?: Step[];
+}) {
+  const done = steps.filter((step) => step.state === "done").length;
   return (
-    <div
-      role="status"
-      className="flex items-center gap-3 text-muted-foreground"
-    >
-      <Spinner /> Reading {card}…
-      {onStop ? (
-        <Button variant="outline" size="sm" onClick={onStop}>
-          Stop
-        </Button>
-      ) : null}
+    <div role="status" className="flex flex-col gap-4">
+      <p className="m-0 text-[19px] leading-[1.4] font-semibold tracking-[-0.015em]">
+        Reading your {card.replace(/^your /i, "")}…
+      </p>
+      <div className="h-1 overflow-hidden rounded-full bg-border">
+        <div
+          className="h-1 rounded-full bg-primary transition-[width]"
+          style={{ width: `${(done / steps.length) * 100}%` }}
+        />
+      </div>
+      <ol className="m-0 flex list-none flex-col gap-3 p-0">
+        {steps.map((step, index) => (
+          <li
+            key={index}
+            className={cn(
+              "flex items-center gap-3 text-[14.5px]",
+              step.state === "current"
+                ? "font-semibold text-foreground"
+                : step.state === "done"
+                  ? "text-(--body)"
+                  : "text-muted-foreground",
+            )}
+          >
+            {step.state === "done" ? (
+              <span className="inline-flex size-[22px] flex-none items-center justify-center rounded-full bg-(--pill-done-bg) text-(--pill-done-fg)">
+                <Check
+                  aria-hidden="true"
+                  className="size-3.5"
+                  strokeWidth={2.5}
+                />
+              </span>
+            ) : step.state === "current" ? (
+              <span className="inline-flex size-[22px] flex-none items-center justify-center rounded-full bg-foreground">
+                <span className="size-2 rounded-full bg-primary" />
+              </span>
+            ) : (
+              <span className="size-[22px] flex-none rounded-full border border-dashed border-input" />
+            )}
+            {step.label}
+          </li>
+        ))}
+      </ol>
     </div>
   );
+}
+
+// Tools whose own UI already shows: the answer, and the go-ahead ask.
+const UNLISTED_TOOLS = new Set(["show_analysis", "confirm_credits"]);
+
+/** The steps of SAM's latest reply: one per tool call, then writing the answer. */
+function runSteps(parts: UIMessage["parts"]): Step[] {
+  const tools = parts.filter(
+    (part) => isToolUIPart(part) && !UNLISTED_TOOLS.has(getToolName(part)),
+  );
+  const writing = parts.some(
+    (part) =>
+      part.type === "tool-show_analysis" ||
+      (part.type === "text" && part.text.trim()),
+  );
+  if (!tools.length && !writing) return FIRST_STEPS;
+  return [
+    ...tools.flatMap((part): Step[] =>
+      isToolUIPart(part)
+        ? [
+            {
+              label: toolLabel(getToolName(part)),
+              state: part.state.startsWith("output") ? "done" : "current",
+            },
+          ]
+        : [],
+    ),
+    { label: "Writing the answer", state: writing ? "current" : "pending" },
+  ];
 }
 
 function InsightRun({
@@ -348,12 +447,16 @@ function InsightRun({
   ask,
   card,
   shareHistory,
+  stopRun: stopRef,
+  onRunning,
 }: {
   projectId: string;
   sessionId: string;
   ask: string;
   card: string;
   shareHistory: { current: (() => void) | null };
+  stopRun: { current: () => void };
+  onRunning: (running: boolean) => void;
 }) {
   const chat = useSamChat(projectId, sessionId);
   const {
@@ -365,10 +468,6 @@ function InsightRun({
     stopRun,
     addToolApprovalResponse,
   } = chat;
-  // Continue in chat opens this chat in the side panel; it starts from this.
-  useEffect(() => {
-    shareHistory.current = chat.shareHistory;
-  });
 
   const sent = useRef(false);
   useEffect(() => {
@@ -388,6 +487,18 @@ function InsightRun({
       ("state" in part && part.state === "approval-requested") ||
       (part.type === "text" && part.text.trim()),
   );
+  // The latest reply: everything after the last thing the user sent.
+  const latest = messages
+    .slice(findLastIndex(messages, (message) => message.role === "user") + 1)
+    .flatMap((message) => message.parts);
+  // Once the verdict streams in, the answer itself shows the progress.
+  const answering = latest.some(
+    (part) =>
+      part.type === "tool-show_analysis" &&
+      "input" in part &&
+      typeof (part.input as { headline?: unknown } | undefined)?.headline ===
+        "string",
+  );
   const noCredits = error?.message.includes("Payment Required");
   // SAM can end a run without a word (it stops when usage can't be billed).
   const [ran, setRan] = useState(false);
@@ -395,6 +506,13 @@ function InsightRun({
     if (isBusy) setRan(true);
   }, [isBusy]);
   const endedEmpty = ran && !isBusy && status !== "error" && shown.length === 0;
+  // The header's Stop and Continue in chat act on this chat.
+  const running = status !== "error" && (!ran || isBusy);
+  useEffect(() => {
+    shareHistory.current = chat.shareHistory;
+    stopRef.current = stopRun;
+    onRunning(running);
+  });
 
   return (
     <div aria-live="polite" className="flex flex-col gap-4">
@@ -419,7 +537,9 @@ function InsightRun({
           />
         ),
       )}
-      {isBusy ? <Reading card={card} onStop={stopRun} /> : null}
+      {running && !answering ? (
+        <Reading card={card} steps={runSteps(latest)} />
+      ) : null}
       {endedEmpty ? (
         <ErrorState
           variant="inline"

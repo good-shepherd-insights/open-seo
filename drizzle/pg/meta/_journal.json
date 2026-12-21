@@ -540,6 +540,13 @@
       "when": 1797648065949,
       "tag": "0076_milky_selene",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797882584772,
+      "tag": "0077_spooky_the_leader",
+      "breakpoints": true
     }
   ]
 }

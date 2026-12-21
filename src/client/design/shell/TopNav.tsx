@@ -1,7 +1,8 @@
 import { memo } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "cn";
+import { SamMark } from "@/client/features/sam/SamMark";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,7 +79,7 @@ const TopNavGroup = memo(function TopNavGroup({
   if (items.length === 1) {
     return (
       <Link {...only.link} className={className}>
-        {featured ? <Sparkles className="size-4" aria-hidden /> : null}
+        {featured ? <SamMark className="size-[18px]" /> : null}
         {only.name}
       </Link>
     );

@@ -152,6 +152,7 @@ export const {
   dashboardStepDismissals,
   dashboardSetupProgress,
   actionPlanSteps,
+  actionPlanFindings,
   backlinkSnapshots,
   domainResults,
   dataRefreshClaims,

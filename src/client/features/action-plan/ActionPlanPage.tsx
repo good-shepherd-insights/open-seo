@@ -15,7 +15,6 @@ import {
   MoreHorizontal,
   RefreshCw,
   Share2,
-  Sparkles,
 } from "lucide-react";
 import { cn } from "cn";
 import { CardShell } from "@/client/components/CardShell";
@@ -34,6 +33,7 @@ import {
 } from "@/client/components/ui/dropdown-menu";
 import { usePrintDocument } from "@/client/components/PrintDocument";
 import { useSetupProgress } from "@/client/design/get-started/useSetupProgress";
+import { SamMark } from "@/client/features/sam/SamMark";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import {
   getActionPlan,
@@ -43,6 +43,7 @@ import {
 } from "@/serverFunctions/actionPlan";
 import { useDocumentShare } from "@/client/features/reports/shared";
 import { ActionPlanPdf } from "./ActionPlanPdf";
+import { SamFindingsCard } from "./SamFindingsCard";
 import type {
   ActionPlan,
   ActionPlanStatus,
@@ -396,6 +397,7 @@ function PlanView({ projectId }: { projectId: string }) {
               </ol>
             </>
           ) : null}
+          <SamFindingsCard projectId={projectId} />
           {plan.later.length ? (
             <LaterCard projectId={projectId} plan={plan} />
           ) : null}
@@ -577,7 +579,7 @@ function StepCard({
             className="h-12 gap-2 px-5"
             onClick={() => analyze.ask(card, step.ask)}
           >
-            <Sparkles className="size-[18px]" aria-hidden />
+            <SamMark className="size-5" />
             {samLabel(step.who)}
           </Button>
           <ToolLink projectId={projectId} tool={step.link.tool}>

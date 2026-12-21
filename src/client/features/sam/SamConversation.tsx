@@ -1,10 +1,13 @@
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import { CatchBoundary } from "@tanstack/react-router";
+import { CatchBoundary, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { findLast } from "remeda";
+import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
 import { ChatComposer } from "@/client/features/sam/ChatComposer";
 import { useSamChat } from "@/client/features/sam/useSamChat";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { BILLING_ROUTE } from "@/shared/billing";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -15,6 +18,7 @@ import { Button } from "@/client/components/ui/button";
 import {
   ChatMessage,
   messageHasVisibleContent,
+  SamByline,
 } from "@/client/components/chat/ChatMessage";
 import { useStickToBottom } from "@/client/components/chat/useStickToBottom";
 
@@ -120,11 +124,12 @@ function Conversation({ projectId, sessionId }: ConversationProps) {
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className="flex-1 overflow-y-auto px-5 py-6"
+        className="flex-1 overflow-y-auto p-5"
       >
         <div className="mx-auto max-w-2xl space-y-6">
           {messages.length === 0 ? (
-            <div className="space-y-2 text-sm text-foreground/80">
+            <div className="space-y-2 text-sm text-(--body)">
+              <SamByline />
               <p>
                 Hey, I’m SAM — your in-app SEO agent. I can research keywords,
                 size up competitors, read your SERPs, backlinks, rank tracking
@@ -162,11 +167,15 @@ function Conversation({ projectId, sessionId }: ConversationProps) {
           ))}
 
           {showTyping ? (
-            <div className="flex items-center gap-2 pt-1 text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-current" />
+            <div
+              role="status"
+              aria-label="SAM is working"
+              className="flex flex-col gap-3"
+            >
+              {/* An empty reply already shows SAM's byline. */}
+              {lastMessage?.role === "assistant" ? null : <SamByline />}
+              <span className="flex size-[22px] items-center justify-center rounded-full bg-foreground">
+                <span className="size-2 animate-pulse rounded-full bg-primary" />
               </span>
             </div>
           ) : null}
@@ -204,11 +213,34 @@ function Conversation({ projectId, sessionId }: ConversationProps) {
         </div>
       </div>
 
-      <div className="flex-shrink-0 border-t border-border px-5 py-3">
-        <div className="mx-auto w-full max-w-2xl">
+      <div className="flex-shrink-0 border-t border-border px-5 pt-4 pb-[18px]">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-2.5">
           <ChatComposer busy={isBusy} onSend={sendText} onStop={stopRun} />
+          {isHostedClientAuthMode() ? <CreditsLeft /> : null}
         </div>
       </div>
     </div>
+  );
+}
+
+/** The shared credit balance SAM spends from; hidden until it loads. */
+function CreditsLeft() {
+  const { accountQuery, totalRemaining } = useCreditBalance();
+  if (!accountQuery.data) return null;
+  // Formatted as the header's NavBalance does.
+  const balance = `$${Math.max(0, totalRemaining).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+  return (
+    <p className="text-[12.5px] text-muted-foreground tabular-nums">
+      {balance} credits left ·{" "}
+      <Link
+        to={BILLING_ROUTE}
+        className="underline underline-offset-2 hover:text-foreground"
+      >
+        Billing
+      </Link>
+    </p>
   );
 }

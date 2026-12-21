@@ -1,9 +1,14 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link, useLocation, useParams } from "@tanstack/react-router";
 import { isToolUIPart, type UIMessage } from "ai";
+import { cn } from "cn";
+import { ArrowUp } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/client/components/ui/button";
 
-const toolLabel = (partType: string) => {
+export const toolLabel = (partType: string) => {
   const name = partType
     .replace(/^tool-/, "")
     .replace(/^app_/, "")
@@ -74,76 +79,118 @@ export function AnalysisCard({
   inline?: boolean;
 }) {
   const { pathname } = useLocation();
+  const { projectId } = useParams({ strict: false });
+  const queryClient = useQueryClient();
   const parsed = analysisSchema.safeParse("input" in part ? part.input : null);
+  const addToPlan = useMutation({
+    // Imported on click, as SamInsight does: keeps server middleware out of every card.
+    mutationFn: async () => {
+      if (!parsed.success || !projectId) throw new Error("Nothing to add.");
+      const { addSamFindingToActionPlan } =
+        await import("@/serverFunctions/actionPlan");
+      // The server caps both; SAM's own wording can run longer.
+      return addSamFindingToActionPlan({
+        data: {
+          projectId,
+          card: parsed.data.card.slice(0, 80),
+          text: parsed.data.headline.slice(0, 500),
+        },
+      });
+    },
+    onSuccess: () => {
+      toast.success("Added to your action plan.");
+      void queryClient.invalidateQueries({
+        queryKey: ["actionPlan", projectId],
+      });
+    },
+    onError: (error) => toast.error(error.message),
+  });
   // Still streaming its input: the steps above already show progress.
   if (!parsed.success) return null;
   const { card, headline, points, source, actions, followUps } = parsed.data;
   // A link to the page already open goes nowhere, so SAM does that step instead.
   const here = pathname.split("/")[3] || "dashboard";
+  const actionClass = "h-11";
   return (
     <div className="flex flex-col gap-4">
       {inline ? null : <p className="text-muted-foreground">{card}</p>}
-      <p className="m-0 max-w-[60ch] text-[17px] font-medium leading-[1.45] text-foreground">
+      <p className="m-0 max-w-[60ch] text-[19px] leading-[1.4] font-semibold tracking-[-0.015em] text-foreground">
         {headline}
       </p>
-      <ul className="m-0 list-none p-0">
+      <ul className="m-0 list-none divide-y divide-border rounded-[14px] border border-border bg-card p-0">
         {points.map((point) => {
           const finding =
             typeof point === "string" ? { figure: "", lead: point } : point;
           return (
             <li
               key={`${finding.figure} ${finding.lead}`}
-              className="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-3.5 py-1.5"
+              className="grid grid-cols-[96px_minmax(0,1fr)] gap-3.5 px-[18px] py-3.5"
             >
-              <span className="text-sm font-semibold whitespace-nowrap text-foreground tabular-nums">
+              <span className="text-xl leading-[1.3] font-bold tracking-[-0.02em] text-foreground tabular-nums">
                 {finding.figure}
               </span>
-              <span className="max-w-[60ch] text-sm leading-[1.55] text-foreground/80">
-                <span className="font-medium text-foreground">
+              <span className="min-w-0">
+                <span className="block text-[14.5px] leading-[1.4] font-semibold text-foreground">
                   {finding.lead}
                 </span>
-                {"note" in finding && finding.note ? ` ${finding.note}` : null}
+                {"note" in finding && finding.note ? (
+                  <span className="mt-0.5 block text-sm leading-normal text-(--body)">
+                    {finding.note}
+                  </span>
+                ) : null}
               </span>
             </li>
           );
         })}
       </ul>
-      {actions.length ? (
-        <div className="flex flex-wrap gap-2">
-          {actions.map((action, index) => {
-            const variant = index === 0 ? "default" : "outline";
-            const className = "min-h-11 rounded-[10px] px-3.5 text-sm";
-            return action.page && action.page !== here ? (
-              <Button
-                key={action.label}
-                variant={variant}
-                className={className}
-                nativeButton={false}
-                render={
-                  <Link
-                    to={PAGES[action.page]}
-                    params={(prev: { projectId?: string }) => ({
-                      projectId: prev.projectId ?? "",
-                    })}
-                  />
-                }
-              >
-                {action.label}
-              </Button>
-            ) : (
-              <Button
-                key={action.label}
-                variant={variant}
-                className={className}
-                disabled={live || !onAsk}
-                onClick={() => onAsk?.(action.label)}
-              >
-                {action.label}
-              </Button>
-            );
-          })}
-        </div>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          className={actionClass}
+          pending={addToPlan.isPending}
+          disabled={live || !projectId || addToPlan.isSuccess}
+          onClick={() => addToPlan.mutate()}
+        >
+          {addToPlan.isSuccess ? "Added to action plan" : "Add to action plan"}
+        </Button>
+        {actions.map((action) =>
+          action.page && action.page !== here ? (
+            <Button
+              key={action.label}
+              variant="outline"
+              className={actionClass}
+              nativeButton={false}
+              render={
+                <Link
+                  to={PAGES[action.page]}
+                  params={(prev: { projectId?: string }) => ({
+                    projectId: prev.projectId ?? "",
+                  })}
+                />
+              }
+            >
+              {action.label}
+            </Button>
+          ) : (
+            <Button
+              key={action.label}
+              variant="outline"
+              className={actionClass}
+              disabled={live || !onAsk}
+              onClick={() => onAsk?.(action.label)}
+            >
+              {action.label}
+            </Button>
+          ),
+        )}
+        {inline && onAsk ? (
+          <AskInput
+            label="Ask a follow-up"
+            disabled={live}
+            onAsk={onAsk}
+            className="min-w-0 flex-[1_1_220px]"
+          />
+        ) : null}
+      </div>
       {followUps.length && !live && onAsk && !inline ? (
         <div className="flex flex-wrap gap-2">
           {followUps.map((question) => (
@@ -158,12 +205,60 @@ export function AnalysisCard({
           ))}
         </div>
       ) : null}
-      {source ? (
-        <p className="m-0 border-t border-muted pt-3 text-[13px] leading-normal text-muted-foreground">
+      {/* The panel names the source in its own byline above the answer. */}
+      {source && inline ? (
+        <p className="m-0 text-[12.5px] leading-normal text-muted-foreground">
           Based on {source}.
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** A one-line question box with a round send button: the menu's and the tray's. */
+export function AskInput({
+  label,
+  onAsk,
+  disabled,
+  className,
+}: {
+  label: string;
+  onAsk: (text: string) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const [text, setText] = useState("");
+  return (
+    <form
+      className={cn(
+        "flex h-11 items-center gap-2 rounded-full border border-input bg-card pr-1.5 pl-3.5 focus-within:ring-3 focus-within:ring-ring/50",
+        className,
+      )}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!text.trim() || disabled) return;
+        onAsk(text.trim());
+        setText("");
+      }}
+    >
+      {/* data-slot: 16px on phones (no zoom on focus), 14px from md as the board shows. */}
+      <input
+        data-slot="input"
+        aria-label={label}
+        placeholder={label}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        className="min-w-0 flex-1 bg-transparent text-base text-foreground md:text-sm outline-none placeholder:text-muted-foreground"
+      />
+      <button
+        type="submit"
+        aria-label="Send"
+        disabled={disabled}
+        className="inline-flex size-8 flex-none cursor-pointer items-center justify-center rounded-full bg-foreground text-background disabled:cursor-default disabled:opacity-50"
+      >
+        <ArrowUp className="size-4" aria-hidden />
+      </button>
+    </form>
   );
 }
 

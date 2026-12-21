@@ -737,4 +737,8 @@ export const ActionPlanService = {
   buildPlan,
   listDone,
   setDone: ActionPlanRepository.setDone,
+  listFindings: ActionPlanRepository.listFindings,
+  addFinding: ActionPlanRepository.addFinding,
+  removeFinding: ActionPlanRepository.removeFinding,
+  setFindingDone: ActionPlanRepository.setFindingDone,
 };
