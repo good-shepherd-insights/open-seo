@@ -45,6 +45,7 @@ import {
   researchScopeSchema,
 } from "@/shared/researchScope";
 import type { KeywordIntent } from "@/types/keywords";
+import { samFindings } from "@/client/features/sam/samFindings";
 import type { DashboardToolRuns } from "@/server/features/dashboard/services/DashboardToolRunService";
 
 type Run = NonNullable<DashboardToolRuns["keywordResearch"]>;
@@ -220,10 +221,34 @@ export function DomainOverviewCard({
   run: DashboardToolRuns["domainOverview"];
 }) {
   const scope = run && scopeOf(run);
+  const [minRank, maxRank] = samFindings.strikingRange;
   return (
     <CardShell
       title="Domain overview"
       sam="Domain overview"
+      finding={{
+        result: run?.rows.length
+          ? samFindings.topKeywords(
+              run.rows.map((row) => ({
+                keyword: row.label,
+                position: row.rank,
+                searchVolume: row.searchVolume,
+              })),
+            )
+          : null,
+        show: (
+          <Link
+            to="/p/$projectId/domain"
+            params={{ projectId }}
+            search={{
+              ...domainSearch(run),
+              tab: "keywords",
+              minRank,
+              maxRank,
+            }}
+          />
+        ),
+      }}
       icon={<Gauge className="size-5" />}
       action={
         <Link
@@ -432,6 +457,22 @@ export function BacklinksCard({
     <CardShell
       title="Backlinks"
       sam="Backlinks"
+      finding={{
+        result: run?.rows.length ? samFindings.backlinks(run.rows) : null,
+        show: (
+          <Link
+            to="/p/$projectId/backlinks"
+            params={{ projectId }}
+            search={{
+              target: run?.target,
+              scope: scope ?? undefined,
+              tab: "domains",
+              sort: "spamScore",
+              order: "desc",
+            }}
+          />
+        ),
+      }}
       icon={<Link2 className="size-5" />}
       action={
         <Link

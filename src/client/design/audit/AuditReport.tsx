@@ -23,6 +23,7 @@ import {
 } from "@/serverFunctions/auditReport";
 import type { AuditReportShow } from "@/types/schemas/auditReport";
 import { AuditStatus } from "@/shared/audit-status";
+import { samFindings } from "@/client/features/sam/samFindings";
 import { plural, toFixes } from "./auditReportFormat";
 import { FixesTab } from "./FixesTab";
 import { OnePage } from "./OnePage";
@@ -106,6 +107,19 @@ export function AuditReport({
         backLink={<BackButton onClick={onBack}>All audits</BackButton>}
         title={extractHostname(audit.startUrl)}
         sam="Site audit report"
+        finding={{
+          result:
+            overviewQuery.data && audit.status === AuditStatus.Completed
+              ? samFindings.siteHealth(
+                  toFixes(overviewQuery.data.issueTypes).map((fix) => ({
+                    title: fix.title,
+                    severity: fix.severity,
+                    count: fix.pages,
+                  })),
+                )
+              : null,
+          show: <button type="button" onClick={() => onTabChange("issues")} />,
+        }}
         description={[
           formatStartedAt(audit.startedAt),
           ...(audit.config.pathPrefix

@@ -3,6 +3,10 @@ import { createLink } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "cn";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
+import {
+  SamFinding,
+  type SamFindingProp,
+} from "@/client/features/sam/SamFinding";
 
 /**
  * The page title, with an optional subtitle and actions on the right. A
@@ -14,6 +18,7 @@ export function PageHeader({
   actions: ownActions,
   backLink,
   sam,
+  finding,
 }: {
   title: ReactNode;
   /** A subtitle, or metadata such as a `<dl>`. */
@@ -22,10 +27,22 @@ export function PageHeader({
   backLink?: ReactNode;
   /** Offers "Analyze with SAM" for what the page shows, under this name. */
   sam?: string;
+  /** SAM's one line for the page, from its saved data; needs `sam`. */
+  finding?: SamFindingProp;
 }) {
   // A page without `sam` still calls the hook and shows neither part.
   const analyze = useAnalyzeWithSam(sam ?? "");
-  const samButton = sam ? analyze.button : null;
+  // With a finding, SAM sits in the tray under the title, not a button.
+  const tray =
+    sam && finding?.result ? (
+      <SamFinding
+        card={sam}
+        finding={finding}
+        onAsk={(question) => analyze.ask(sam, question)}
+        page
+      />
+    ) : null;
+  const samButton = sam && !tray ? analyze.button : null;
   const actions =
     samButton || ownActions ? (
       <>
@@ -49,11 +66,12 @@ export function PageHeader({
     </div>
   );
   const insight = sam ? analyze.insight : null;
-  if (!backLink && !insight) return header;
+  if (!backLink && !insight && !tray) return header;
   return (
     <div className="space-y-3">
       {backLink}
       {header}
+      {tray}
       {insight}
     </div>
   );

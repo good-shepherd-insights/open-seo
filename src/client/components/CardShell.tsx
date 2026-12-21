@@ -8,6 +8,10 @@ import {
   CardTitle,
 } from "@/client/components/ui/card";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
+import {
+  SamFinding,
+  type SamFindingProp,
+} from "@/client/features/sam/SamFinding";
 
 /**
  * Card with a header row above its body: dashboard and connection cards.
@@ -21,6 +25,7 @@ export function CardShell({
   action,
   meta,
   sam,
+  finding,
   children,
 }: {
   title: string;
@@ -31,10 +36,15 @@ export function CardShell({
   meta?: ReactNode;
   /** Offers "Analyze with SAM" for this card, under this name. */
   sam?: string;
+  /** SAM's one line for this card, from its saved data; needs `sam`. */
+  finding?: SamFindingProp;
   children: ReactNode;
 }) {
   // A card without `sam` still calls the hook and simply shows neither part.
   const analyze = useAnalyzeWithSam(sam ?? "");
+  // With a finding, SAM sits in the card's tray instead of a header button.
+  const tray = sam && finding?.result ? finding : null;
+  const samButton = sam && !tray ? analyze.button : null;
   return (
     <Card size="lg" className="h-full">
       {/* The action column may shrink and wrap, so a long status pill on a
@@ -48,15 +58,24 @@ export function CardShell({
         {meta ? (
           <CardDescription className="min-w-0 truncate">{meta}</CardDescription>
         ) : null}
-        {action || (sam && analyze.button) ? (
+        {action || samButton ? (
           <CardAction className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 self-center">
-            {sam ? analyze.button : null}
+            {samButton}
             {action}
           </CardAction>
         ) : null}
       </CardHeader>
-      {sam && analyze.insight ? (
-        <div className="px-(--card-spacing)">{analyze.insight}</div>
+      {tray || (sam && analyze.insight) ? (
+        <div className="flex flex-col gap-3 px-(--card-spacing)">
+          {tray ? (
+            <SamFinding
+              card={sam!}
+              finding={tray}
+              onAsk={(question) => analyze.ask(sam!, question)}
+            />
+          ) : null}
+          {sam ? analyze.insight : null}
+        </div>
       ) : null}
       <CardContent className="flex flex-1 flex-col">{children}</CardContent>
     </Card>

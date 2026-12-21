@@ -1,5 +1,12 @@
 /* eslint-disable max-lines, max-lines-per-function -- Domain Overview keeps page-only orchestration colocated to avoid fake indirection. */
-import { useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
 import { FileText, Info } from "lucide-react";
@@ -61,8 +68,10 @@ import type {
   DomainActiveTab,
   DomainSortMode,
   SortOrder,
+  KeywordRow,
 } from "@/client/features/domain/types";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
+import { samFindings } from "@/client/features/sam/samFindings";
 
 type Props = {
   projectId: string;
@@ -461,6 +470,8 @@ export function DomainOverviewPage({
     routeState,
     projectId,
   });
+  // The Top Keywords table's first rows, for SAM's finding under the title.
+  const [topRows, setTopRows] = useState<KeywordRow[] | null>(null);
   const urlTabInput = useMemo<SearchTabInput | null>(() => {
     if (routeState.domain.trim() === "") return null;
     return {
@@ -565,12 +576,39 @@ export function DomainOverviewPage({
   ) : null;
 
   const analyze = useAnalyzeWithSam("Domain overview");
+  const samFinding = topRows
+    ? samFindings.topKeywords(
+        topRows.map((row) => ({
+          keyword: row.keyword,
+          position: row.position,
+          searchVolume: row.searchVolume,
+          url: row.url,
+        })),
+      )
+    : null;
+  const [minRank, maxRank] = samFindings.strikingRange;
   return (
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
           title="Domain Overview"
           description="See what brings a site its search traffic."
+          // SAM sits here only with a finding; the overview card has its button.
+          sam={samFinding ? "Domain top keywords" : undefined}
+          finding={{
+            result: samFinding,
+            // The rank band filters the table; a shared page has no filter.
+            show:
+              samFinding?.kind === "finding" &&
+              samFinding.show === "Show them" ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    state.setSearchParams({ minRank, maxRank, page: undefined })
+                  }
+                />
+              ) : undefined,
+          }}
           backLink={
             routeState.domain ? (
               <BackButton
@@ -771,6 +809,7 @@ export function DomainOverviewPage({
                     routeState={routeState}
                     tabs={tabs}
                     canSaveKeywords={state.canSaveKeywords}
+                    onTopRows={setTopRows}
                     setSearchParams={state.setSearchParams}
                     onSortClick={state.handleSortColumnClick}
                     onPageChange={state.goToPage}

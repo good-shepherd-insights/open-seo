@@ -41,6 +41,7 @@ import {
 } from "@/serverFunctions/rank-tracking";
 import { getDashboardLocalSeo } from "@/serverFunctions/dashboard";
 import { getSavedKeywords } from "@/serverFunctions/keywords";
+import { samFindings } from "@/client/features/sam/samFindings";
 
 const numberCell = "text-right tabular-nums";
 
@@ -84,10 +85,29 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
       }),
     enabled: Boolean(config),
   });
+  // The device the table shows, as below.
+  const device = config?.devices === "mobile" ? "mobile" : "desktop";
   return (
     <CardShell
       title="Rank tracking"
       sam="Rank tracking"
+      finding={{
+        result:
+          config && resultsQuery.data
+            ? samFindings.rankTracking(
+                resultsQuery.data.rows.map((row) => ({
+                  position: row[device].position,
+                  searchVolume: row.searchVolume,
+                })),
+              )
+            : null,
+        show: config ? (
+          <Link
+            to="/p/$projectId/rank-tracking/$configId"
+            params={{ projectId, configId: config.id }}
+          />
+        ) : undefined,
+      }}
       icon={<TrendingUp className="size-5" />}
       action={
         config ? (
@@ -133,8 +153,6 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
               errorFallback="Could not load rank tracking"
             >
               {(results) => {
-                const device =
-                  config.devices === "mobile" ? "mobile" : "desktop";
                 const ranked = results.rows.map((row) => {
                   const result = row[device];
                   return {
@@ -393,6 +411,18 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
     <CardShell
       title="Saved keywords"
       sam="Saved keywords"
+      finding={{
+        result: query.data
+          ? samFindings.savedKeywords(query.data.rows, query.data.totalCount)
+          : null,
+        show: (
+          <Link
+            to="/p/$projectId/saved"
+            params={{ projectId }}
+            search={{ maxKd: samFindings.easyDifficulty }}
+          />
+        ),
+      }}
       icon={<Bookmark className="size-5" />}
       action={
         <Link

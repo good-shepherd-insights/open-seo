@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { QueryError } from "@/client/components/QueryState";
 import { ExportMenu } from "@/client/components/ExportMenu";
 import { PageHeader } from "@/client/components/PageHeader";
+import { samFindings } from "@/client/features/sam/samFindings";
 import { refreshHeaders, SavedStamp } from "@/client/components/SavedResult";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -291,12 +292,30 @@ export function SearchPerformancePage({
     />
   );
 
+  const samFinding =
+    report?.connected && hasQueries
+      ? samFindings.searchConsole(report.strikingDistance)
+      : null;
+
   return (
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
           title="Search Performance"
           description="See your site's clicks, impressions, CTR, and position from Google Search Console."
+          // SAM sits here only with a finding: the page had no SAM button.
+          sam={samFinding ? "Google Search Console" : undefined}
+          finding={{
+            result: samFinding,
+            show: (
+              <button
+                type="button"
+                onClick={() =>
+                  onSearchChange({ tab: "striking", page: undefined })
+                }
+              />
+            ),
+          }}
           actions={
             <>
               <Button

@@ -84,6 +84,8 @@ type Props = {
   onSortClick: (sort: DomainSortMode) => void;
   onPageChange: (nextPage: number) => void;
   onPageSizeChange: (nextSize: number) => void;
+  /** The top 10 by traffic, unfiltered, for SAM's finding; null otherwise. */
+  onTopRows?: (rows: KeywordRow[] | null) => void;
 };
 
 export function KeywordsTab({
@@ -98,6 +100,7 @@ export function KeywordsTab({
   onSortClick,
   onPageChange,
   onPageSizeChange,
+  onTopRows,
 }: Props) {
   const queryClient = useQueryClient();
   const [selectedKeywords, setSelectedKeywords] = useState<Set<string>>(
@@ -145,6 +148,16 @@ export function KeywordsTab({
   const totalCount = query.data?.totalCount ?? null;
   const hasNextPage = query.data?.hasMore ?? false;
   const isFetching = query.isFetching;
+
+  const isTopView =
+    routeState.page === 1 &&
+    routeState.sort === "traffic" &&
+    routeState.order === "desc" &&
+    countKeywordFilterConditions(appliedFilters) === 0;
+  useEffect(() => {
+    onTopRows?.(isTopView && query.data ? rows.slice(0, 10) : null);
+    return () => onTopRows?.(null);
+  }, [isTopView, query.data, rows, onTopRows]);
 
   const visibleKeywords = useMemo(() => rows.map((r) => r.keyword), [rows]);
   useEffect(() => {

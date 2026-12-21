@@ -49,6 +49,7 @@ import {
 } from "@/client/components/ui/table";
 import type { DashboardAuditSummary } from "@/server/features/dashboard/services/DashboardService";
 import { AuditStatus } from "@/shared/audit-status";
+import { samFindings } from "@/client/features/sam/samFindings";
 
 // Plain string-keyed view of the registry: issue types from the DB are not
 // statically guaranteed to be registry keys.
@@ -99,6 +100,18 @@ export function GscCard({
     <CardShell
       title="GSC"
       sam="GSC"
+      finding={{
+        result: report?.connected
+          ? samFindings.searchConsole(report.strikingDistance)
+          : null,
+        show: (
+          <Link
+            to="/p/$projectId/search-performance"
+            params={{ projectId }}
+            search={{ range: dateRange, tab: "striking" }}
+          />
+        ),
+      }}
       icon={<GoogleSearchConsoleLogo className="size-5" />}
       titleInfo={
         <DateRangeSelect
@@ -289,6 +302,25 @@ export function AuditHealthCard({
       sam="Site health"
       icon={siteHealthIcon}
       action={openAudit}
+      finding={{
+        // Only a finished scan has the whole issue list to judge.
+        result:
+          audit.status === AuditStatus.Completed
+            ? samFindings.siteHealth(
+                audit.topIssues.map((issue) => ({
+                  ...issue,
+                  title: issueTitles[issue.issueType] ?? issue.issueType,
+                })),
+              )
+            : null,
+        show: (
+          <Link
+            to="/p/$projectId/audit"
+            params={{ projectId }}
+            search={{ auditId: audit.id, tab: "issues" }}
+          />
+        ),
+      }}
     >
       <LastRunLine
         parts={[

@@ -4,6 +4,9 @@ import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { ExportMenu } from "@/client/components/ExportMenu";
 import { PageHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
+import { useNavigate } from "@tanstack/react-router";
+import { samFindings } from "@/client/features/sam/samFindings";
+import type { SavedKeywordRow } from "@/types/keywords";
 import { ImportKeywordsButton } from "./ImportKeywordsDialog";
 
 export function SavedKeywordsHeader({
@@ -14,6 +17,7 @@ export function SavedKeywordsHeader({
   onExportCsv,
   onExportSheets,
   onRefreshMetrics,
+  samRows,
 }: {
   projectId: string;
   totalCount: number;
@@ -22,8 +26,16 @@ export function SavedKeywordsHeader({
   onExportCsv: () => void;
   onExportSheets: () => void;
   onRefreshMetrics: () => void;
+  /** The loaded rows, unfiltered, for SAM's line; null when filtered. */
+  samRows: SavedKeywordRow[] | null;
 }) {
   const [confirmingRefresh, setConfirmingRefresh] = useState(false);
+  const navigate = useNavigate({ from: "/p/$projectId/saved" });
+  // The rule speaks of every saved keyword, so only a complete first page.
+  const samFinding =
+    samRows && samRows.length === totalCount
+      ? samFindings.savedKeywords(samRows, totalCount)
+      : null;
   const disabled = totalCount === 0 || exporting != null;
 
   return (
@@ -31,6 +43,25 @@ export function SavedKeywordsHeader({
       <PageHeader
         title="Saved Keywords"
         description="Save keyword ideas from research, organize them with tags, and revisit when you're ready to act."
+        // SAM sits here only with a finding: the page had no SAM button.
+        sam={samFinding ? "Saved keywords" : undefined}
+        finding={{
+          result: samFinding,
+          show: (
+            <button
+              type="button"
+              onClick={() =>
+                void navigate({
+                  search: (prev) => ({
+                    ...prev,
+                    maxKd: samFindings.easyDifficulty,
+                    page: undefined,
+                  }),
+                })
+              }
+            />
+          ),
+        }}
         actions={
           <>
             <ImportKeywordsButton projectId={projectId} />
