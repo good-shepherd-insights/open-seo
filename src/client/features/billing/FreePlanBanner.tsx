@@ -5,7 +5,7 @@ import { DismissibleBanner } from "@/client/features/billing/DismissibleBanner";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { useCanManageBilling } from "@/client/features/team/organizationQueries";
-import { BILLING_ROUTE, SUBSCRIBE_ROUTE } from "@/shared/billing";
+import { BILLING_ROUTE, formatUsd, SUBSCRIBE_ROUTE } from "@/shared/billing";
 
 export function FreePlanBanner() {
   const {
@@ -38,8 +38,8 @@ export function FreePlanBanner() {
       <DismissibleBanner id="paused" variant="warning">
         {canManageBilling ? (
           <>
-            You&rsquo;ve hit your ${autoReload.monthlyLimitUsd} monthly
-            auto-reload budget, so credits are paused{until}.{" "}
+            You&rsquo;ve hit your {formatUsd(autoReload.monthlyLimitUsd)}{" "}
+            monthly auto-reload budget, so credits are paused{until}.{" "}
             <Link
               to={BILLING_ROUTE}
               className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
@@ -63,8 +63,8 @@ export function FreePlanBanner() {
   if (!isFreePlan && isOutOfCredits && autoReloadState === "on" && autoReload) {
     return (
       <DismissibleBanner id="reloading" variant="info">
-        You&rsquo;re out of credits. Auto-reload is adding $
-        {autoReload.amountUsd} now.
+        You&rsquo;re out of credits. Auto-reload is adding{" "}
+        {formatUsd(autoReload.amountUsd)} now.
       </DismissibleBanner>
     );
   }

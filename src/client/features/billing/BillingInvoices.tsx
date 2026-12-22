@@ -12,7 +12,6 @@ import {
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { Switch } from "@/client/components/ui/switch";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -20,6 +19,11 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
+import {
+  CardTable,
+  STACKED,
+  WIDE_ONLY,
+} from "@/client/features/dashboard/cardParts";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { queryClient } from "@/client/tanstack-db";
 import {
@@ -153,73 +157,91 @@ function InvoiceTable() {
 
   return (
     <div className="space-y-2">
-      <Table>
+      <CardTable>
         <TableHeader>
           <TableRow>
             <TableHead>Invoice</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Billing period</TableHead>
-            <TableHead>Amount</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead className={WIDE_ONLY}>Date</TableHead>
+            <TableHead className={WIDE_ONLY}>Billing period</TableHead>
+            <TableHead className={WIDE_ONLY}>Amount</TableHead>
+            <TableHead className={WIDE_ONLY}>Status</TableHead>
             <TableHead>
               <span className="sr-only">Download</span>
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {invoices.map((invoice) => (
-            <TableRow key={invoice.id}>
-              <TableCell className="font-medium">
-                {invoice.number ?? "—"}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {formatDate(invoice.createdAt)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {invoice.periodStart !== null && invoice.periodEnd !== null
-                  ? `${formatDate(invoice.periodStart)} – ${formatDate(invoice.periodEnd)}`
-                  : "—"}
-              </TableCell>
-              <TableCell className="tabular-nums">
-                {formatAmount(invoice.total, invoice.currency)}
-              </TableCell>
-              <TableCell>
-                <Badge
-                  className="capitalize"
-                  variant={
-                    invoice.status === "paid"
-                      ? "success"
-                      : invoice.status === "open"
-                        ? "warning"
-                        : invoice.status === "uncollectible"
-                          ? "destructive"
-                          : "secondary"
-                  }
-                >
-                  {invoice.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                {invoice.pdfUrl ? (
-                  <a
-                    href={invoice.pdfUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
-                    aria-label={`Download ${invoice.number ?? "invoice"} PDF`}
-                  >
-                    <Download />
-                    PDF
-                  </a>
-                ) : null}
-              </TableCell>
-            </TableRow>
-          ))}
+          {invoices.map((invoice) => {
+            const date = formatDate(invoice.createdAt);
+            const period =
+              invoice.periodStart !== null && invoice.periodEnd !== null
+                ? `${formatDate(invoice.periodStart)} – ${formatDate(invoice.periodEnd)}`
+                : "—";
+            const amount = formatAmount(invoice.total, invoice.currency);
+            const status = (
+              <Badge
+                className="capitalize"
+                variant={
+                  invoice.status === "paid"
+                    ? "success"
+                    : invoice.status === "open"
+                      ? "warning"
+                      : invoice.status === "uncollectible"
+                        ? "destructive"
+                        : "secondary"
+                }
+              >
+                {invoice.status}
+              </Badge>
+            );
+            return (
+              <TableRow key={invoice.id}>
+                <TableCell className="font-medium">
+                  {invoice.number ?? "—"}
+                  {/* Phones: the values stack under the invoice instead of scrolling sideways. */}
+                  <dl className={STACKED}>
+                    <dt>Date</dt>
+                    <dd>{date}</dd>
+                    <dt>Billing period</dt>
+                    <dd>{period}</dd>
+                    <dt>Amount</dt>
+                    <dd className="whitespace-nowrap tabular-nums">{amount}</dd>
+                    <dt>Status</dt>
+                    <dd>{status}</dd>
+                  </dl>
+                </TableCell>
+                <TableCell className={`${WIDE_ONLY} whitespace-nowrap`}>
+                  {date}
+                </TableCell>
+                <TableCell className={`${WIDE_ONLY} whitespace-nowrap`}>
+                  {period}
+                </TableCell>
+                <TableCell className={`${WIDE_ONLY} tabular-nums`}>
+                  {amount}
+                </TableCell>
+                <TableCell className={WIDE_ONLY}>{status}</TableCell>
+                <TableCell className="text-right">
+                  {invoice.pdfUrl ? (
+                    <a
+                      href={invoice.pdfUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                      })}
+                      aria-label={`Download ${invoice.number ?? "invoice"} PDF`}
+                    >
+                      <Download />
+                      PDF
+                    </a>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
-      </Table>
+      </CardTable>
       {hasMore ? (
         <p className="text-xs text-muted-foreground">
           Showing your newest invoices. Find older invoices under Manage

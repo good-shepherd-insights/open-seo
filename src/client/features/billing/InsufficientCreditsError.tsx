@@ -7,7 +7,7 @@ import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { queryClient } from "@/client/tanstack-db";
-import { BILLING_ROUTE } from "@/shared/billing";
+import { BILLING_ROUTE, formatUsd } from "@/shared/billing";
 
 /**
  * An out-of-credits failure that says how to get more: a free plan upgrades,
@@ -75,7 +75,7 @@ function useCreditsOffer(surface: "card" | "button") {
     // The refused call is what told Autumn to reload; the credits are coming.
     // A balance that is not out means this is an old refusal (a scheduled
     // run's stored skip reason), so it gets the general copy below.
-    message = `You're out of credits. Auto-reload is adding $${autoReload.amountUsd} now, so try again in a moment.`;
+    message = `You're out of credits. Auto-reload is adding ${formatUsd(autoReload.amountUsd)} now, so try again in a moment.`;
     action = (
       <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Go to Billing" />
     );
@@ -93,7 +93,7 @@ function useCreditsOffer(surface: "card" | "button") {
     );
   } else if (autoReloadState === "budget_spent" && autoReload) {
     // Buying credits would not help: the budget counts those too.
-    message = `You've hit your $${autoReload.monthlyLimitUsd} monthly auto-reload budget, so credits are paused${refillDate ? ` until ${refillDate}` : ""}. Raise it to keep going.`;
+    message = `You've hit your ${formatUsd(autoReload.monthlyLimitUsd)} monthly auto-reload budget, so credits are paused${refillDate ? ` until ${refillDate}` : ""}. Raise it to keep going.`;
     action = (
       <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Raise budget" />
     );

@@ -47,7 +47,7 @@ export function NavBalance({ onNavigate }: { onNavigate: () => void }) {
       aria-label={`${isOutOfCredits ? "Out of credits" : `${balance} credits left`}. Open billing`}
       onClick={onNavigate}
       className={cn(
-        "inline-flex min-h-11 items-center text-[15px] whitespace-nowrap tabular-nums outline-none focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50",
+        "inline-flex min-h-11 min-w-0 items-center text-right text-[15px] leading-tight tabular-nums outline-none focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50",
         isOutOfCredits
           ? "text-destructive"
           : isLowCredits

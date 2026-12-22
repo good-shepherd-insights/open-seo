@@ -27,7 +27,12 @@ import {
   SamFeatureGrid,
   useSamPersonalization,
 } from "@/client/features/sam/SamSellingPoints";
-import { BILLING_ROUTE, PLAN_TOP_UP_DISCOUNT_RANGE } from "@/shared/billing";
+import {
+  BILLING_ROUTE,
+  formatUsd,
+  formatUsdCents,
+  PLAN_TOP_UP_DISCOUNT_RANGE,
+} from "@/shared/billing";
 
 type Perk = { title: string; text: string; action?: ReactNode };
 
@@ -105,8 +110,8 @@ export function PurchaseDone({ projectId }: { projectId: string | null }) {
 
   const plan = {
     title: "You’re on the Plan",
-    line: `$${BASE_PLAN_OFFER.monthlyCreditsUsd} of credits are in your balance now, and you get $${BASE_PLAN_OFFER.monthlyCreditsUsd} more every month.`,
-    small: `You pay $${BASE_PLAN_OFFER.priceUsd} a month. Manage your Plan in Billing.`,
+    line: `${formatUsd(BASE_PLAN_OFFER.monthlyCreditsUsd)} of credits are in your balance now, and you get ${formatUsd(BASE_PLAN_OFFER.monthlyCreditsUsd)} more every month.`,
+    small: `You pay ${formatUsd(BASE_PLAN_OFFER.priceUsd)} a month. Manage your Plan in Billing.`,
     main: "Got it",
     perks: [
       {
@@ -215,11 +220,11 @@ function SamOn({
   const facts: { term: string; detail: ReactNode }[] = [
     {
       term: "SAM credits",
-      detail: `$${SAM_ADDON_OFFER.monthlyCreditsUsd.toFixed(2)} ready now`,
+      detail: `${formatUsdCents(SAM_ADDON_OFFER.monthlyCreditsUsd)} ready now`,
     },
     {
       term: "Every month",
-      detail: `$${SAM_ADDON_OFFER.monthlyCreditsUsd} more, for $${SAM_ADDON_OFFER.priceUsd}`,
+      detail: `${formatUsd(SAM_ADDON_OFFER.monthlyCreditsUsd)} more, for ${formatUsd(SAM_ADDON_OFFER.priceUsd)}`,
     },
     { term: "Usage credits", detail: "SAM asks first" },
     {

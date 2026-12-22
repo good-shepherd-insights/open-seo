@@ -10,6 +10,7 @@ import {
   AUTO_RELOAD_CARD_FAILURE_REASONS,
   AUTO_RELOAD_MAX_MONTHLY_USD,
   BILLING_ROUTE,
+  formatUsd,
 } from "@/shared/billing";
 
 type AutoReload = NonNullable<
@@ -96,8 +97,9 @@ export function AutoReloadNotice({
       <Alert variant="warning">
         <AlertDescription className="space-y-2">
           <p>
-            You&rsquo;ve hit your ${saved.monthlyLimitUsd} monthly budget, so
-            top-up credits are paused{resetDate ? ` until ${resetDate}` : ""}.
+            You&rsquo;ve hit your {formatUsd(saved.monthlyLimitUsd)} monthly
+            budget, so top-up credits are paused
+            {resetDate ? ` until ${resetDate}` : ""}.
             {canRaise ? " Raise it to keep going." : ""}
           </p>
           {onRaise && canRaise ? (
@@ -108,7 +110,7 @@ export function AutoReloadNotice({
               disabled={pending}
               onClick={() => onRaise(raised)}
             >
-              Raise budget to ${raised}
+              Raise budget to {formatUsd(raised)}
             </Button>
           ) : null}
         </AlertDescription>

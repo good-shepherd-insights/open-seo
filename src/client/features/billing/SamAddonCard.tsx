@@ -10,7 +10,7 @@ import {
 } from "@/client/components/ui/card";
 import { SAM_ADDON_OFFER } from "@/client/features/billing/plan-offers";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { BILLING_ROUTE } from "@/shared/billing";
+import { BILLING_ROUTE, formatUsd } from "@/shared/billing";
 import {
   createBillingPortalSession,
   createSamAddonCheckout,
@@ -61,12 +61,12 @@ export function SamAddonCard({
             <Badge variant="success">Active</Badge>
           ) : (
             <p className="text-xl font-bold tracking-[-0.02em] tabular-nums">
-              ${SAM_ADDON_OFFER.priceUsd}/month
+              {formatUsd(SAM_ADDON_OFFER.priceUsd)}/month
             </p>
           )}
           <p className="text-muted-foreground">
-            Includes ${SAM_ADDON_OFFER.monthlyCreditsUsd} of SAM credits each
-            month
+            Includes {formatUsd(SAM_ADDON_OFFER.monthlyCreditsUsd)} of SAM
+            credits each month
           </p>
         </div>
         {canManage ? (

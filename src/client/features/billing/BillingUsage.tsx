@@ -6,6 +6,7 @@ import { EmptyState } from "@/client/components/EmptyState";
 import { QueryState } from "@/client/components/QueryState";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { useBillingUsage } from "@/client/features/billing/useBillingUsage";
+import { formatUsd, formatUsdCents } from "@/shared/billing";
 
 /** The billing Usage tab: the last 30 days by day, feature and project,
  *  and each charge. */
@@ -42,7 +43,7 @@ function UsageReport({ usage }: { usage: BillingUsageData }) {
     <div className="space-y-8">
       <UsageChart days={usage.days} totalUsd={totalUsd} />
 
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <Breakdown title="By feature" rows={usage.features} />
         <Breakdown title="By project" rows={usage.projects} />
       </div>
@@ -63,7 +64,7 @@ function Charges({ charges }: { charges: BillingUsageData["charges"] }) {
             className="flex items-baseline justify-between gap-4 border-t border-border py-2.5 text-sm"
           >
             <div className="min-w-0 space-y-0.5">
-              <p>
+              <p className="[overflow-wrap:anywhere]">
                 {charge.tool}
                 <span className="text-muted-foreground">
                   {" "}
@@ -74,7 +75,7 @@ function Charges({ charges }: { charges: BillingUsageData["charges"] }) {
                 </span>
               </p>
               {charge.detail && (
-                <p className="truncate text-muted-foreground">
+                <p className="text-muted-foreground [overflow-wrap:anywhere]">
                   {charge.detail}
                 </p>
               )}
@@ -111,7 +112,7 @@ function UsageChart({
   const day = days[index];
   const step = usageAxisStep(Math.max(...days.map((d) => d.usd)));
   const ticks = [0, 1, 2, 3, 4];
-  const reading = `${formatShortDate(day.date)}, $${day.usd.toFixed(2)}`;
+  const reading = `${formatShortDate(day.date)}, ${formatUsdCents(day.usd)}`;
 
   return (
     <section className="space-y-3">
@@ -121,28 +122,28 @@ function UsageChart({
             Spent in the last 30 days
           </p>
           <p className="text-3xl font-bold tracking-[-0.02em] tabular-nums">
-            ${totalUsd.toFixed(2)}
+            {formatUsdCents(totalUsd)}
           </p>
         </div>
         <p className="text-sm">
           <span className="text-muted-foreground">
             {formatShortDate(day.date)}
           </span>{" "}
-          <span className="tabular-nums">${day.usd.toFixed(2)}</span>
+          <span className="tabular-nums">{formatUsdCents(day.usd)}</span>
         </p>
       </div>
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 pt-2">
         <div className="relative h-50 text-xs text-muted-foreground">
           {/* The widest label holds the column open; the rest overlay it. */}
-          <span className="invisible">{formatUsdAxis(step * 4)}</span>
-          <span className="invisible block h-0">{formatUsdAxis(step)}</span>
+          <span className="invisible">{formatUsd(step * 4)}</span>
+          <span className="invisible block h-0">{formatUsd(step)}</span>
           {ticks.map((n) => (
             <span
               key={n}
               className="absolute left-0 translate-y-1/2"
               style={{ bottom: `${n * 25}%` }}
             >
-              {formatUsdAxis(step * n)}
+              {formatUsd(step * n)}
             </span>
           ))}
         </div>
@@ -223,11 +224,13 @@ function Breakdown({
             className="space-y-2 border-t border-border pt-2.5"
           >
             <div className="flex items-baseline justify-between gap-4 text-sm">
-              <span className="min-w-0 truncate">{row.label}</span>
-              <span className="ml-auto tabular-nums">
-                ${row.usd.toFixed(2)}
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {row.label}
               </span>
-              <span className="w-10 text-right text-muted-foreground tabular-nums">
+              <span className="ml-auto shrink-0 tabular-nums">
+                {formatUsdCents(row.usd)}
+              </span>
+              <span className="w-10 shrink-0 text-right text-muted-foreground tabular-nums">
                 {Math.round((row.usd / total) * 100)}%
               </span>
             </div>
@@ -272,8 +275,4 @@ function formatShortDate(timestamp: number) {
     month: "short",
     day: "numeric",
   });
-}
-
-function formatUsdAxis(value: number) {
-  return `$${value % 1 === 0 ? value : value.toFixed(2)}`;
 }

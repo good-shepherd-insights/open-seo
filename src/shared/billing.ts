@@ -71,6 +71,10 @@ export const formatUsd = (usd: number) =>
     minimumFractionDigits: usd % 1 ? 2 : 0,
     maximumFractionDigits: 2,
   })}`;
+/** Dollars to the cent, as balances and usage show them: "$0.00", "$1,234.50".
+ *  Rounds with toFixed, as these screens always have; only separators are new. */
+export const formatUsdCents = (usd: number) =>
+  `$${Number(usd.toFixed(2)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** "Save 5%, 8% from $100, 10% from $500 and 12% from $1,000." */
 export const PLAN_TOP_UP_DISCOUNT_TIERS = `Save ${new Intl.ListFormat(
   "en-GB",

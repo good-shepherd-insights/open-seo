@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "@/client/components/ui/card";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
+import { formatUsdCents } from "@/shared/billing";
 
 /** What is left to spend: the total, then a bar of the monthly credits and
  *  the top-up credits. `children` (buying more) sits under it. */
@@ -34,8 +35,8 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-5xl font-bold tracking-[-0.02em] tabular-nums">
-          ${totalRemaining.toFixed(2)}
+        <p className="text-4xl font-bold tracking-[-0.02em] tabular-nums sm:text-5xl">
+          {formatUsdCents(totalRemaining)}
         </p>
         {isOutOfCredits ? (
           <p className="flex gap-1.5 text-destructive">
@@ -85,9 +86,9 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
                   : null
             }
           >
-            ${monthlyRemaining.toFixed(2)}
+            {formatUsdCents(monthlyRemaining)}
             {monthlyCreditsUsd > 0
-              ? ` of $${monthlyCreditsUsd.toFixed(2)}`
+              ? ` of ${formatUsdCents(monthlyCreditsUsd)}`
               : ""}
           </Balance>
           <Balance
@@ -95,7 +96,7 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
             label="Top-up credits"
             note={`Used after ${isFreePlan ? "Starter" : "monthly"} credits. Never expire.`}
           >
-            ${topUpRemaining.toFixed(2)}
+            {formatUsdCents(topUpRemaining)}
           </Balance>
         </div>
         {children ? (

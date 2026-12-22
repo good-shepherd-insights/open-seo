@@ -48,6 +48,7 @@ import {
   BILLING_ROUTE,
   BILLING_TABS,
   formatUsd,
+  formatUsdCents,
   PLAN_TOP_UP_DISCOUNT_RANGE,
   PLAN_TOP_UP_DISCOUNT_TIERS,
   SUBSCRIBE_ROUTE,
@@ -311,8 +312,8 @@ function BillingPage() {
                     </p>
                     {account.paidPlanId ? (
                       <p className="text-muted-foreground">
-                        ${account.monthlyCreditsUsd.toFixed(2)} of credits each
-                        month
+                        {formatUsdCents(account.monthlyCreditsUsd)} of credits
+                        each month
                       </p>
                     ) : canManageBilling ? (
                       <p className="text-muted-foreground">

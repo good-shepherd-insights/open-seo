@@ -1,5 +1,5 @@
 import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
-import { Card } from "@/client/components/ui/card";
+import { Card, CardContent } from "@/client/components/ui/card";
 import { TabsTrigger } from "@/client/components/ui/tabs";
 import { BillingInvoices } from "@/client/features/billing/BillingInvoices";
 import { BillingUsage } from "@/client/features/billing/BillingUsage";
@@ -38,13 +38,13 @@ export function BillingTabs({
           ))}
         </DataTableTabs>
       ) : null}
-      <div className="p-4 md:p-6">
+      <CardContent className="py-(--card-spacing)">
         {showInvoices ? (
           <BillingInvoices invoiceEmailsEnabled={invoiceEmailsEnabled} />
         ) : (
           <BillingUsage />
         )}
-      </div>
+      </CardContent>
     </Card>
   );
 }

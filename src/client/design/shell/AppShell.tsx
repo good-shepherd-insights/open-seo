@@ -115,7 +115,7 @@ function ShellHeader(project: ShellProject) {
   if (isMobile) {
     return (
       <header
-        className="relative z-30 flex shrink-0 items-center justify-between border-b border-border px-5 pt-2"
+        className="relative z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 pt-2"
         onKeyDown={(event) => {
           if (
             event.key === "Escape" &&
@@ -126,15 +126,16 @@ function ShellHeader(project: ShellProject) {
           }
         }}
       >
-        <div className="flex min-h-13 items-center">{logo}</div>
-        <div className="flex items-center gap-5">
+        <div className="flex min-h-13 shrink-0 items-center">{logo}</div>
+        {/* The balance gives way first: it wraps under its amount, so Menu stays on screen. */}
+        <div className="flex min-w-0 items-center gap-5 max-[399px]:has-[>a]:gap-3">
           {askSam}
           {balance}
           <button
             type="button"
             aria-expanded={menuOpen}
             aria-controls="phone-menu"
-            className="min-h-11 cursor-pointer text-[15px] text-muted-foreground"
+            className="min-h-11 shrink-0 cursor-pointer text-[15px] text-muted-foreground"
             onClick={() => setMenuOpen(!menuOpen)}
           >
             {menuOpen ? "Close" : "Menu"}

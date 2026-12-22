@@ -43,7 +43,8 @@ export function WizardFooter({
       ) : (
         <span />
       )}
-      <div className="flex items-center gap-2">
+      {/* Wraps on narrow cards: the continue button drops under skip, gaps as above. */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {onSkip ? (
           <Button
             type="button"

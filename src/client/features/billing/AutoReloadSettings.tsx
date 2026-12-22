@@ -37,6 +37,8 @@ import {
   isAutoReloadBudgetSpent,
   AUTO_RELOAD_MAX_USD,
   AUTO_RELOAD_MIN_USD,
+  formatUsd,
+  formatUsdCents,
   type AutoReloadSettings as AutoReloadValues,
 } from "@/shared/billing";
 
@@ -149,7 +151,7 @@ export function AutoReloadSettings() {
   };
 
   const saveLabel = chargesNow
-    ? `${on ? "Retry" : "Turn on"} and buy $${values.amountUsd} now`
+    ? `${on ? "Retry" : "Turn on"} and buy ${formatUsd(values.amountUsd)} now`
     : on
       ? "Save"
       : "Turn on auto-reload";
@@ -187,15 +189,15 @@ export function AutoReloadSettings() {
       <CardContent className="flex flex-col gap-4">
         <p>
           {on
-            ? `Adds $${on.amountUsd} when top-ups drop to $${AUTO_RELOAD_THRESHOLD_USD}.`
-            : `Buy more automatically when top-ups drop to $${AUTO_RELOAD_THRESHOLD_USD}.`}
+            ? `Adds ${formatUsd(on.amountUsd)} when top-ups drop to ${formatUsd(AUTO_RELOAD_THRESHOLD_USD)}.`
+            : `Buy more automatically when top-ups drop to ${formatUsd(AUTO_RELOAD_THRESHOLD_USD)}.`}
         </p>
         {on ? (
           <div className="space-y-1.5">
             <p className="flex justify-between gap-3">
               <span>Monthly budget</span>
               <span className="tabular-nums">
-                ${on.spentUsd.toFixed(2)} of ${on.monthlyLimitUsd}
+                {formatUsdCents(on.spentUsd)} of {formatUsd(on.monthlyLimitUsd)}
               </span>
             </p>
             <Progress
@@ -218,7 +220,7 @@ export function AutoReloadSettings() {
                 error={
                   amount.isValid
                     ? undefined
-                    : `Enter between $${AUTO_RELOAD_MIN_USD}–$${AUTO_RELOAD_MAX_USD}.`
+                    : `Enter between ${formatUsd(AUTO_RELOAD_MIN_USD)}–${formatUsd(AUTO_RELOAD_MAX_USD)}.`
                 }
                 onChange={(value) =>
                   setFields((prev) => ({ ...prev, amountUsd: value }))
@@ -231,7 +233,7 @@ export function AutoReloadSettings() {
                 error={
                   budget.isValid
                     ? undefined
-                    : `Enter between $${amount.parsed}–$${AUTO_RELOAD_MAX_MONTHLY_USD}.`
+                    : `Enter between ${formatUsd(amount.parsed)}–${formatUsd(AUTO_RELOAD_MAX_MONTHLY_USD)}.`
                 }
                 onChange={(value) =>
                   setFields((prev) => ({ ...prev, monthlyLimitUsd: value }))
@@ -338,16 +340,16 @@ function hintCopy({
     isBudgetUnderSpend(saved, values.monthlyLimitUsd) &&
     (!on || values.monthlyLimitUsd !== on.monthlyLimitUsd)
   ) {
-    return `You've already spent $${saved.spentUsd.toFixed(2)} on top-up credits this month. Set a budget of at least $${Math.ceil(saved.spentUsd + AUTO_RELOAD_THRESHOLD_USD)} to keep going.`;
+    return `You've already spent ${formatUsdCents(saved.spentUsd)} on top-up credits this month. Set a budget of at least ${formatUsd(Math.ceil(saved.spentUsd + AUTO_RELOAD_THRESHOLD_USD))} to keep going.`;
   }
   if (!chargesNow || !isValid) return null;
   if (on) {
-    return `Retrying charges your card $${values.amountUsd} now.`;
+    return `Retrying charges your card ${formatUsd(values.amountUsd)} now.`;
   }
   if (topUpRemaining > 0) {
-    return `Your top-up credits are already at $${topUpRemaining.toFixed(2)}, so turning this on buys $${values.amountUsd} now.`;
+    return `Your top-up credits are already at ${formatUsdCents(topUpRemaining)}, so turning this on buys ${formatUsd(values.amountUsd)} now.`;
   }
-  return `You have no top-up credits yet, so turning this on buys $${values.amountUsd} now. They're used after your monthly credits run out.`;
+  return `You have no top-up credits yet, so turning this on buys ${formatUsd(values.amountUsd)} now. They're used after your monthly credits run out.`;
 }
 
 function AmountField({
