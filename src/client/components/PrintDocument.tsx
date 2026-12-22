@@ -49,6 +49,7 @@ export const PRINT_DOCUMENT_CSS = `
 .wp-doc .tb td,.wp-doc .tb tbody th{padding:3px 5px 3px 0;border-bottom:1px solid #ececec;text-align:left;vertical-align:top;font-weight:400;font-variant-numeric:tabular-nums}
 .wp-doc .tb tbody th{font-weight:500;overflow-wrap:anywhere;color:#191919}.wp-doc .tb .r{text-align:right}
 .wp-doc .tb tr{break-inside:avoid}
+.wp-doc .tb.ev th,.wp-doc .tb.ev td{padding-left:2.5px;padding-right:2.5px}.wp-doc .tb.ev :is(th,td):first-child{padding-left:0}.wp-doc .tb.ev :is(th,td):last-child{padding-right:0}
 .wp-doc .bad{color:#b42324}.wp-doc .wrn{color:#8a5300}.wp-doc .mut{color:#777}.wp-doc .gd{color:#006c10}
 .wp-doc .ft{margin-top:auto;display:flex;justify-content:space-between;font-size:11px;color:#666;padding-top:10px;border-top:1px solid #e7e7e7}
 `;

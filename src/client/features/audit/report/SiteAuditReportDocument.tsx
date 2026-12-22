@@ -156,7 +156,7 @@ function Table({
 }) {
   const right = heads.map(([head]) => head.startsWith("~"));
   return (
-    <table className="tb">
+    <table className="tb ev">
       <thead>
         <tr>
           {heads.map(([head, width], index) => (
@@ -536,7 +536,7 @@ export function SiteAuditReportDocument({
               <h2>Fix these first</h2>
               <span className="cap">Most serious, then most pages</span>
             </div>
-            <table className="tb" style={{ fontSize: 13 }}>
+            <table className="tb ev" style={{ fontSize: 13 }}>
               <thead>
                 <tr>
                   <th scope="col" className="r" style={{ width: "5%" }}>
