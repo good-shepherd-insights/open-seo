@@ -6,6 +6,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { ExternalLink } from "lucide-react";
+import { ms } from "@/client/design/audit/auditReportFormat";
 import { Badge } from "@/client/components/ui/badge";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
@@ -152,7 +153,7 @@ function buildPagesColumns(canonicalHost: string): ColumnDef<PageRow>[] {
       cell: ({ getValue }) => {
         const value = getValue();
         return value ? (
-          <span className="text-xs">{value}ms</span>
+          <span className="text-xs">{ms(value)}</span>
         ) : (
           <EmptyCell />
         );

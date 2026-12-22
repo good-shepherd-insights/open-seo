@@ -8,7 +8,7 @@ import {
   SheetBrand,
 } from "@/client/components/PrintDocument";
 import { SECONDARY_DOMAIN } from "@/shared/branding";
-import { describeIssue } from "@/client/design/audit/auditReportFormat";
+import { describeIssue, ms } from "@/client/design/audit/auditReportFormat";
 import {
   ISSUE_SEVERITY_ORDER,
   getIssueDescriptor,
@@ -669,23 +669,9 @@ export function SiteAuditReportDocument({
         8000,
         (v) => `${(v / 1000).toFixed(1)}s`,
       ],
-      [
-        "Delay after a tap (INP)",
-        "inpMs",
-        200,
-        500,
-        600,
-        (v) => `${Math.round(v)}ms`,
-      ],
+      ["Delay after a tap (INP)", "inpMs", 200, 500, 600, ms],
       ["Page jumping around (CLS)", "cls", 0.1, 0.25, 0.3, (v) => v.toFixed(2)],
-      [
-        "Server wait (TTFB)",
-        "ttfbMs",
-        800,
-        1800,
-        2000,
-        (v) => `${Math.round(v)}ms`,
-      ],
+      ["Server wait (TTFB)", "ttfbMs", 800, 1800, 2000, ms],
     ];
     docPages.push({
       name: "Speed",

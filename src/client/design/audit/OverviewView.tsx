@@ -8,6 +8,7 @@ import { getIssueDescriptor } from "@/shared/audit-issues";
 import type { AuditReportShow } from "@/types/schemas/auditReport";
 import {
   average,
+  ms,
   pagePath,
   plural,
   SCORE_WORD,
@@ -336,7 +337,7 @@ function About({ data }: { data: AuditResultsData }) {
           ["Blocked", fetchClassCounts.blocked.toLocaleString()],
           ["Rate limited", fetchClassCounts.rate_limited.toLocaleString()],
           ["Failed", fetchClassCounts.error.toLocaleString()],
-          ["Average answer time", `${data.averageResponseMs}ms`],
+          ["Average answer time", ms(data.averageResponseMs)],
           ["Render JavaScript", audit.config.renderJavaScript ? "On" : "Off"],
           ["Skipped paths", audit.config.excludePaths?.join(", ") || "None"],
           [

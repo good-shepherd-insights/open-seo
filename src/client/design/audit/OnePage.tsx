@@ -11,6 +11,7 @@ import { getAuditReportPage } from "@/serverFunctions/auditReport";
 import {
   describeIssue,
   FETCH_LABEL,
+  ms,
   pagePath,
   plural,
   reach,
@@ -65,7 +66,7 @@ export function OnePage({
               <p className="mt-1 wrap-anywhere text-muted-foreground">
                 {page.fetchClass === "error"
                   ? "Couldn’t be read"
-                  : `Status ${page.statusCode} · answered in ${page.responseTimeMs}ms`}
+                  : `Status ${page.statusCode}${page.responseTimeMs === null ? "" : ` · answered in ${ms(page.responseTimeMs)}`}`}
                 {page.redirectUrl ? ` · redirects to ${page.redirectUrl}` : ""}
               </p>
             </div>

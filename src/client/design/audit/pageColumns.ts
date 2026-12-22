@@ -9,6 +9,7 @@ import type {
 } from "@/types/schemas/auditReport";
 import {
   FETCH_LABEL,
+  ms,
   reach,
   SPEED_MEASURES,
   type ReportPage,
@@ -180,7 +181,7 @@ export function pageColumns(view: PageView, speedOf: SpeedOf): Column[] {
     column("Can be indexed", "indexable", reach),
     column("Answered in", "responseTimeMs", ({ responseTimeMs }) =>
       responseTimeMs
-        ? [`${responseTimeMs}ms`, responseTimeMs > 1500 ? "bad" : "ok"]
+        ? [ms(responseTimeMs), responseTimeMs > 1500 ? "bad" : "ok"]
         : ["–", "muted"],
     ),
     column("Mobile", "mobileScore", (page) =>

@@ -175,7 +175,7 @@ export function describeIssue(
   }
   if (d.wordCount != null) return plural(d.wordCount, "word");
   if (d.responseTimeMs != null) {
-    return `${d.responseTimeMs.toLocaleString()} ms to answer`;
+    return `${ms(d.responseTimeMs)} to answer`;
   }
   if (d.statusCode) return `Status ${d.statusCode}`;
   if (d.pagesCrawled != null && d.urlsNotCrawled != null) {
@@ -219,7 +219,8 @@ const band =
     value <= good ? "good" : value <= poor ? "warn" : "bad";
 const whole = (value: number) => String(Math.round(value));
 const seconds = (value: number) => `${(value / 1000).toFixed(1)}s`;
-const ms = (value: number) => `${Math.round(value)}ms`;
+/** Milliseconds, the one way the audit writes them: "6,320 ms". */
+export const ms = (value: number) => `${Math.round(value).toLocaleString()} ms`;
 
 export const SPEED_MEASURES: Array<{
   field: SpeedField;
@@ -273,7 +274,7 @@ export const SPEED_MEASURES: Array<{
     field: "inpMs",
     name: "Delay after a tap",
     short: "Tap delay",
-    hint: "good: 200ms or less",
+    hint: `good: ${ms(200)} or less`,
     format: ms,
     tone: band(200, 500),
   },
@@ -289,7 +290,7 @@ export const SPEED_MEASURES: Array<{
     field: "ttfbMs",
     name: "Server wait",
     short: "Server wait",
-    hint: "good: 800ms or less",
+    hint: `good: ${ms(800)} or less`,
     format: ms,
     tone: band(800, 1800),
   },

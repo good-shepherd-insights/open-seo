@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink } from "lucide-react";
+import { ms } from "@/client/design/audit/auditReportFormat";
 import { TableCell, TableRow } from "@/client/components/ui/table";
 import { SeverityBadge, severityLabel } from "@/client/features/audit/shared";
 import type { LighthouseIssue } from "./types";
@@ -102,9 +103,9 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
   );
 }
 
-function formatMs(ms: number) {
-  if (ms >= 1000) return `${(ms / 1000).toFixed(1)}s`;
-  return `${ms}ms`;
+function formatMs(value: number) {
+  if (value >= 1000) return `${(value / 1000).toFixed(1)}s`;
+  return ms(value);
 }
 
 function formatBytes(bytes: number) {

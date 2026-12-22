@@ -5,6 +5,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
+import { ms } from "@/client/design/audit/auditReportFormat";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
@@ -197,7 +198,7 @@ function buildPerformanceColumns({
       cell: ({ getValue }) => {
         const value = getValue();
         return value ? (
-          <span className="text-xs">{Math.round(value)}ms</span>
+          <span className="text-xs">{ms(value)}</span>
         ) : (
           <span className="text-xs text-muted-foreground">-</span>
         );
@@ -209,7 +210,7 @@ function buildPerformanceColumns({
       cell: ({ getValue }) => {
         const value = getValue();
         return value ? (
-          <span className="text-xs">{Math.round(value)}ms</span>
+          <span className="text-xs">{ms(value)}</span>
         ) : (
           <span className="text-xs text-muted-foreground">-</span>
         );
