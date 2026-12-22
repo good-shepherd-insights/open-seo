@@ -559,7 +559,8 @@ function StepCard({
       >
         {number}
       </span>
-      <div className="min-w-0">
+      {/* Step text can hold customer URLs: wrap them in full, never clip or truncate. */}
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         <h2 className="pt-1 text-[1.375rem] leading-[1.875rem] font-medium tracking-[-0.01em]">
           {step.title}
         </h2>
