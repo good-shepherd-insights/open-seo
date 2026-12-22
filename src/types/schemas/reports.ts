@@ -12,6 +12,14 @@
  */
 export const REPORT_MAX_HTML_BYTES = 500_000;
 /**
+ * The cap for a document the app renders itself (renderDocumentHtml: the Site
+ * audit report, the Action plan, the Domain overview). It never passes through
+ * JSON-RPC, so the heap reason above does not apply; what bounds it is D1's
+ * 2,000,000-byte row limit (https://developers.cloudflare.com/d1/platform/limits/),
+ * with room left for the row's other columns.
+ */
+export const REPORT_MAX_DOCUMENT_HTML_BYTES = 1_500_000;
+/**
  * Runaway-storage guard per project, enforced on create only. It is not a
  * product limit: no real project writes ten thousand reports, so the number a
  * user hits is a loop that got stuck, not a workflow.

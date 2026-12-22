@@ -3,6 +3,7 @@ import { usesBetterAuthServer } from "@/server/lib/runtime-env";
 import { formatCount } from "@/shared/format";
 import {
   REPORT_MAX_BYTES_PER_ORG,
+  REPORT_MAX_DOCUMENT_HTML_BYTES,
   REPORT_MAX_PER_PROJECT,
 } from "@/types/schemas/reports";
 import { ReportService } from "./ReportService";
@@ -130,6 +131,16 @@ describe("saveReport", () => {
       "Report is 640 KB; the limit is 500 KB. Inlined images are the usual cause. Remove them and save again.",
     );
     expect(mocks.insertReport).not.toHaveBeenCalled();
+  });
+
+  // The documents the app renders (a large Site audit report) get their own
+  // cap; agent HTML keeps the default, as the test above shows.
+  it("saves an app-rendered document over the default cap under its own", async () => {
+    const big = `<!doctype html><html><body>${"x".repeat(900_000)}</body></html>`;
+
+    await save({ html: big, maxHtmlBytes: REPORT_MAX_DOCUMENT_HTML_BYTES });
+
+    expect(mocks.insertReport).toHaveBeenCalled();
   });
 
   it("refuses a document that stopped mid-write", async () => {

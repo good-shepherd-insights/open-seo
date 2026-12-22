@@ -46,6 +46,8 @@ type SaveReportParams = {
   createdBy: string;
   /** From the authenticated context, and nowhere else. */
   createdByUserId: string;
+  /** Set by the server for documents it renders; agent HTML keeps the default. */
+  maxHtmlBytes?: number;
 };
 
 /**
@@ -60,6 +62,7 @@ async function saveReport(params: SaveReportParams): Promise<{
   htmlBytes: number;
 }> {
   const { projectId, title, summary, html } = params;
+  const maxHtmlBytes = params.maxHtmlBytes ?? REPORT_MAX_HTML_BYTES;
 
   if (title.length > REPORT_MAX_TITLE_CHARS) {
     throw new AppError(
@@ -76,10 +79,10 @@ async function saveReport(params: SaveReportParams): Promise<{
   // UTF-8 bytes, not code units: a `.length` check understates multi-byte
   // content and is what actually reaches the column and the worker's heap.
   const sizeBytes = htmlBytes(html);
-  if (sizeBytes > REPORT_MAX_HTML_BYTES) {
+  if (sizeBytes > maxHtmlBytes) {
     throw new AppError(
       "VALIDATION_ERROR",
-      `Report is ${kbUp(sizeBytes)}; the limit is ${kbDown(REPORT_MAX_HTML_BYTES)}. Inlined images are the usual cause. Remove them and save again.`,
+      `Report is ${kbUp(sizeBytes)}; the limit is ${kbDown(maxHtmlBytes)}. Inlined images are the usual cause. Remove them and save again.`,
     );
   }
   // The cheap structural check, not an HTML parser: models have stopped

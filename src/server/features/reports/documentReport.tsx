@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PRINT_DOCUMENT_CSS } from "@/client/components/PrintDocument";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 import { ReportService } from "@/server/features/reports/services/ReportService";
-import type { ReportMetadata } from "@/types/schemas/reports";
+import {
+  REPORT_MAX_DOCUMENT_HTML_BYTES,
+  type ReportMetadata,
+} from "@/types/schemas/reports";
 
 // The app's Letter documents (the Action plan, the Site audit report) saved as
 // reports, so they list on the Reports page and share through its link. The
@@ -91,6 +94,7 @@ export async function saveDocumentReport(input: {
     skill: input.skill,
     createdBy: "Waypoint",
     createdByUserId: input.userId,
+    maxHtmlBytes: REPORT_MAX_DOCUMENT_HTML_BYTES,
   });
   return ReportService.getReport(input.projectId, saved.reportId);
 }
