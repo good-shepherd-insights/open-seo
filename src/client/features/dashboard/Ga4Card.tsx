@@ -7,7 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { openToolClass } from "@/client/features/dashboard/cardParts";
+import { cardOpenToolClass } from "@/client/features/dashboard/cardParts";
 import {
   MetricRow,
   MetricsSkeleton,
@@ -88,7 +88,7 @@ export function Ga4Card({
             to="/p/$projectId/settings"
             params={{ projectId }}
             hash="google-analytics"
-            className={openToolClass}
+            className={cardOpenToolClass}
             aria-label="Manage Google Analytics"
             title="Manage Google Analytics"
           >

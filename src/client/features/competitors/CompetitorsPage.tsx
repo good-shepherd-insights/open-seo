@@ -40,6 +40,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import {
+  cardOpenToolClass,
   cardTableClass,
   formatRunDay,
   openToolClass,
@@ -459,7 +460,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
           <Link
             to="/p/$projectId/rank-tracking"
             params={{ projectId }}
-            className={openToolClass}
+            className={cardOpenToolClass}
             aria-label="Open Rank tracking"
             title="Open Rank tracking"
           >

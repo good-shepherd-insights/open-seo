@@ -47,22 +47,21 @@ export function CardShell({
   const tray = sam && analyze.button ? sam : null;
   return (
     <Card size="lg" className="h-full">
-      {/* The action column may shrink and wrap, so a long status pill on a
-          phone never runs over the title. */}
-      <CardHeader className="has-data-[slot=card-action]:grid-cols-[minmax(min(100%,10rem),1fr)_minmax(0,auto)]">
-        <CardTitle className="flex min-h-8 min-w-[min(100%,10rem)] flex-wrap items-center gap-x-2 gap-y-1">
-          {icon ? <span className="shrink-0">{icon}</span> : null}
-          <h2 className="leading-tight">{title}</h2>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-start gap-x-2 gap-y-1">
+          {/* Icon and title stay together; the icon centres on the first line. */}
+          <span className="flex min-w-0 items-start gap-2">
+            {icon ? (
+              <span className="flex h-6 shrink-0 items-center">{icon}</span>
+            ) : null}
+            <h2 className="min-w-0">{title}</h2>
+          </span>
           {titleInfo}
         </CardTitle>
         {meta ? (
           <CardDescription className="min-w-0 truncate">{meta}</CardDescription>
         ) : null}
-        {action ? (
-          <CardAction className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 self-center">
-            {action}
-          </CardAction>
-        ) : null}
+        {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
       {tray || (sam && analyze.insight) ? (
         <div className="flex flex-col gap-3 px-(--card-spacing)">

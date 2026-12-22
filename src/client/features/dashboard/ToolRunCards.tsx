@@ -36,6 +36,7 @@ import {
   formatRunDay,
   formatRunTime,
   LastRunLine,
+  cardOpenToolClass,
   openToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
@@ -95,7 +96,7 @@ export function KeywordResearchCard({
           to="/p/$projectId/keywords"
           params={{ projectId }}
           search={run ? { q: run.target, ...location } : {}}
-          className={openToolClass}
+          className={cardOpenToolClass}
           aria-label="Open Keyword research"
           title="Open Keyword research"
         >
@@ -256,7 +257,7 @@ export function DomainOverviewCard({
           to="/p/$projectId/domain"
           params={{ projectId }}
           search={domainSearch(run)}
-          className={openToolClass}
+          className={cardOpenToolClass}
           aria-label="Open Domain overview"
           title="Open Domain overview"
         >
@@ -347,7 +348,7 @@ export function CompetitorsCard({
         <Link
           to="/p/$projectId/competitors"
           params={{ projectId }}
-          className={openToolClass}
+          className={cardOpenToolClass}
           aria-label="Open Competitors"
           title="Open Competitors"
         >
@@ -480,7 +481,7 @@ export function BacklinksCard({
           to="/p/$projectId/backlinks"
           params={{ projectId }}
           search={run ? { target: run.target, scope: scope ?? undefined } : {}}
-          className={openToolClass}
+          className={cardOpenToolClass}
           aria-label="Open Backlinks"
           title="Open Backlinks"
         >

@@ -29,6 +29,16 @@ export function gscPropertyLabel(siteUrl: string) {
 export const cardMetaClass = "text-sm font-normal text-muted-foreground";
 
 /** Card tables share the title's edges, and their rows aren't clickable. */
+/**
+ * `openToolClass` in a card header: a 36px tap box (44px on touch) laid out
+ * as its 18px icon, so the icon meets the content edge and the title row
+ * keeps the title's own height whether or not a card has this link.
+ */
+export const cardOpenToolClass = cn(
+  openToolClass,
+  "-my-2.25 -mr-2.25 size-9 pointer-coarse:-my-3.25 pointer-coarse:-mr-3.25 pointer-coarse:size-11",
+);
+
 export const cardTableClass =
   "[&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_tr]:hover:bg-transparent";
 

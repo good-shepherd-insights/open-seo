@@ -27,7 +27,7 @@ import {
   formatRunDay,
   formatRunTime,
   LastRunLine,
-  openToolClass,
+  cardOpenToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
 import { distanceUnitQueryOptions } from "@/client/features/settings/distanceUnitQueries";
@@ -114,7 +114,7 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
           <Link
             to="/p/$projectId/rank-tracking/$configId"
             params={{ projectId, configId: config.id }}
-            className={openToolClass}
+            className={cardOpenToolClass}
             aria-label="Open Rank tracking"
             title="Open Rank tracking"
           >
@@ -124,7 +124,7 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
           <Link
             to="/p/$projectId/rank-tracking"
             params={{ projectId }}
-            className={openToolClass}
+            className={cardOpenToolClass}
             aria-label="Open Rank tracking"
             title="Open Rank tracking"
           >
@@ -271,7 +271,7 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
           <Link
             to="/p/$projectId/local-seo/$trackerId"
             params={{ projectId, trackerId: latest.trackerId }}
-            className={openToolClass}
+            className={cardOpenToolClass}
             aria-label="Open Local SEO"
             title="Open Local SEO"
           >
@@ -281,7 +281,7 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
           <Link
             to="/p/$projectId/local-seo"
             params={{ projectId }}
-            className={openToolClass}
+            className={cardOpenToolClass}
             aria-label="Open Local SEO"
             title="Open Local SEO"
           >
@@ -428,7 +428,7 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
         <Link
           to="/p/$projectId/saved"
           params={{ projectId }}
-          className={openToolClass}
+          className={cardOpenToolClass}
           aria-label="Open Saved keywords"
           title="Open Saved keywords"
         >

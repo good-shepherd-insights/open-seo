@@ -19,12 +19,23 @@ function Card({
   );
 }
 
+// Title, action, then description. The action wraps under the title, at its
+// left edge when the title would get under 10rem beside it, so a title never
+// stacks a word per line.
+// --card-action-ink is the tallest visible control in the action: 44px for a
+// filled or bordered button, 32px for an icon link, 24px for a pill, else 20px.
+// Ghost and link buttons are made 44px and pulled in to their 20px label.
+// Ask's own height gets fixed at its source next; then this is a no-op for it.
+// CardAction centres on the title's 24px first line with the variable, and the
+// row gap puts a wrapped action's ink 12px under the title's, the same as
+// between wrapped rows. The description stays 4px under the title. A ghost or
+// link label ends on the content edge.
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-header"
       className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 has-data-[slot=card-action]:not-has-data-[slot=card-description]:items-center rounded-t-xl border-border px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
+        "group/card-header @container/card-header flex flex-wrap items-start gap-x-3 gap-y-1 rounded-t-xl border-border px-(--card-spacing) [.border-b]:pb-(--card-spacing) [--card-action-ink:max(20px,var(--card-ink-pill,0px),var(--card-ink-link,0px),var(--card-ink-box,0px))] [&:has(>[data-slot=card-action]>[data-slot=badge])]:[--card-ink-pill:24px] [&:has(>[data-slot=card-action]>:not([data-variant],[data-slot=badge]))]:[--card-ink-link:32px] [&:has(>[data-slot=card-action]>[data-button]:is([data-variant=default],[data-variant=ink],[data-variant=outline],[data-variant=secondary],[data-variant=destructive]))]:[--card-ink-box:44px] has-[>[data-slot=card-action]:not(:empty)]:gap-y-[calc(12px-(1.5rem-var(--card-action-ink))/2)] [&:has(>[data-slot=card-action]:not(:empty))>[data-slot=card-description]]:mt-[calc((1.5rem-var(--card-action-ink))/2-8px)] [&>[data-slot=card-action]]:self-start [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link])]:-my-3 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link])]:h-11 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link]).px-3:last-child]:-mr-3 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link]).px-5:last-child]:-mr-5",
         className,
       )}
       {...props}
@@ -37,7 +48,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
-        "text-[17px] leading-6 font-semibold tracking-[-0.01em] group-data-[size=sm]/card:text-sm",
+        "min-w-[min(100%,10rem)] grow basis-[min-content] text-[17px] leading-6 font-semibold tracking-[-0.01em] group-data-[size=sm]/card:text-sm",
         className,
       )}
       {...props}
@@ -49,18 +60,23 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn(
+        "order-last basis-full text-sm text-muted-foreground",
+        className,
+      )}
       {...props}
     />
   );
 }
 
+// Sized by CardHeader's --card-action-ink. A filled or bordered button keeps
+// its bottom 10px, so its border gets the card's padding below it.
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-action"
       className={cn(
-        "col-start-2 row-start-1 self-start justify-self-end group-has-data-[slot=card-description]/card-header:row-span-2",
+        "my-[calc((1.5rem-var(--card-action-ink))/2)] flex min-h-(--card-action-ink) flex-wrap items-center gap-x-3 gap-y-3 empty:hidden has-[>[data-button]:is([data-variant=default],[data-variant=ink],[data-variant=outline],[data-variant=secondary],[data-variant=destructive])]:mb-0",
         className,
       )}
       {...props}

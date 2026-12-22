@@ -63,7 +63,7 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
     <Card size="lg">
       <CardHeader className={isAdding ? "border-b" : undefined}>
         <CardTitle>
-          <h2 className="leading-tight">Shopify</h2>
+          <h2>Shopify</h2>
         </CardTitle>
         <CardAction className="self-center">
           <Button

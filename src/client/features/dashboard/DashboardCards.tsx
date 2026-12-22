@@ -28,7 +28,7 @@ import {
   gscPropertyLabel,
   LastRunLine,
   moreDetailsClass,
-  openToolClass,
+  cardOpenToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
 import {
@@ -138,7 +138,7 @@ export function GscCard({
             to="/p/$projectId/search-performance"
             params={{ projectId }}
             search={{ range: dateRange }}
-            className={openToolClass}
+            className={cardOpenToolClass}
             aria-label="Open Search Insights"
             title="Open Search Insights"
           >
@@ -216,7 +216,7 @@ export function AuditHealthCard({
       to="/p/$projectId/audit"
       params={{ projectId }}
       search={audit ? { auditId: audit.id, tab: "overview" } : {}}
-      className={openToolClass}
+      className={cardOpenToolClass}
       aria-label="Open Site audit"
       title="Open Site audit"
     >

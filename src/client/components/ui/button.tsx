@@ -69,6 +69,7 @@ function Button({
       // Kept when the button renders as a menu or dialog trigger, which
       // replaces data-slot; the theme's 44px heights key on it.
       data-button=""
+      data-variant={variant ?? "default"}
       className={cn(buttonVariants({ variant, size, wrap, className }))}
       disabled={disabled || pending}
       aria-busy={pending || undefined}

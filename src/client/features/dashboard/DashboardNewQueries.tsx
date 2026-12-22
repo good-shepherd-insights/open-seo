@@ -21,7 +21,11 @@ import {
 } from "@/client/components/ui/table";
 import { getDashboardEmergingQueries } from "@/serverFunctions/dashboard";
 import { Freshness } from "./siteTabParts";
-import { cardTableClass, gscPropertyLabel, openToolClass } from "./cardParts";
+import {
+  cardTableClass,
+  gscPropertyLabel,
+  cardOpenToolClass,
+} from "./cardParts";
 
 export function DashboardNewQueries({
   projectId,
@@ -74,7 +78,7 @@ export function DashboardNewQueries({
                 <Link
                   to="/p/$projectId/search-performance"
                   params={{ projectId }}
-                  className={openToolClass}
+                  className={cardOpenToolClass}
                   aria-label="Open Search Insights"
                   title="Open Search Insights"
                 >
