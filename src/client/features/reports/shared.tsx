@@ -20,7 +20,11 @@ import {
 } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
 import { Switch } from "@/client/components/ui/switch";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
+import { showErrorToast } from "@/client/lib/errorToast";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   deleteReport,
@@ -347,6 +351,14 @@ export function useDocumentShare(
   });
   const open = useMutation({
     mutationFn: prepare,
+    // Every page that shares a document also has Download PDF.
+    onError: (error) =>
+      showErrorToast(
+        error,
+        getErrorCode(error) === "REPORT_TOO_LARGE"
+          ? "This report is too large to share. You can still download it as a PDF."
+          : undefined,
+      ),
     onSuccess: (saved) => {
       queryClient.setQueryData(reportQueryKey(projectId, saved.id), {
         ...saved,

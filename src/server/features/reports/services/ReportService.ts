@@ -81,7 +81,7 @@ async function saveReport(params: SaveReportParams): Promise<{
   const sizeBytes = htmlBytes(html);
   if (sizeBytes > maxHtmlBytes) {
     throw new AppError(
-      "VALIDATION_ERROR",
+      "REPORT_TOO_LARGE",
       `Report is ${kbUp(sizeBytes)}; the limit is ${kbDown(maxHtmlBytes)}. Inlined images are the usual cause. Remove them and save again.`,
     );
   }

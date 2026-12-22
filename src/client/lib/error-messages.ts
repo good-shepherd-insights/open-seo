@@ -19,6 +19,8 @@ export const UNEXPECTED_ERROR_MESSAGE = isHostedClientAuthMode()
 const UNAVAILABLE =
   "This data isn't available right now. Please try again later, and contact support if it keeps happening.";
 
+const CHECK_INPUT = "Please check your input and try again.";
+
 const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   UNAUTHENTICATED: "Please sign in and try again.",
   AUTH_CONFIG_MISSING: isEveryAppClientAuthMode()
@@ -48,7 +50,9 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   AUDIT_PAGE_LIMIT_EXCEEDED: `Free plan audits are limited to ${FREE_MAX_AUDIT_PAGES} pages. Upgrade to run larger audits.`,
   AUDIT_ALREADY_RUNNING:
     "You've reached the limit of audits running at once. Wait for one to finish or delete it before starting another.",
-  VALIDATION_ERROR: "Please check your input and try again.",
+  VALIDATION_ERROR: CHECK_INPUT,
+  // Where a PDF download is on the page, the share hook words it instead.
+  REPORT_TOO_LARGE: CHECK_INPUT,
   UNKNOWN_LOCATION:
     "We couldn't find that city, county, or region. Pick a location from the list, or clear the field to search the whole country.",
   CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
