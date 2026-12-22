@@ -51,7 +51,7 @@ export function DomainOverviewReportDocument({
         <span>
           Prepared for {domain} · {SECONDARY_DOMAIN}
         </span>
-        <span>Page {page} of 2</span>
+        <span className="pn">Page {page} of 2</span>
       </div>
     </Sheet>
   );

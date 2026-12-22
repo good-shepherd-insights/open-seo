@@ -12,12 +12,21 @@ import { COMPANY_NAME, LOGO_PATH, PRODUCT_NAME } from "@/shared/branding";
 export const PRINT_DOCUMENT_CSS = `
 .wp-print-root{display:none}
 @media print{
-  @page{size:letter;margin:0}
+  @page{size:letter;margin:40px 48px 44px;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:11px Onest,system-ui,sans-serif;color:#666}}
   html,body{background:#fff!important;height:auto!important;overflow:visible!important}
   body>*:not(.wp-print-root){display:none!important}
   .wp-print-root{display:block!important}
-  .wp-print-root .wp-sheet{margin:0!important;box-shadow:none!important;break-after:page}
+  .wp-doc{padding:0!important}
+  /* Sections start a new page; long content flows on, numbered by the @page margin box. */
+  .wp-doc .wp-sheet{width:auto!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;break-after:page}
+  .wp-doc .wp-sheet:last-child,.wp-doc.wp-flat .wp-sheet{break-after:auto}
+  .wp-doc .pn{display:none}
+  .wp-doc .ft,.wp-doc .sh+*{break-before:avoid}
+  .wp-doc span:has(>.cap:first-child){break-inside:avoid}
+  /* Only on blocks that are always short (a fixed facts grid, at most 4 list items). */
+  .wp-doc .keep{break-inside:avoid}
 }
+.wp-doc .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .wp-doc{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .wp-sheet{width:816px;min-height:1056px;box-sizing:border-box;padding:40px 48px 36px;background:#fff;color:#191919;font:14px/1.4 Onest,system-ui,sans-serif;display:flex;flex-direction:column;gap:22px;margin:0 auto 24px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .wp-sheet *{box-sizing:border-box}.wp-sheet p{margin:0}.wp-sheet h1,.wp-sheet h2,.wp-sheet h3{margin:0}

@@ -83,9 +83,14 @@ export function ActionPlanPdf({
       <span>
         Action plan · {business.name}
         <br />
-        {flat
-          ? `Updated ${formatDay(plan.savedAt)}`
-          : `${formatDay(plan.savedAt)} · Page ${page} of 2`}
+        {flat ? (
+          `Updated ${formatDay(plan.savedAt)}`
+        ) : (
+          <>
+            {formatDay(plan.savedAt)}
+            <span className="pn"> · Page {page} of 2</span>
+          </>
+        )}
       </span>
     </div>
   );
@@ -259,7 +264,7 @@ export function ActionPlanPdf({
           </section>
         ) : null}
         {plan.later.length ? (
-          <section className="sec">
+          <section className="sec keep">
             <h2>These can wait</h2>
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               {plan.later.map((item) => (

@@ -1509,7 +1509,7 @@ export function SiteAuditReportDocument({
             the Site audit and its export.
           </p>
         ) : null}
-        <div className="sec" style={{ marginTop: 12 }}>
+        <div className="sec keep" style={{ marginTop: 12 }}>
           <h2>About this audit</h2>
           <Facts items={about} columns={5} />
         </div>
@@ -1534,7 +1534,7 @@ export function SiteAuditReportDocument({
             <span>
               Prepared for {businessName} · {SECONDARY_DOMAIN}
             </span>
-            <span>
+            <span className="pn">
               Page {index + 1} of {docPages.length}
             </span>
           </div>
