@@ -8,7 +8,7 @@ import {
   type IssueSeverity,
 } from "@/shared/audit-issues";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
-import { SeverityBadge } from "@/client/features/audit/shared";
+import { SeverityBadge, severityLabel } from "@/client/features/audit/shared";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { EmptyState } from "@/client/components/EmptyState";
 import { QueryState } from "@/client/components/QueryState";
@@ -19,12 +19,6 @@ type IssueGroupSummary = AuditResultsData["issueGroups"][number];
 type AuditRef = { projectId: string; auditId: string };
 
 const MAX_RENDERED_URLS = 100;
-
-const SEVERITY_LABEL: Record<IssueSeverity, string> = {
-  critical: "Critical",
-  warning: "Warning",
-  info: "Info",
-};
 
 interface IssueGroup {
   issueType: string;
@@ -129,7 +123,7 @@ function IssueSection({
     <div className="border-t border-border first:border-t-0">
       <div className="flex items-center gap-2 bg-muted/50 px-4 py-1.5 border-b border-border">
         <SeverityBadge severity={section.severity}>
-          {SEVERITY_LABEL[section.severity]}
+          {severityLabel(section.severity)}
           <span className="tabular-nums">{issueCount}</span>
         </SeverityBadge>
       </div>

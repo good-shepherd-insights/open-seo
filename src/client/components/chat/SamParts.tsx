@@ -86,7 +86,10 @@ export function AnalysisCard({
   const { card, headline, points, source, actions, followUps } = parsed.data;
   // A link to the page already open goes nowhere, so SAM does that step instead.
   const here = pathname.split("/")[3] || "dashboard";
-  const actionClass = "min-h-11";
+  // Board: card answers 44px / 20px / 15px; chat answers 36px / 14px / 14px, still 44px on touch.
+  const actionClass = inline
+    ? "min-h-11"
+    : "min-h-9 px-3.5 py-1.5 text-sm pointer-coarse:min-h-11";
   return (
     <div className="flex flex-col gap-4">
       {inline ? null : <p className="text-muted-foreground">{card}</p>}

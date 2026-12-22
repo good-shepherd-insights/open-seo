@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
-import { SeverityBadge } from "@/client/features/audit/shared";
+import { SeverityBadge, severityLabel } from "@/client/features/audit/shared";
 import type {
   CategoryTab,
   ExportPayload,
@@ -70,13 +70,13 @@ export function LighthouseIssuesHeader({
           <LighthouseIssuesSummary scores={scores} metrics={metrics} />
           <div className="flex flex-wrap gap-2">
             <SeverityBadge severity="critical">
-              Critical {severityCounts.critical}
+              {severityLabel("critical")} {severityCounts.critical}
             </SeverityBadge>
             <SeverityBadge severity="warning">
-              Warning {severityCounts.warning}
+              {severityLabel("warning")} {severityCounts.warning}
             </SeverityBadge>
             <SeverityBadge severity="info">
-              Info {severityCounts.info}
+              {severityLabel("info")} {severityCounts.info}
             </SeverityBadge>
           </div>
         </CardContent>
@@ -197,7 +197,7 @@ function CategoryTabs({
     >
       <TabsList
         variant="line"
-        className="h-auto! flex-wrap justify-start *:flex-none"
+        className="h-auto! flex-wrap justify-start gap-x-4 p-0 *:flex-none *:px-0"
       >
         {categoryTabs.map((tab) => (
           <TabsTrigger key={tab} value={tab}>

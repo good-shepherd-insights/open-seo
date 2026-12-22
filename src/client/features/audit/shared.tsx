@@ -123,12 +123,21 @@ export function LighthouseScoreBadge({ score }: { score: number | null }) {
 
 const SEVERITY_BADGE: Record<
   IssueSeverity,
-  { variant: "destructive" | "warning" | "info"; icon: LucideIcon }
+  {
+    variant: "destructive" | "warning" | "info";
+    icon: LucideIcon;
+    label: string;
+  }
 > = {
-  critical: { variant: "destructive", icon: FileWarning },
-  warning: { variant: "warning", icon: TriangleAlert },
-  info: { variant: "info", icon: Info },
+  critical: { variant: "destructive", icon: FileWarning, label: "Critical" },
+  warning: { variant: "warning", icon: TriangleAlert, label: "Warning" },
+  info: { variant: "info", icon: Info, label: "Info" },
 };
+
+/** The capitalised word for a severity, shared by badges, pills and tables. */
+export function severityLabel(severity: IssueSeverity) {
+  return SEVERITY_BADGE[severity].label;
+}
 
 /** The one way audit and Lighthouse pages show an issue severity. */
 export function SeverityBadge({

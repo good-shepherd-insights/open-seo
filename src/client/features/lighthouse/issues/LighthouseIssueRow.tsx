@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { TableCell, TableRow } from "@/client/components/ui/table";
-import { SeverityBadge } from "@/client/features/audit/shared";
+import { SeverityBadge, severityLabel } from "@/client/features/audit/shared";
 import type { LighthouseIssue } from "./types";
+import { categoryLabel } from "./utils";
 
 export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
   const [open, setOpen] = useState(false);
@@ -23,8 +24,13 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
         </TableCell>
         <TableCell className="py-3">
           {/* Phones show the icon only, so the Issue column gets the width. */}
-          <SeverityBadge severity={issue.severity} title={issue.severity}>
-            <span className="max-sm:sr-only">{issue.severity}</span>
+          <SeverityBadge
+            severity={issue.severity}
+            title={severityLabel(issue.severity)}
+          >
+            <span className="max-sm:sr-only">
+              {severityLabel(issue.severity)}
+            </span>
           </SeverityBadge>
         </TableCell>
         <TableCell className="py-3">
@@ -39,7 +45,7 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
         </TableCell>
         <TableCell className="py-3 hidden sm:table-cell">
           <span className="text-xs text-muted-foreground">
-            {issue.category}
+            {categoryLabel(issue.category)}
           </span>
         </TableCell>
         <TableCell className="py-3 hidden md:table-cell text-right">

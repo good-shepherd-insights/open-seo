@@ -291,9 +291,10 @@ export function DataTable<TData>({
                   <TableRow
                     data-state={row.getIsSelected() ? "selected" : undefined}
                     data-active={row.id === activeRowId ? "" : undefined}
+                    aria-current={row.id === activeRowId ? "true" : undefined}
                     className={
                       onRowClick
-                        ? "cursor-pointer data-active:bg-accent data-active:shadow-[inset_2px_0_0_var(--color-foreground)]"
+                        ? "cursor-pointer data-active:bg-accent"
                         : undefined
                     }
                     onClick={
