@@ -46,10 +46,10 @@ const SAM_FINDING_RULES = {
   topTenMax: 10,
 } as const;
 
-const strong = (text: string) => ({ strong: text });
-const plural = (count: number, one: string, many = `${one}s`) =>
+export const strong = (text: string) => ({ strong: text });
+export const plural = (count: number, one: string, many = `${one}s`) =>
   `${formatNumber(count)} ${count === 1 ? one : many}`;
-const sum = (values: (number | null)[]) =>
+export const sum = (values: (number | null)[]) =>
   values.reduce<number>((total, value) => total + (value ?? 0), 0);
 
 /** The finding as one plain sentence, for the action plan. */

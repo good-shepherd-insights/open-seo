@@ -46,6 +46,7 @@ import {
   researchScopeSchema,
 } from "@/shared/researchScope";
 import type { KeywordIntent } from "@/types/keywords";
+import { samCardFindings } from "@/client/features/sam/samCardFindings";
 import { samFindings } from "@/client/features/sam/samFindings";
 import type { DashboardToolRuns } from "@/server/features/dashboard/services/DashboardToolRunService";
 
@@ -90,6 +91,9 @@ export function KeywordResearchCard({
     <CardShell
       title="Keyword research"
       sam="Keyword research"
+      finding={{
+        result: run ? samCardFindings.keywordResearch(run.rows) : null,
+      }}
       icon={<Search className="size-5" />}
       action={
         <Link
@@ -363,6 +367,14 @@ export function CompetitorsCard({
     <CardShell
       title="Competitors"
       sam="Competitors"
+      finding={{
+        result: samCardFindings.competitors(
+          competitors.map((entry) => ({
+            isProject: entry.isProject,
+            organicTraffic: entry.run?.organicTraffic ?? null,
+          })),
+        ),
+      }}
       icon={<Users className="size-5" />}
       action={
         <Link

@@ -9,6 +9,7 @@ import { ArrowUpRight, Play, X } from "lucide-react";
 import { Line, LineChart } from "recharts";
 import { cn } from "cn";
 import { CardShell } from "@/client/components/CardShell";
+import { samCardFindings } from "@/client/features/sam/samCardFindings";
 import {
   ChartGrid,
   ChartXAxis,
@@ -194,7 +195,18 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
         }
       />
 
-      <CardShell title="Your competitors" sam="Competitors">
+      <CardShell
+        title="Your competitors"
+        sam="Competitors"
+        finding={{
+          result: samCardFindings.competitors(
+            sites.map((site) => ({
+              isProject: site.isProject,
+              organicTraffic: latest(site).organicTraffic,
+            })),
+          ),
+        }}
+      >
         <div className="flex flex-col gap-5">
           <p className="text-sm text-muted-foreground">
             Visits and keywords from each site’s last Domain overview
@@ -455,6 +467,16 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
       <CardShell
         title="Rankings on your tracked keywords"
         sam="Rankings on your tracked keywords"
+        finding={{
+          result:
+            rankings?.checkedAt && you
+              ? samCardFindings.rankingsAbove(
+                  rankings.rows,
+                  you.domain,
+                  rankings.depth[you.domain] ?? 0,
+                )
+              : null,
+        }}
         action={
           <Link
             to="/p/$projectId/rank-tracking"

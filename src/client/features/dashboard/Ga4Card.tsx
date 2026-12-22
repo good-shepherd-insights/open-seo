@@ -4,6 +4,7 @@ import {
   savedLabel,
 } from "@/client/components/SavedResult";
 import { ArrowUpRight } from "lucide-react";
+import { samCardFindings } from "@/client/features/sam/samCardFindings";
 import { CardShell } from "@/client/components/CardShell";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -67,6 +68,14 @@ export function Ga4Card({
     <CardShell
       title="Google Analytics"
       sam="Google Analytics"
+      finding={{
+        result: report?.connected
+          ? samCardFindings.ga4Sessions(
+              report.totals.sessions,
+              report.prevTotals.sessions,
+            )
+          : null,
+      }}
       icon={<GoogleAnalyticsLogo className="size-5" />}
       meta={[
         "Organic search",
