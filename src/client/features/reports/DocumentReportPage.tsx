@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { cn } from "cn";
 import { FileDown, Share2 } from "lucide-react";
 import { PageHeader } from "@/client/components/PageHeader";
 import {
@@ -28,6 +29,7 @@ export function DocumentReportPage({
   document,
   prepareShare,
   shareBlocked,
+  phoneFullWidth,
 }: {
   projectId: string;
   title: string;
@@ -38,6 +40,8 @@ export function DocumentReportPage({
   prepareShare: () => Promise<ReportMetadata>;
   /** Why Share is off for now, if it is. */
   shareBlocked?: string;
+  /** Pages that restack on phones: drop the frame there, and the page frame's side padding (theme.css, "One page frame for every page"), so they use the full width. Print hides this frame. */
+  phoneFullWidth?: boolean;
 }) {
   const pdf = usePrintDocument(document);
   // Links need Better Auth accounts (shareAccess.ts), like the Reports page.
@@ -86,8 +90,14 @@ export function DocumentReportPage({
             isRetrying={query.isFetching}
           />
         ) : (
-          // The pages keep their paper size; narrow screens scroll sideways.
-          <div className="overflow-x-auto rounded-3xl bg-muted py-10">
+          // The pages keep their paper size; narrow screens scroll sideways
+          // unless phoneFullWidth lets them restack.
+          <div
+            className={cn(
+              "overflow-x-auto rounded-3xl bg-muted py-10",
+              phoneFullWidth && "max-sm:-mx-5 max-sm:rounded-none max-sm:py-2",
+            )}
+          >
             <PrintDocumentStyles />
             <div className="wp-doc">{document()}</div>
           </div>

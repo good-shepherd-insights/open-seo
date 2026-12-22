@@ -117,16 +117,19 @@ function Tile({
 }
 
 function Table({
+  name,
   heads,
   rows,
 }: {
+  /** Names the table for its phone labels (PHONE_CSS). */
+  name: string;
   /** "~" first marks a right-aligned column. */
   heads: [string, string][];
   rows: ReactNode[][];
 }) {
   const right = heads.map(([head]) => head.startsWith("~"));
   return (
-    <table className="tb ev">
+    <table className={`tb ev ${name}`}>
       <thead>
         <tr>
           {heads.map(([head, width], index) => (
@@ -161,6 +164,82 @@ function Table({
     </table>
   );
 }
+
+const SEARCH_HEADS: [string, string][] = [
+  ["Page", "25%"],
+  ["Status", "12%"],
+  ["Indexable", "8%"],
+  ["~Issues", "6%"],
+  ["~Answer ms", "7%"],
+  ["~Phone", "6%"],
+  ["~Comp.", "6%"],
+  ["~Title chars", "6%"],
+  ["~Desc. chars", "6%"],
+  ["Canonical", "7%"],
+  ["Sitemap", "6%"],
+  ["~Clicks deep", "5%"],
+];
+const CONTENT_HEADS: [string, string][] = [
+  ["Page", "22%"],
+  ["~Words", "6%"],
+  ["~H1", "4%"],
+  ["~H2", "4%"],
+  ["~H3", "4%"],
+  ["~H4", "4%"],
+  ["~H5", "4%"],
+  ["~H6", "4%"],
+  ["~Images", "6%"],
+  ["~No alt", "5%"],
+  ["~Int. links", "6%"],
+  ["~Ext. links", "6%"],
+  ["Schema", "7%"],
+  ["OG title", "6%"],
+  ["OG text", "6%"],
+  ["OG image", "6%"],
+];
+const LOG_HEADS: [string, string][] = [
+  ["Page", "26%"],
+  ["Issue", "28%"],
+  ["Detail", "46%"],
+];
+
+// Phones (screen only, so the PDF is unchanged): each sheet fills the width,
+// tiles and charts take two columns, and every table row becomes a block. The
+// row's name comes first, then its cells, each labelled with its column head,
+// three to a line; values marked amber or red come before the rest, and long
+// text takes a whole line. !important only where the desktop layout is an
+// inline style (a chart's columns, a label spanning two rows, Facts columns,
+// the severity chip). ".r" in the cell reset outranks the desktop right-align.
+// A dot and its label flow as text, as on the board: the dot on the baseline,
+// then a real space (desktop's flex drops it, so wide screens are unchanged).
+// Cells are thirds of a wrapping row; an address (.u) stays in its third when
+// its one-line width fits the rest of the line, else it takes the next line.
+const phoneCells = (table: string, heads: string[][], wide: string[]) =>
+  heads
+    .map(([head], index) => {
+      const label = head.replace(/^~/, "");
+      const cell = `.wp-doc .${table} td:nth-child(${index + 1})`;
+      return `${cell}::before{content:"${label}"}${wide.includes(label) ? `${cell}{flex-basis:100%}` : ""}`;
+    })
+    .join("");
+const PHONE_CSS = `@media screen and (max-width:639px){
+.wp-doc .wp-sheet{width:auto;min-height:0;padding:20px 16px 18px;margin:0 0 8px;border-radius:0;box-shadow:none}
+.wp-doc .hd,.wp-doc .sh,.wp-doc .ft{flex-wrap:wrap}.wp-doc .sh{gap:4px 12px}.wp-doc .hd>span{text-align:left}
+.wp-doc :is(.tile .s:has(>.dot),.tile .s em,.fx td>span:has(>.dot)){display:block!important}.wp-doc .kp,.wp-doc .kp.k4{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-doc .fa{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.wp-doc .tile .v{font-variant-numeric:proportional-nums}.wp-doc .bars{grid-template-columns:minmax(0,1fr) 44px!important;row-gap:4px;font-size:13px}
+.wp-doc .bars .n,.wp-doc .bars>.mut{grid-column:1/-1!important;grid-row:auto!important;padding-top:4px}
+.wp-doc .tb,.wp-doc .tb tbody{display:block}.wp-doc .tb thead{display:none}
+.wp-doc .tb tr{display:flex;flex-wrap:wrap;gap:10px 12px;padding:14px 0 16px;border-bottom:1px solid #ececec;font-size:14px;line-height:1.3}
+.wp-doc .tb tr:first-child{border-top:1px solid #9a9a9a}.wp-doc .tb tr:last-child{border-bottom:0}
+.wp-doc .tb tbody :is(td,th,.r){display:block;min-width:0;padding:0!important;border:0;text-align:left;overflow-wrap:anywhere;font-variant-numeric:proportional-nums}
+.wp-doc .tb td{flex:0 0 calc((100% - 24px)/3)}.wp-doc .tb td:has(>.u){flex:1 1 auto}
+.wp-doc .tb tbody th{flex-basis:100%;order:-2;font-size:15px;line-height:1.35}
+.wp-doc .tb td:has(.bad,.wrn){order:-1}
+.wp-doc .tb td::before{display:block;margin-bottom:2px;font-size:12px;font-weight:400;color:#666}
+.wp-doc .fx .mut{color:#666}.wp-doc .fx tbody{counter-reset:n}.wp-doc .fx tr{counter-increment:n}.wp-doc .fx td:first-child{display:none}.wp-doc .fx tbody th::before{content:counter(n) " · "}
+${phoneCells("fx", [["#"], ["Issue"], ["Severity"], ["Pages"], ["Example page"]], [])}
+${phoneCells("ps", SEARCH_HEADS, [])}${phoneCells("pc", CONTENT_HEADS, [])}${phoneCells("il", LOG_HEADS, ["Issue", "Detail"])}
+}`;
 
 const dash = <span className="mut">–</span>;
 
@@ -386,7 +465,7 @@ export function SiteAuditReportDocument({
               <span className="pr">
                 {SEVERITIES.map((s) => (
                   <em key={s} title={SEVL[s]}>
-                    <i className="dot" style={{ background: SEVC[s] }} />
+                    <i className="dot" style={{ background: SEVC[s] }} />{" "}
                     {instances[s].toLocaleString("en-US")}
                   </em>
                 ))}
@@ -407,7 +486,7 @@ export function SiteAuditReportDocument({
                   <i
                     className="dot"
                     style={{ background: TONE[tone(phoneScore)] }}
-                  />
+                  />{" "}
                   {WORD[tone(phoneScore)]}
                 </>
               }
@@ -429,7 +508,7 @@ export function SiteAuditReportDocument({
                   <i
                     className="dot"
                     style={{ background: TONE[tone(computerScore)] }}
-                  />
+                  />{" "}
                   {WORD[tone(computerScore)]}
                 </>
               }
@@ -506,7 +585,7 @@ export function SiteAuditReportDocument({
               <h2>Fix these first</h2>
               <span className="cap">Most serious, then most pages</span>
             </div>
-            <table className="tb ev" style={{ fontSize: 13 }}>
+            <table className="tb ev fx" style={{ fontSize: 13 }}>
               <thead>
                 <tr>
                   <th scope="col" className="r" style={{ width: "5%" }}>
@@ -546,14 +625,16 @@ export function SiteAuditReportDocument({
                           <i
                             className="dot"
                             style={{ background: SEVC[row.severity] }}
-                          />
+                          />{" "}
                           {SEVL[row.severity]}
                         </span>
                       </td>
                       <td className="r">{row.pages}</td>
                       <td className="mut">
-                        {example ? pathOf(example) : "–"}
-                        {row.pages > 1 ? ` +${row.pages - 1}` : ""}
+                        <span className="u">
+                          {example ? pathOf(example) : "–"}
+                          {row.pages > 1 ? ` +${row.pages - 1}` : ""}
+                        </span>
                       </td>
                     </tr>
                   );
@@ -1218,20 +1299,8 @@ export function SiteAuditReportDocument({
           <span className="cap">Amber and red: outside recommended range</span>
         </div>
         <Table
-          heads={[
-            ["Page", "25%"],
-            ["Status", "12%"],
-            ["Indexable", "8%"],
-            ["~Issues", "6%"],
-            ["~Answer ms", "7%"],
-            ["~Phone", "6%"],
-            ["~Comp.", "6%"],
-            ["~Title chars", "6%"],
-            ["~Desc. chars", "6%"],
-            ["Canonical", "7%"],
-            ["Sitemap", "6%"],
-            ["~Clicks deep", "5%"],
-          ]}
+          name="ps"
+          heads={SEARCH_HEADS}
           rows={pages.map((page) => {
             const ok = isOk(page);
             const status =
@@ -1240,7 +1309,9 @@ export function SiteAuditReportDocument({
               ) : page.statusCode !== null && page.statusCode >= 400 ? (
                 <span className="bad">{page.statusCode}</span>
               ) : page.redirectUrl ? (
-                `${page.statusCode} → ${pathOf(page.redirectUrl)}`
+                <span className="u">
+                  {`${page.statusCode} → ${pathOf(page.redirectUrl)}`}
+                </span>
               ) : (
                 String(page.statusCode ?? "–")
               );
@@ -1273,13 +1344,21 @@ export function SiteAuditReportDocument({
               scoreCell(page.url, "desktop"),
               ok ? lengthCell(page.title, 10, 60) : dash,
               ok ? lengthCell(page.metaDescription, 70, 160) : dash,
-              ok
-                ? page.canonicalUrl
-                  ? page.canonicalUrl === page.url
-                    ? "Self"
-                    : pathOf(page.canonicalUrl)
-                  : dash
-                : dash,
+              ok ? (
+                page.canonicalUrl ? (
+                  page.canonicalUrl === page.url ? (
+                    "Self"
+                  ) : (
+                    <span key="c" className="u">
+                      {pathOf(page.canonicalUrl)}
+                    </span>
+                  )
+                ) : (
+                  dash
+                )
+              ) : (
+                dash
+              ),
               ok ? yesNo(page.inSitemap) : dash,
               page.crawlDepth === null ? (
                 <span key="d" className="wrn">
@@ -1314,24 +1393,8 @@ export function SiteAuditReportDocument({
           <span className="cap">Redirects and errors have no content</span>
         </div>
         <Table
-          heads={[
-            ["Page", "22%"],
-            ["~Words", "6%"],
-            ["~H1", "4%"],
-            ["~H2", "4%"],
-            ["~H3", "4%"],
-            ["~H4", "4%"],
-            ["~H5", "4%"],
-            ["~H6", "4%"],
-            ["~Images", "6%"],
-            ["~No alt", "5%"],
-            ["~Int. links", "6%"],
-            ["~Ext. links", "6%"],
-            ["Schema", "7%"],
-            ["OG title", "6%"],
-            ["OG text", "6%"],
-            ["OG image", "6%"],
-          ]}
+          name="pc"
+          heads={CONTENT_HEADS}
           rows={pages.map((page) => {
             if (!isOk(page) || !page.isAnalyzed)
               return [
@@ -1401,11 +1464,6 @@ export function SiteAuditReportDocument({
           ) || dash,
         ];
       });
-  const logHeads: [string, string][] = [
-    ["Page", "26%"],
-    ["Issue", "28%"],
-    ["Detail", "46%"],
-  ];
   const seriousRows = logRows(["critical", "warning"]);
   const minorRows = logRows(["info"]);
   const logTruncated = issues.length < totalIssues;
@@ -1440,7 +1498,7 @@ export function SiteAuditReportDocument({
           <SeverityLegend />
         </div>
         {seriousRows.length ? (
-          <Table heads={logHeads} rows={seriousRows} />
+          <Table name="il" heads={LOG_HEADS} rows={seriousRows} />
         ) : (
           <p className="cap">No serious issues or warnings.</p>
         )}
@@ -1457,7 +1515,7 @@ export function SiteAuditReportDocument({
           <SeverityLegend />
         </div>
         {minorRows.length ? (
-          <Table heads={logHeads} rows={minorRows} />
+          <Table name="il" heads={LOG_HEADS} rows={minorRows} />
         ) : (
           <p className="cap">No minor issues.</p>
         )}
@@ -1480,7 +1538,7 @@ export function SiteAuditReportDocument({
       {/* Classes, not inline styles, for what repeats on every issue-log row:
           a saved report has a byte limit. */}
       <style>
-        {`.wp-doc .is{display:inline-flex;align-items:baseline;gap:5px}${SEVERITIES.map((severity) => `.wp-doc .dot.${severity}{background:${SEVC[severity]}}`).join("")}`}
+        {`.wp-doc .is{display:inline-flex;align-items:baseline;gap:5px}${SEVERITIES.map((severity) => `.wp-doc .dot.${severity}{background:${SEVC[severity]}}`).join("")}${PHONE_CSS}`}
       </style>
       {docPages.map((page, index) => (
         <Sheet key={page.title}>

@@ -54,6 +54,7 @@ export function SiteAuditReportPage({
         prepareAuditReportShare({ data: { projectId, auditId } })
       }
       shareBlocked={finished ? undefined : "Share once the audit finishes"}
+      phoneFullWidth
     />
   );
 }

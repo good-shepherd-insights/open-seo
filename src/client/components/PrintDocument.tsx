@@ -127,6 +127,7 @@ export function Facts({
 }) {
   return (
     <div
+      className="fa"
       style={{
         display: "grid",
         gridTemplateColumns: `repeat(${columns}, 1fr)`,
