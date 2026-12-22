@@ -33,7 +33,7 @@ export function PageHeader({
   // A page without `sam` still calls the hook and shows neither part.
   const analyze = useAnalyzeWithSam(sam ?? "");
   // SAM sits in the tray under the title, quiet when there is no finding. No
-  // button from the hook means no project, so nothing to ask.
+  // button from the hook means no project, or SAM's answer has taken its place.
   const tray =
     sam && analyze.button ? (
       <SamFinding
@@ -100,6 +100,7 @@ export function SectionHeader({
           <div className="flex shrink-0 items-center gap-3">{action}</div>
         ) : null}
       </div>
+      {/* No button: no project, or SAM's answer has taken the tray's place. */}
       {sam && analyze.button ? (
         <SamFinding
           card={sam}

@@ -50,6 +50,16 @@ export function useAnalyzeWithSam(card: string) {
   const [resume, setResume] = useState<{ question: string | null }>();
   // Ask about this, opened: its questions show in place.
   const [asking, setAsking] = useState(false);
+  // Set on closing SAM's answer: focus goes back to Ask about this once it is back.
+  const closed = useRef(false);
+  useEffect(() => {
+    if (!closed.current || asked) return;
+    closed.current = false;
+    const label = `Ask about this: ${card}`;
+    [...document.querySelectorAll<HTMLElement>("button[aria-label]")]
+      .find((button) => button.getAttribute("aria-label") === label)
+      ?.focus();
+  }, [asked, card]);
   const panel = useSamPanel();
   // Without the add-on, asking shows what SAM does instead; buying it there
   // comes back to this card and answers the same question.
@@ -92,8 +102,9 @@ export function useAnalyzeWithSam(card: string) {
     };
   return {
     // Ask about this, as on the finding tray: the same questions open in
-    // place, and asking without the add-on shows the pitch.
-    button: (
+    // place, and asking without the add-on shows the pitch. Once asked, SAM's
+    // answer takes its place: null here tells the frames to drop their tray.
+    button: asked ? null : (
       <Button
         variant="ghost"
         className={LINK}
@@ -145,7 +156,10 @@ export function useAnalyzeWithSam(card: string) {
           projectId={projectId}
           card={asked}
           question={question}
-          onClose={() => setAsked(null)}
+          onClose={() => {
+            closed.current = true;
+            setAsked(null);
+          }}
         />
       ) : null,
     /** Opens SAM on `subject`, asking `nextQuestion` when given. */
@@ -200,17 +214,22 @@ function SamInsight({
   const working = running && !create.isError;
   // A ref: dev mode runs effects twice.
   const started = useRef(false);
+  // Focus follows the swap from the ask tray to this one.
+  const box = useRef<HTMLElement>(null);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    box.current?.focus();
     create.mutate();
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- one chat per opening
   }, []);
 
   return (
     <section
+      ref={box}
+      tabIndex={-1}
       aria-label={`SAM analysis of ${card}`}
-      className="my-1 flex w-full flex-col gap-4 rounded-[18px] bg-muted p-5 text-sm text-foreground"
+      className="my-1 flex outline-none w-full flex-col gap-4 rounded-[18px] bg-muted p-5 text-sm text-foreground"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">

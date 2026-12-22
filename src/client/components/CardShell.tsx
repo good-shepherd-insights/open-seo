@@ -43,7 +43,7 @@ export function CardShell({
   // A card without `sam` still calls the hook and simply shows neither part.
   const analyze = useAnalyzeWithSam(sam ?? "");
   // SAM sits in the card's tray, quiet when there is no finding. No button
-  // from the hook means no project, so nothing to ask.
+  // from the hook means no project, or SAM's answer has taken the tray's place.
   const tray = sam && analyze.button ? sam : null;
   return (
     <Card size="lg" className="h-full">

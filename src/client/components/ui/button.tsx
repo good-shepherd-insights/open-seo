@@ -33,7 +33,15 @@ const buttonVariants = cva(
         "icon-sm": "size-7",
         "icon-lg": "size-12",
       },
+      /** Text from SAM or a customer's data: wraps at words, never runs out of its container. */
+      wrap: {
+        true: "h-auto max-w-full shrink rounded-[1.375rem] text-left whitespace-normal [overflow-wrap:anywhere]",
+      },
     },
+    compoundVariants: [
+      { wrap: true, size: "default", class: "min-h-10 py-2" },
+      { wrap: true, size: "sm", class: "min-h-7 rounded-[0.875rem] py-1" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
@@ -45,6 +53,7 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  wrap,
   pending = false,
   disabled,
   children,
@@ -57,7 +66,7 @@ function Button({
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, wrap, className }))}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
       {...props}

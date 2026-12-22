@@ -86,7 +86,7 @@ export function AnalysisCard({
   const { card, headline, points, source, actions, followUps } = parsed.data;
   // A link to the page already open goes nowhere, so SAM does that step instead.
   const here = pathname.split("/")[3] || "dashboard";
-  const actionClass = "h-11";
+  const actionClass = "min-h-11";
   return (
     <div className="flex flex-col gap-4">
       {inline ? null : <p className="text-muted-foreground">{card}</p>}
@@ -121,6 +121,7 @@ export function AnalysisCard({
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <Button
+          wrap
           className={actionClass}
           pending={addToPlan.isPending}
           disabled={live || !projectId || addToPlan.isSuccess}
@@ -141,6 +142,7 @@ export function AnalysisCard({
             <Button
               key={action.label}
               variant="outline"
+              wrap
               className={actionClass}
               nativeButton={false}
               render={
@@ -158,6 +160,7 @@ export function AnalysisCard({
             <Button
               key={action.label}
               variant="outline"
+              wrap
               className={actionClass}
               disabled={live || !onAsk}
               onClick={() => onAsk?.(action.label)}
@@ -182,6 +185,7 @@ export function AnalysisCard({
               key={question}
               variant="outline"
               size="sm"
+              wrap
               onClick={() => onAsk(question)}
             >
               {question}
