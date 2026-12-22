@@ -324,7 +324,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
               >
                 <span className="text-sm text-muted-foreground">Compare</span>
                 {you ? (
-                  <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-foreground bg-muted px-3.5 text-sm">
+                  <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-foreground bg-muted px-3.5 py-2 text-sm [overflow-wrap:anywhere]">
                     <Dot color={color(you)} />
                     {you.domain} · your site
                   </span>
@@ -354,7 +354,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
                       onClick={() => toggle(site.domain)}
                       style={on ? { borderColor: color(site) } : undefined}
                       className={cn(
-                        "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm disabled:cursor-not-allowed disabled:text-muted-foreground",
+                        "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-left text-sm [overflow-wrap:anywhere] disabled:cursor-not-allowed disabled:text-muted-foreground",
                         on && "bg-muted",
                       )}
                     >
@@ -550,7 +550,7 @@ function MetricPanel({
           <div key={site.domain} className="flex flex-col gap-1">
             <div className="flex items-center gap-2 text-sm">
               <Dot color={color(site)} />
-              <span className="min-w-0 flex-auto truncate">
+              <span className="min-w-0 flex-auto [overflow-wrap:anywhere]">
                 {site.domain}
                 {site.isProject ? " (your site)" : ""}
               </span>
@@ -579,7 +579,7 @@ function MetricPanel({
           className="flex items-center gap-2 text-sm text-muted-foreground"
         >
           <Dot color={color(site)} />
-          <span className="min-w-0 flex-auto truncate">
+          <span className="min-w-0 flex-auto [overflow-wrap:anywhere]">
             {site.domain}
             {site.isProject ? " (your site)" : ""}
           </span>
@@ -673,7 +673,7 @@ function OverTime({
       </div>
       {/* An empty list would still take a gap in the column. */}
       {sites.length || rivalsWithoutChecks.length ? (
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm [overflow-wrap:anywhere]">
           {sites.map((site) => (
             <li key={site.domain} className="flex items-center gap-2">
               <Dot color={color(site)} />
@@ -844,8 +844,8 @@ function KeywordGaps({
         from each site’s last saved keyword list (its top keywords by visits). A
         dash means the keyword isn’t in your list.
       </p>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-3 [overflow-wrap:anywhere]">
+        <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
           Compare with
           <Select
             items={rivals.map((site) => ({
@@ -857,7 +857,11 @@ function KeywordGaps({
               if (domain != null) setPicked(domain);
             }}
           >
-            <SelectTrigger aria-label="Compare with">
+            {/* Long domains wrap in full: grow past theme.css's fixed 44px, keep it as the minimum. */}
+            <SelectTrigger
+              aria-label="Compare with"
+              className="h-auto! min-h-11 min-w-0 text-left whitespace-normal *:data-[slot=select-value]:line-clamp-none"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
