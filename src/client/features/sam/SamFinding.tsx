@@ -28,8 +28,12 @@ export const LINK =
 
 // The tray's links: the board's 4px side padding, pulled back on the left so
 // the ink lines up with the text; on touch the 44px tap height overhangs 5px
-// each way so the layout keeps the 34px ink box.
-const TRAY_LINK = cn(LINK, "-ml-1 px-1 pointer-coarse:-my-[5px]");
+// each way so the layout keeps the 34px ink box. A link is never filled, open
+// (Hide them) or not.
+const TRAY_LINK = cn(
+  LINK,
+  "-ml-1 px-1 pointer-coarse:-my-[5px] aria-expanded:bg-transparent",
+);
 
 /**
  * SAM's one line on a card or page, worked out free from saved results, with
@@ -150,28 +154,34 @@ export function SamFinding({
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 @max-[30rem]:mt-[15px] @max-[30rem]:flex-col @max-[30rem]:items-start">
             <AddToPlan card={card} text={findingText(result)} />
-            {list && result.show && result.matched ? (
-              <Button
-                variant="ghost"
-                className={TRAY_LINK}
-                aria-expanded={listing}
-                onClick={() => setListing((open) => !open)}
-              >
-                {listing ? "Hide them" : result.show}
-                <Arrow className={cn(listing && "rotate-90")} />
-              </Button>
-            ) : show && result.show ? (
-              <Button
-                variant="ghost"
-                className={TRAY_LINK}
-                nativeButton={show.type === "button"}
-                render={show}
-              >
-                {result.show}
-                <Arrow />
-              </Button>
-            ) : null}
-            {askLink}
+            {/* Stacked, the links share a row under the pill; beside, this
+                wrapper is not a box. Under 18rem they go one above the other;
+                with two links each is then 32.5px tall with no touch overhang,
+                so the tap areas meet midway and the painted gaps stay 21.5px. */}
+            <div className="contents @max-[30rem]:flex @max-[30rem]:flex-wrap @max-[30rem]:items-center @max-[30rem]:gap-x-3 @max-[30rem]:gap-y-2.5 @max-[18rem]:flex-col @max-[18rem]:items-start @max-[18rem]:gap-0 @max-[18rem]:has-[>:nth-child(2)]:*:my-0! @max-[18rem]:has-[>:nth-child(2)]:*:h-[32.5px]!">
+              {list && result.show && result.matched ? (
+                <Button
+                  variant="ghost"
+                  className={TRAY_LINK}
+                  aria-expanded={listing}
+                  onClick={() => setListing((open) => !open)}
+                >
+                  {listing ? "Hide them" : result.show}
+                  <Arrow className={cn(listing && "rotate-90")} />
+                </Button>
+              ) : show && result.show ? (
+                <Button
+                  variant="ghost"
+                  className={TRAY_LINK}
+                  nativeButton={show.type === "button"}
+                  render={show}
+                >
+                  {result.show}
+                  <Arrow />
+                </Button>
+              ) : null}
+              {askLink}
+            </div>
           </div>
         </div>
       </div>
@@ -180,9 +190,11 @@ export function SamFinding({
           {list(result.matched).map((row, index) => (
             <li
               key={index}
-              className="flex items-center justify-between gap-3 px-3.5 py-2 text-sm"
+              // The keyword wraps in full (as in the card tables); a value
+              // with no room beside an 8rem keyword goes under it.
+              className="flex flex-wrap items-baseline justify-between gap-x-3 px-3.5 py-2 text-sm"
             >
-              <span className="min-w-0 truncate font-medium text-foreground">
+              <span className="min-w-0 flex-[1_1_8rem] font-medium text-foreground [overflow-wrap:anywhere]">
                 {row.label}
               </span>
               <span className="shrink-0 text-(--body) tabular-nums">
@@ -222,8 +234,9 @@ function AddToPlan({ card, text }: { card: string; text: string }) {
   return (
     <Button
       variant="outline"
-      // A 44px tap area on touch, the 34px pill unchanged.
-      className="relative h-[34px] px-3.5 text-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[5px]"
+      // A 44px tap area on touch, the 34px pill unchanged; a label wider than
+      // a narrow tray wraps inside the pill instead of running out of it.
+      className="relative h-auto min-h-[34px] max-w-full shrink px-3.5 py-1.5 text-sm whitespace-normal pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[5px]"
       disabled={add.isPending || add.isSuccess}
       onClick={() => add.mutate({ card, text })}
     >
