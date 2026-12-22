@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { cn } from "cn";
 import { sort } from "remeda";
 import {
@@ -9,6 +9,8 @@ import {
 } from "@/shared/ai-visibility";
 import { summarizeAiBrands } from "@/shared/ai-visibility-results";
 import { Skeleton } from "@/client/components/ui/skeleton";
+import { TableCell } from "@/client/components/ui/table";
+import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
 import {
   Tooltip,
   TooltipContent,
@@ -20,7 +22,7 @@ import { aiRate } from "./shared";
 
 const MAX_SHOWN_COMPETITORS = 4;
 
-export function PromptRate({
+function PromptRate({
   rows,
   kind,
   loading,
@@ -98,7 +100,7 @@ function engineResult(engine: AiEngine, row: AiObservationRow | undefined) {
 }
 
 /** Each engine's logo, colored by its result, with one hover list for them all. */
-export function EngineResults({
+function EngineResults({
   engines,
   rows,
 }: {
@@ -159,7 +161,7 @@ export function EngineResults({
 }
 
 /** Favicons of the competitors these answers name, with the same competitors' counts on hover. */
-export function CompetitorStack({
+function CompetitorStack({
   rows,
   loading,
 }: {
@@ -213,5 +215,85 @@ export function CompetitorStack({
         />
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+/** Phones: a row's results as labelled pairs under its prompt or topic. */
+export function StackedResults({
+  engines = [],
+  rows,
+  loading,
+}: {
+  engines?: AiEngine[];
+  rows: AiObservationRow[] | undefined;
+  loading: boolean;
+}) {
+  return (
+    <dl className={STACKED}>
+      {engines.map((engine) => {
+        const result = engineResult(
+          engine,
+          rows?.find((row) => row.engine === engine),
+        );
+        return (
+          <Fragment key={engine}>
+            <dt>{AI_ENGINE_LABELS[engine]}</dt>
+            <dd
+              className={cn(
+                result === "Mentioned" && "text-success",
+                result === "Failed" && "text-destructive",
+              )}
+            >
+              {result}
+            </dd>
+          </Fragment>
+        );
+      })}
+      <dt>Competitors named</dt>
+      <dd>
+        <CompetitorStack rows={rows} loading={loading} />
+      </dd>
+      <dt>Brand mentions</dt>
+      <dd>
+        <PromptRate rows={rows} kind="mentioned" loading={loading} />
+      </dd>
+      <dt>Owned citations</dt>
+      <dd>
+        <PromptRate rows={rows} kind="cited" loading={loading} />
+      </dd>
+    </dl>
+  );
+}
+
+/** Wide screens: a row's result cells; a topic row has no engine cell. */
+export function WideResultCells({
+  engines,
+  rows,
+  loading,
+  className,
+}: {
+  engines?: AiEngine[];
+  rows: AiObservationRow[] | undefined;
+  loading: boolean;
+  className?: string;
+}) {
+  const cell = cn(WIDE_ONLY, className);
+  return (
+    <>
+      {engines && (
+        <TableCell className={cell}>
+          <EngineResults engines={engines} rows={rows} />
+        </TableCell>
+      )}
+      <TableCell className={cell}>
+        <CompetitorStack rows={rows} loading={loading} />
+      </TableCell>
+      <TableCell className={cell}>
+        <PromptRate rows={rows} kind="mentioned" loading={loading} />
+      </TableCell>
+      <TableCell className={cell}>
+        <PromptRate rows={rows} kind="cited" loading={loading} />
+      </TableCell>
+    </>
   );
 }

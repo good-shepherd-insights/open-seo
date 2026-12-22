@@ -18,13 +18,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
+import { WIDE_ONLY } from "@/client/features/dashboard/cardParts";
 import { PromptActionsMenu } from "./PromptActions";
 import { RenameTopicDialog } from "./RenameTopicDialog";
-import {
-  CompetitorStack,
-  EngineResults,
-  PromptRate,
-} from "./PromptResultCells";
+import { StackedResults, WideResultCells } from "./PromptResultCells";
 import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
 
 export enum BrandedFilter {
@@ -87,15 +84,16 @@ export function PromptInventory({
     );
   return (
     <>
-      <Table className="min-w-[900px]">
+      {/* Phones: results stack under each prompt instead of scrolling sideways; the menu keeps its column. */}
+      <Table className="sm:min-w-[900px]">
         <TableHeader>
           <TableRow>
             <TableHead className="w-full">Prompts by topic</TableHead>
-            <TableHead>Engines</TableHead>
-            <TableHead>Competitors named</TableHead>
-            <TableHead>Brand mentions</TableHead>
-            <TableHead>Owned citations</TableHead>
-            <TableHead>
+            <TableHead className={WIDE_ONLY}>Engines</TableHead>
+            <TableHead className={WIDE_ONLY}>Competitors named</TableHead>
+            <TableHead className={WIDE_ONLY}>Brand mentions</TableHead>
+            <TableHead className={WIDE_ONLY}>Owned citations</TableHead>
+            <TableHead className={WIDE_ONLY}>
               <span className="sr-only">Manage tracking</span>
             </TableHead>
           </TableRow>
@@ -111,76 +109,79 @@ export function PromptInventory({
             shownPrompts.some((prompt) => prompt.id === row.promptId),
           );
           const open = !collapsed.includes(topic);
+          const topicButton = (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="flex h-auto items-center justify-start gap-2 px-0 text-left hover:bg-transparent aria-expanded:bg-transparent max-sm:min-w-0 max-sm:shrink max-sm:whitespace-normal"
+              aria-expanded={open}
+              onClick={() =>
+                setCollapsed((names) =>
+                  open
+                    ? [...names, topic]
+                    : names.filter((name) => name !== topic),
+                )
+              }
+            >
+              {open ? <ChevronDown /> : <ChevronRight />}
+              <span className="inline-flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-0">
+                {topic}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {shownPrompts.length}{" "}
+                  {shownPrompts.length === 1 ? "prompt" : "prompts"}
+                  {paused ? " · Paused" : ""}
+                </span>
+              </span>
+            </Button>
+          );
+          const topicMenu = (
+            <PromptActionsMenu
+              label={`Actions for topic ${topic}`}
+              kind="topic"
+              paused={paused}
+              scheduled={scheduled}
+              pending={pending}
+              onEdit={() => setRenaming(topic)}
+              onTogglePause={() => {
+                const patch = {
+                  prompts: topicPrompts.map((prompt) => ({
+                    id: prompt.id,
+                    text: prompt.text,
+                    paused: !paused,
+                  })),
+                };
+                if (paused) onReview(patch);
+                else onReduce(patch);
+              }}
+              onArchive={() =>
+                setArchiving({
+                  kind: "topic",
+                  name: topic,
+                  promptIds: topicPrompts.map((prompt) => prompt.id),
+                })
+              }
+            />
+          );
           return (
             <TableBody key={topic}>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableCell colSpan={2} className="py-3">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="flex h-auto items-center justify-start gap-2 px-0 text-left hover:bg-transparent aria-expanded:bg-transparent"
-                    aria-expanded={open}
-                    onClick={() =>
-                      setCollapsed((names) =>
-                        open
-                          ? [...names, topic]
-                          : names.filter((name) => name !== topic),
-                      )
-                    }
-                  >
-                    {open ? <ChevronDown /> : <ChevronRight />}
-                    <span className="inline-flex items-center gap-2">
-                      {topic}
-                      <span className="text-xs font-normal text-muted-foreground">
-                        {shownPrompts.length}{" "}
-                        {shownPrompts.length === 1 ? "prompt" : "prompts"}
-                        {paused ? " · Paused" : ""}
-                      </span>
-                    </span>
-                  </Button>
+                {/* A span over a hidden column adds a phone column, so phones get their own cell. */}
+                <TableCell colSpan={2} className="py-3 max-sm:hidden">
+                  {topicButton}
                 </TableCell>
-                <TableCell>
-                  <CompetitorStack rows={topicRows} loading={loading} />
-                </TableCell>
-                <TableCell>
-                  <PromptRate
-                    rows={topicRows}
-                    kind="mentioned"
-                    loading={loading}
-                  />
-                </TableCell>
-                <TableCell>
-                  <PromptRate rows={topicRows} kind="cited" loading={loading} />
-                </TableCell>
-                <TableCell>
-                  <div className="flex justify-end">
-                    <PromptActionsMenu
-                      label={`Actions for topic ${topic}`}
-                      kind="topic"
-                      paused={paused}
-                      scheduled={scheduled}
-                      pending={pending}
-                      onEdit={() => setRenaming(topic)}
-                      onTogglePause={() => {
-                        const patch = {
-                          prompts: topicPrompts.map((prompt) => ({
-                            id: prompt.id,
-                            text: prompt.text,
-                            paused: !paused,
-                          })),
-                        };
-                        if (paused) onReview(patch);
-                        else onReduce(patch);
-                      }}
-                      onArchive={() =>
-                        setArchiving({
-                          kind: "topic",
-                          name: topic,
-                          promptIds: topicPrompts.map((prompt) => prompt.id),
-                        })
-                      }
-                    />
+                {/* Phones: the toggle and its menu share row 1, tops aligned; the results start under the name. */}
+                <TableCell className="py-3 pr-4 pl-4 [overflow-wrap:anywhere] sm:hidden">
+                  <div className="flex items-start justify-between gap-3">
+                    {topicButton}
+                    {topicMenu}
                   </div>
+                  <div className="pl-6">
+                    <StackedResults rows={topicRows} loading={loading} />
+                  </div>
+                </TableCell>
+                <WideResultCells rows={topicRows} loading={loading} />
+                <TableCell className={WIDE_ONLY}>
+                  <div className="flex justify-end">{topicMenu}</div>
                 </TableCell>
               </TableRow>
               {open &&
@@ -195,6 +196,36 @@ export function PromptInventory({
                   // Without answers there is nothing to inspect yet, so the
                   // prompt and its result cells are grayed out.
                   const dim = ready ? undefined : "opacity-60";
+                  const promptMenu = (
+                    <PromptActionsMenu
+                      label={`Actions for ${prompt.text}`}
+                      kind="prompt"
+                      paused={prompt.paused}
+                      scheduled={scheduled}
+                      pending={pending}
+                      onEdit={() => onEdit(prompt)}
+                      onTogglePause={() => {
+                        const patch = {
+                          prompts: [
+                            {
+                              id: prompt.id,
+                              text: prompt.text,
+                              paused: !prompt.paused,
+                            },
+                          ],
+                        };
+                        if (prompt.paused) onReview(patch);
+                        else onReduce(patch);
+                      }}
+                      onArchive={() =>
+                        setArchiving({
+                          kind: "prompt",
+                          name: prompt.text,
+                          promptIds: [prompt.id],
+                        })
+                      }
+                    />
+                  );
                   return (
                     // Any cell opens the prompt; the link keeps it keyboard reachable.
                     <TableRow
@@ -210,90 +241,65 @@ export function PromptInventory({
                           : undefined
                       }
                     >
-                      <TableCell
-                        className={cn("min-w-72 py-4 pl-10 first:pl-10", dim)}
-                      >
-                        {ready ? (
-                          <Link
-                            to="/p/$projectId/ai-visibility/prompts/$promptId"
-                            params={{ projectId, promptId: prompt.id }}
-                            className="whitespace-pre-wrap text-sm font-medium underline-offset-4 hover:underline"
-                            data-ph-mask
-                            // The row navigates too; this keeps new-tab clicks to one tab.
+                      <TableCell className="py-4 pl-10 first:pl-10 max-sm:pr-4 max-sm:[overflow-wrap:anywhere] sm:min-w-72">
+                        {/* Phones: the prompt and its menu share row 1, tops aligned; the rest goes full width below. The menu isn't dimmed, as on desktop. */}
+                        <div className="max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-3">
+                          <div className={cn("max-sm:min-w-0", dim)}>
+                            {ready ? (
+                              <Link
+                                to="/p/$projectId/ai-visibility/prompts/$promptId"
+                                params={{ projectId, promptId: prompt.id }}
+                                className="whitespace-pre-wrap text-sm font-medium underline-offset-4 hover:underline"
+                                data-ph-mask
+                                // The row navigates too; this keeps new-tab clicks to one tab.
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                {prompt.text}
+                              </Link>
+                            ) : (
+                              <span
+                                className="whitespace-pre-wrap text-sm font-medium text-muted-foreground"
+                                data-ph-mask
+                              >
+                                {prompt.text}
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            className="sm:hidden"
                             onClick={(event) => event.stopPropagation()}
                           >
-                            {prompt.text}
-                          </Link>
-                        ) : (
-                          <span
-                            className="whitespace-pre-wrap text-sm font-medium text-muted-foreground"
-                            data-ph-mask
-                          >
-                            {prompt.text}
-                          </span>
-                        )}
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                          {running && <Spinner className="size-3" />}
-                          {running
-                            ? "Collecting answers"
-                            : prompt.paused
-                              ? "Paused"
-                              : "Active"}{" "}
-                          · {prompt.branded ? "Branded" : "Non-branded"}
-                        </p>
-                      </TableCell>
-                      <TableCell className={dim}>
-                        <EngineResults engines={engines} rows={promptRows} />
-                      </TableCell>
-                      <TableCell className={dim}>
-                        <CompetitorStack rows={promptRows} loading={loading} />
-                      </TableCell>
-                      <TableCell className={dim}>
-                        <PromptRate
-                          rows={promptRows}
-                          kind="mentioned"
-                          loading={loading}
-                        />
-                      </TableCell>
-                      <TableCell className={dim}>
-                        <PromptRate
-                          rows={promptRows}
-                          kind="cited"
-                          loading={loading}
-                        />
-                      </TableCell>
-                      {/* Menu items portal out, but their clicks still bubble to the row. */}
-                      <TableCell onClick={(event) => event.stopPropagation()}>
-                        <div className="flex justify-end">
-                          <PromptActionsMenu
-                            label={`Actions for ${prompt.text}`}
-                            kind="prompt"
-                            paused={prompt.paused}
-                            scheduled={scheduled}
-                            pending={pending}
-                            onEdit={() => onEdit(prompt)}
-                            onTogglePause={() => {
-                              const patch = {
-                                prompts: [
-                                  {
-                                    id: prompt.id,
-                                    text: prompt.text,
-                                    paused: !prompt.paused,
-                                  },
-                                ],
-                              };
-                              if (prompt.paused) onReview(patch);
-                              else onReduce(patch);
-                            }}
-                            onArchive={() =>
-                              setArchiving({
-                                kind: "prompt",
-                                name: prompt.text,
-                                promptIds: [prompt.id],
-                              })
-                            }
+                            {promptMenu}
+                          </div>
+                        </div>
+                        <div className={dim}>
+                          <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                            {running && <Spinner className="size-3" />}
+                            {running
+                              ? "Collecting answers"
+                              : prompt.paused
+                                ? "Paused"
+                                : "Active"}{" "}
+                            · {prompt.branded ? "Branded" : "Non-branded"}
+                          </p>
+                          <StackedResults
+                            engines={engines}
+                            rows={promptRows}
+                            loading={loading}
                           />
                         </div>
+                      </TableCell>
+                      <WideResultCells
+                        engines={engines}
+                        rows={promptRows}
+                        loading={loading}
+                        className={dim}
+                      />
+                      <TableCell
+                        className={WIDE_ONLY}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <div className="flex justify-end">{promptMenu}</div>
                       </TableCell>
                     </TableRow>
                   );
