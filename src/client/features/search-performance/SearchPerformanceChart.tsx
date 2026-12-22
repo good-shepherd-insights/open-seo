@@ -166,7 +166,10 @@ export function SearchPerformanceChart({
 
   return (
     <div className="@container flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border @3xl:grid-cols-4">
+      {/* One a row under 20rem, two, or four from 48rem, by the row's own
+          width; a number still too wide for its tile wraps it to its own row,
+          so a number is never clipped. */}
+      <div className="@container flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border">
         {metrics.map((metric) => {
           const isOn = active.includes(metric.key);
           const change = metricChange(
@@ -181,7 +184,7 @@ export function SearchPerformanceChart({
               aria-pressed={isOn}
               onClick={() => toggle(metric.key)}
               className={cn(
-                "px-5 py-4 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                "grow basis-[calc(50%_-_1px)] px-5 py-4 text-left transition-colors outline-none @max-xs:basis-full @3xl:basis-[calc(25%_-_1px)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
                 "bg-card",
                 !isOn && "hover:bg-accent",
               )}

@@ -33,14 +33,18 @@ export function MetricRow({
   }[];
 }) {
   return (
-    <dl
-      className={cn(
-        "grid gap-px overflow-hidden rounded-xl border border-border bg-border",
-        metrics.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2",
-      )}
-    >
+    <dl className="@container flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border">
+      {/* One a row under 20rem, two, or four from 42rem, by the row's own
+          width; a number still too wide for its tile wraps it to its own row,
+          so a number is never clipped. */}
       {metrics.map((metric) => (
-        <div key={metric.label} className="bg-card px-5 py-4">
+        <div
+          key={metric.label}
+          className={cn(
+            "grow basis-[calc(50%_-_1px)] bg-card px-5 py-4 @max-xs:basis-full",
+            metrics.length === 4 && "@2xl:basis-[calc(25%_-_1px)]",
+          )}
+        >
           <dt className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
             {metric.label}
             {metric.dotClass ? (
