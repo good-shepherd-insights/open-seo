@@ -318,7 +318,8 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
             {/* Always shown; disabled until the step is done, then the primary action. */}
             <Button
               type="button"
-              className="h-11 px-4.5"
+              wrap
+              className="min-h-11 px-4.5"
               disabled={!currentDone}
               onClick={next ? () => goTo(next.id) : toDashboard}
             >
