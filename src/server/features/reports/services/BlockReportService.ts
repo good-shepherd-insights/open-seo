@@ -20,6 +20,7 @@ import {
   type ReportBlock,
   type ReportBlockText,
 } from "@/shared/report-blocks";
+import { APP_REPORT_SKILLS } from "@/shared/report-types";
 
 /*
  * Block reports: a template's ordered blocks, each filled from the project's
@@ -253,7 +254,7 @@ async function makeReport(input: {
     title,
     summary: summaryText,
     html,
-    skill: "block-report",
+    skill: APP_REPORT_SKILLS.blockReport,
     templateId: template.id,
     createdBy: input.createdBy,
     createdByUserId: input.createdByUserId,

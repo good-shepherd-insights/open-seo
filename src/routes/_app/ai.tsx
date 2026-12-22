@@ -26,39 +26,10 @@ import {
 import { CopyButton } from "@/client/components/CopyButton";
 import { ConnectAgents } from "@/client/design/agents/ConnectAgents";
 import { pageHead } from "@/client/lib/pageHead";
+import { SKILLS } from "@/client/features/reports/reportTypes";
 
 const LINK_CLASS =
   "text-foreground underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground";
-const SKILLS = [
-  ["seo-coach", "Explains where you stand and picks your next step."],
-  [
-    "seo-project-setup",
-    "Saves your goals, competitors, and key pages as shared context.",
-  ],
-  [
-    "seo-audit",
-    "One-page site audit built around a single do-this-week action.",
-  ],
-  [
-    "ai-visibility-audit",
-    "Finds the few changes most likely to get you cited in AI answers.",
-  ],
-  [
-    "ai-prompt-research",
-    "Finds what people ask ChatGPT about your market and who gets cited.",
-  ],
-  ["keyword-research", "Finds keyword opportunities from a few seed topics."],
-  ["keyword-clustering", "Groups keywords by intent and maps them to pages."],
-  ["competitive-landscape", "Maps who wins in your market and why."],
-  [
-    "competitor-analysis",
-    "Studies one competitor's keywords, content, and backlinks.",
-  ],
-  ["link-prospecting", "Finds link prospects and drafts outreach."],
-  ["local-seo", "Audits a Google Business Profile and Maps visibility."],
-  ["seo-report", "Saves any of the above as a report on your Reports page."],
-];
-
 const aiSearchSchema = z.object({
   // Active tab. Omitted for the default "setup" tab.
   tab: z.enum(["skills"]).optional().catch(undefined),
@@ -177,18 +148,18 @@ function AiPage() {
                 answer.
               </p>
               <ul className="mt-5 space-y-3 text-sm sm:space-y-2">
-                {SKILLS.map(([name, blurb]) => (
+                {SKILLS.map(({ slug, blurb }) => (
                   <li
-                    key={name}
+                    key={slug}
                     className="flex flex-col gap-0.5 sm:flex-row sm:gap-3"
                   >
                     <a
-                      href={`/skills/${name}.md`}
+                      href={`/skills/${slug}.md`}
                       target="_blank"
                       rel="noreferrer"
                       className={`shrink-0 font-mono text-[13px] sm:w-48 ${LINK_CLASS}`}
                     >
-                      /{name}
+                      /{slug}
                     </a>
                     <span className="text-muted-foreground">{blurb}</span>
                   </li>

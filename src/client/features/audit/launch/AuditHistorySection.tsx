@@ -22,7 +22,11 @@ import {
 } from "@/client/components/ui/table";
 import { formatDate, StatusBadge } from "@/client/features/audit/shared";
 import { formatNumber } from "@/client/features/keywords/utils";
-import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
+import {
+  STACKED,
+  STACKED_FULL,
+  WIDE_ONLY,
+} from "@/client/features/dashboard/cardParts";
 
 type AuditHistory = Awaited<ReturnType<typeof getAuditHistory>>;
 
@@ -91,11 +95,10 @@ function AuditHistoryTable({
             <TableRow key={audit.id} className="group">
               {/* Phones show only this cell: it ends on the card's content edge. */}
               <TableCell className="text-xs text-muted-foreground max-sm:pr-4 sm:whitespace-nowrap">
-                {/* Phones: the actions sit on the date's row, tops aligned. */}
-                <div className="flex items-start justify-between gap-3">
+                {/* Phones: the actions sit on the date's row, the date centred on View. */}
+                <div className="flex items-center justify-between gap-3">
                   {formatDate(audit.startedAt)}
-                  {/* One line tall: View and the menu centre on the date's line. */}
-                  <div className="flex h-lh shrink-0 items-center text-foreground sm:hidden">
+                  <div className="flex shrink-0 items-center text-foreground sm:hidden">
                     <HistoryActions
                       projectId={projectId}
                       auditId={audit.id}
@@ -104,9 +107,10 @@ function AuditHistoryTable({
                   </div>
                 </div>
                 {/* Phones: the audit's details stack under its date instead of scrolling sideways. */}
-                <dl className={STACKED}>
+                {/* mt-2: 8px between View and the first detail. */}
+                <dl className={cn(STACKED, "mt-2")}>
                   <dt>URL</dt>
-                  <dd className="text-foreground [overflow-wrap:anywhere]">
+                  <dd className={`${STACKED_FULL} text-foreground`}>
                     {audit.startUrl}
                   </dd>
                   <dt>Status</dt>

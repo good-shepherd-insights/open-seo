@@ -150,7 +150,8 @@ export function DeviceUrlCell({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="block max-w-60 text-xs [overflow-wrap:anywhere] hover:underline"
+      // Wide screens: a fixed 15rem column, so addresses wrap to fewer lines.
+      className="block text-xs [overflow-wrap:anywhere] hover:underline sm:w-60"
       title={result.rankingUrl}
     >
       {toPath(result.rankingUrl)}

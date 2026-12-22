@@ -104,7 +104,9 @@ export function LocationSwitcher({
             >
               <CountryFlag locationCode={other.locationCode} />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate">{marketLabel(other)}</span>
+                <span className="[overflow-wrap:anywhere]">
+                  {marketLabel(other)}
+                </span>
                 {subtitleParts.length > 0 ? (
                   <span className="text-xs text-muted-foreground">
                     {subtitleParts.join(" · ")}

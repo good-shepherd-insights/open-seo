@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { formatCreatedBy } from "@/client/features/reports/shared";
+import { reportTypeName } from "@/client/features/reports/reportTypes";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
 import type { ReportListItem } from "@/serverFunctions/reports";
@@ -95,7 +96,9 @@ export function ReportsList({
                       <dt>Created by</dt>
                       <dd>{formatCreatedBy(report)}</dd>
                       <dt>Type</dt>
-                      <dd>{report.templateName ?? report.skill ?? "—"}</dd>
+                      <dd>
+                        {report.templateName ?? reportTypeName(report.skill)}
+                      </dd>
                       <dt>Updated</dt>
                       <dd>{formatRelativeTime(report.updatedAt)}</dd>
                     </dl>
@@ -103,11 +106,11 @@ export function ReportsList({
                   <TableCell className={cn(WIDE_ONLY, "text-muted-foreground")}>
                     {formatCreatedBy(report)}
                   </TableCell>
-                  {/* The template the report was written from, else the skill
+                  {/* The template the report was written from, else the skill's name
                     that produced it: what a reader needs to tell two reports
                     on the same site apart. */}
                   <TableCell className={cn(WIDE_ONLY, "text-muted-foreground")}>
-                    {report.templateName ?? report.skill ?? "—"}
+                    {report.templateName ?? reportTypeName(report.skill)}
                   </TableCell>
                   <TableCell
                     className={cn(

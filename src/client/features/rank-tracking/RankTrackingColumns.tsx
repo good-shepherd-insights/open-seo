@@ -8,7 +8,11 @@ import { Button } from "@/client/components/ui/button";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
-import { STACKED, STACKED_SELECT } from "@/client/features/dashboard/cardParts";
+import {
+  STACKED,
+  STACKED_FULL,
+  STACKED_SELECT,
+} from "@/client/features/dashboard/cardParts";
 import {
   CpcCell,
   DeviceRankCell,
@@ -169,7 +173,7 @@ function StackedRowValues({
         <DeviceRankCell result={result} />
       </dd>
       <dt>URL</dt>
-      <dd className="min-w-0">
+      <dd className={STACKED_FULL}>
         <DeviceUrlCell result={result} domain={domain} />
       </dd>
       <dt>{volumeLabel}</dt>

@@ -9,8 +9,8 @@ import {
 import { AppError } from "@/server/lib/errors";
 import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
 import { LOCATIONS } from "@/shared/keyword-locations";
+import { APP_REPORT_SKILLS } from "@/shared/report-types";
 
-const DOMAIN_OVERVIEW_REPORT_SKILL = "domain-overview-report";
 const TOP = 10;
 
 type Market = {
@@ -70,7 +70,7 @@ export async function saveDomainOverviewReport(
     organizationId: input.organizationId,
     userId: input.userId,
     title,
-    skill: DOMAIN_OVERVIEW_REPORT_SKILL,
+    skill: APP_REPORT_SKILLS.domainOverview,
     summary: `Domain overview of ${data.domain}${data.area ? ` in ${data.area}` : ""}.`,
     html: () =>
       renderDocumentHtml({

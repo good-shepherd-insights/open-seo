@@ -32,6 +32,7 @@ import {
   useDeleteReport,
 } from "@/client/features/reports/shared";
 import { formatRelativeTime } from "@/client/lib/relative-time";
+import { reportTypeName } from "@/client/features/reports/reportTypes";
 import { isShareLive } from "@/shared/report-share";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getErrorCode } from "@/client/lib/error-messages";
@@ -181,8 +182,8 @@ function ReportDetailPage() {
             <div className="flex items-baseline gap-1.5">
               <dt className="text-muted-foreground">Type</dt>
               {/* As in the list's Type column: the template name when the
-                    report followed one, else the skill, else an em dash. */}
-              <dd>{report.templateName ?? report.skill ?? "—"}</dd>
+                    report followed one, else the skill's name, else an em dash. */}
+              <dd>{report.templateName ?? reportTypeName(report.skill)}</dd>
             </div>
             <div className="flex items-baseline gap-1.5">
               <dt className="text-muted-foreground">Updated</dt>

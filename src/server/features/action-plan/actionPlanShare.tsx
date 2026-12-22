@@ -8,6 +8,7 @@ import { SavedResultRepository } from "@/server/features/saved-results/SavedResu
 import { buildCacheKey } from "@/server/lib/r2-cache";
 import type { ActionPlan } from "@/shared/action-plan";
 import type { ReportMetadata } from "@/types/schemas/reports";
+import { APP_REPORT_SKILLS } from "@/shared/report-types";
 
 // The Action plan's public link is a report: the plan is stored as one report
 // document, so it shares through the Reports Share dialog, /s/<token>, its
@@ -16,7 +17,6 @@ import type { ReportMetadata } from "@/types/schemas/reports";
 // the latest plan. Reading it is a stored-document read: nothing is billed.
 
 const ACTION_PLAN_REPORT_TITLE = "Action plan";
-const ACTION_PLAN_SKILL = "action-plan";
 
 type SavedPlan = ActionPlan & { savedAt: string };
 
@@ -38,7 +38,7 @@ export function syncActionPlanReport(input: {
     organizationId: input.organizationId,
     userId: input.userId,
     title: ACTION_PLAN_REPORT_TITLE,
-    skill: ACTION_PLAN_SKILL,
+    skill: APP_REPORT_SKILLS.actionPlan,
     summary: [plan.business.name, plan.summary].filter(Boolean).join(". "),
     html: () =>
       renderDocumentHtml({

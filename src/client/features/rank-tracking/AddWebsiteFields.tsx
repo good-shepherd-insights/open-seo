@@ -160,9 +160,9 @@ export function PlaceField({
           )}
         </>
       ) : (
-        <div className="flex min-h-11 items-center gap-2 rounded-lg border border-input bg-card px-3">
+        <div className="flex min-h-11 items-center gap-2 rounded-lg border border-input bg-card px-3 py-2">
           <MapPin aria-hidden className="size-4 text-muted-foreground" />
-          <span className="flex-1 truncate font-medium">
+          <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
             {level === "country"
               ? LOCATIONS[locationCode]
               : locationName?.split(",")[0]}
@@ -253,11 +253,11 @@ export function KeywordPicker({
           })}
         </ul>
       ) : null}
-      <div className="mt-1.5 flex gap-2">
+      <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
         <Input
           aria-label="Add your own keyword"
           placeholder="Add your own keyword"
-          className="h-11 flex-1"
+          className="h-11 sm:flex-1"
           maxLength={MAX_TRACKED_KEYWORD_LENGTH}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}

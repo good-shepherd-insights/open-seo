@@ -6,8 +6,7 @@ import {
 } from "@/server/features/reports/documentReport";
 import { AppError } from "@/server/lib/errors";
 import { AuditStatus } from "@/shared/audit-status";
-
-const SITE_AUDIT_REPORT_SKILL = "site-audit-report";
+import { APP_REPORT_SKILLS } from "@/shared/report-types";
 
 const hostOf = (url: string) => {
   try {
@@ -47,7 +46,7 @@ export async function saveSiteAuditReport(input: {
     organizationId: input.organizationId,
     userId: input.userId,
     title,
-    skill: SITE_AUDIT_REPORT_SKILL,
+    skill: APP_REPORT_SKILLS.siteAudit,
     summary: `Site audit of ${host}: ${data.audit.pagesCrawled} pages read, ${data.issues.length} issues found.`,
     html: () =>
       renderDocumentHtml({

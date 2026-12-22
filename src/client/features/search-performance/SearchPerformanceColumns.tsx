@@ -4,6 +4,7 @@ import { makeSelectionColumn } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import {
   STACKED,
+  STACKED_FULL,
   STACKED_SELECT,
   WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
@@ -163,7 +164,7 @@ export function buildStrikingColumns(
           {/* Phones: the values stack under the query instead of scrolling sideways. */}
           <dl className={STACKED}>
             <dt>Page</dt>
-            <dd className="[overflow-wrap:anywhere]">
+            <dd className={STACKED_FULL}>
               <a
                 href={safeHttpUrl(row.original.page) ?? undefined}
                 target="_blank"

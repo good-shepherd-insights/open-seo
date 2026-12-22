@@ -18,6 +18,7 @@ import {
   REPORT_BLOCK_GROUPS,
   REPORT_BLOCKS,
 } from "@/shared/report-blocks";
+import { APP_REPORT_SKILLS } from "@/shared/report-types";
 
 // Block reports: a template's blocks filled from the project's stored data.
 // All three tools are free; none fetches from a paid source.
@@ -265,7 +266,7 @@ export const makeBlockReportTool = {
             project_id: args.projectId,
             is_update: !made.created,
             source: "mcp",
-            skill: "block-report",
+            skill: APP_REPORT_SKILLS.blockReport,
           },
         }),
       );

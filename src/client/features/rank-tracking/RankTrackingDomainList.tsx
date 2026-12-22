@@ -301,7 +301,7 @@ function DomainRow({
       />
       <div className="min-w-0 flex-1 pointer-events-none">
         <p className="font-medium [overflow-wrap:anywhere]">{summary.domain}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {summary.locationName
             ? formatLocationLabel(summary.locationName, 2)
             : (LOCATIONS[summary.locationCode] ?? "US")}{" "}

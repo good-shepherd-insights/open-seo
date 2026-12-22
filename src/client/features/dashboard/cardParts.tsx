@@ -53,6 +53,9 @@ const cardTableClass =
 // Labels get one fixed width, so values line up from row to row, and sit on
 // the first line of a value that wraps.
 export const WIDE_ONLY = "hidden sm:table-cell";
+// A STACKED value too long for the value column, such as a page address: it
+// gets its own full-width line under its label and breaks anywhere.
+export const STACKED_FULL = "col-span-2 [overflow-wrap:anywhere]";
 // Selection column meta for a stacked table: on phones the 16px checkbox sits
 // centred on the first 20px line of the row, not the middle of the stacked values.
 export const STACKED_SELECT = {
