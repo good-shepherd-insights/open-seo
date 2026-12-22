@@ -8,6 +8,7 @@ import {
   SheetBrand,
 } from "@/client/components/PrintDocument";
 import { SECONDARY_DOMAIN } from "@/shared/branding";
+import { describeIssue } from "@/client/design/audit/auditReportFormat";
 import {
   ISSUE_SEVERITY_ORDER,
   getIssueDescriptor,
@@ -79,37 +80,6 @@ const isOk = (page: Page) =>
   page.statusCode !== null &&
   page.statusCode >= 200 &&
   page.statusCode < 300;
-
-/** One issue's stored details, in a few words for the issue log. */
-function detailText(json: string | null) {
-  if (!json) return "";
-  let value: unknown;
-  try {
-    value = JSON.parse(json);
-  } catch {
-    return "";
-  }
-  if (!value || typeof value !== "object") return "";
-  const entries: [string, unknown][] = Object.entries(value);
-  const read = (key: string) => entries.find(([name]) => name === key)?.[1];
-  const status = read("statusCode") ?? read("targetStatus");
-  const target = read("targetUrl");
-  const others = read("otherUrls");
-  if (typeof target === "string")
-    return `Links to ${pathOf(target)}${typeof status === "number" ? ` (${status})` : ""}`;
-  if (Array.isArray(others) && others.length)
-    return `Same as ${others
-      .slice(0, 2)
-      .map((url) => (typeof url === "string" ? pathOf(url) : ""))
-      .join(", ")}${others.length > 2 ? ` and ${others.length - 2} more` : ""}`;
-  if (typeof status === "number") return `Status ${status}`;
-  return entries
-    .filter(([, item]) => ["string", "number", "boolean"].includes(typeof item))
-    .slice(0, 3)
-    .map(([key, item]) => `${key}: ${String(item)}`)
-    .join(" · ")
-    .slice(0, 120);
-}
 
 function Legend({ items }: { items: [string, string][] }) {
   return (
@@ -1440,7 +1410,12 @@ export function SiteAuditReportDocument({
             <i className="dot" style={{ background: SEVC[severity] }} />
             {titleOf(issue.issueType)}
           </span>,
-          detailText(issue.detailsJson) || dash,
+          describeIssue(
+            issue,
+            URL.canParse(audit.startUrl)
+              ? new URL(audit.startUrl).hostname
+              : "",
+          ) || dash,
         ];
       });
   const logHeads: [string, string][] = [
