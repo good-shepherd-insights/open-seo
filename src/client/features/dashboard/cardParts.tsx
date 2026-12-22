@@ -1,8 +1,9 @@
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "cn";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button, buttonVariants } from "@/client/components/ui/button";
+import { Table } from "@/client/components/ui/table";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 
 // Shared building blocks for the dashboard cards.
@@ -17,6 +18,16 @@ export const openToolClass = cn(
   "size-11 text-(--body) [&_svg:not([class*='size-'])]:size-[18px]",
 );
 
+/**
+ * `openToolClass` in a card header: a 36px tap box (44px on touch) laid out
+ * as its 18px icon, so the icon meets the content edge and the title row
+ * keeps the title's own height whether or not a card has this link.
+ */
+export const cardOpenToolClass = cn(
+  openToolClass,
+  "-my-2.25 -mr-2.25 size-9 pointer-coarse:-my-3.25 pointer-coarse:-mr-3.25 pointer-coarse:size-11",
+);
+
 /** Supporting text beside a card title. */
 /** "sc-domain:example.com" → "example.com"; "https://example.com/blog/" → "example.com/blog". */
 export function gscPropertyLabel(siteUrl: string) {
@@ -29,18 +40,37 @@ export function gscPropertyLabel(siteUrl: string) {
 export const cardMetaClass = "text-sm font-normal text-muted-foreground";
 
 /** Card tables share the title's edges, and their rows aren't clickable. */
-/**
- * `openToolClass` in a card header: a 36px tap box (44px on touch) laid out
- * as its 18px icon, so the icon meets the content edge and the title row
- * keeps the title's own height whether or not a card has this link.
- */
-export const cardOpenToolClass = cn(
-  openToolClass,
-  "-my-2.25 -mr-2.25 size-9 pointer-coarse:-my-3.25 pointer-coarse:-mr-3.25 pointer-coarse:size-11",
-);
+// Headers wrap at spaces and long domains or keywords break, so a card's
+// table fits a phone; numbers keep their width. Phones get 8px cell gaps.
+// The first column keeps 96px, so huge numbers scroll the table instead
+// of crushing the name.
+const cardTableClass =
+  "[&_td:first-child]:pl-0 [&_td:first-child]:[overflow-wrap:anywhere] [&_td:first-child]:min-w-24 [&_td:last-child]:pr-0 [&_th]:whitespace-normal [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_tr]:hover:bg-transparent max-sm:[&_td]:px-2 max-sm:[&_th]:px-2";
 
-export const cardTableClass =
-  "[&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_tr]:hover:bg-transparent";
+// Phones show the first column only, with the row's values stacked under it
+// (as in the Local SEO keyword table); wider screens show the columns.
+export const WIDE_ONLY = "hidden sm:table-cell";
+export const STACKED =
+  "mt-1 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground sm:hidden";
+
+/**
+ * A table on a card. Its scroll box reaches the card's edges, so a table too
+ * wide for a phone slides under the card's border instead of stopping in
+ * the padding like cut-off text. Outside a card the spacing is unset and the
+ * box stays the table's width.
+ */
+export function CardTable({
+  className,
+  ...props
+}: ComponentProps<typeof Table>) {
+  return (
+    <Table
+      className={cn(cardTableClass, className)}
+      containerClassName="-mx-(--card-spacing) w-[calc(100%+2*var(--card-spacing))] px-(--card-spacing)"
+      {...props}
+    />
+  );
+}
 
 export function formatDay(timestamp: string): string {
   const ms = parseDbTimestamp(timestamp).getTime();

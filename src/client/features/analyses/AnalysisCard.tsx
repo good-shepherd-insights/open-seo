@@ -5,7 +5,6 @@ import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -13,7 +12,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { QueryError } from "@/client/components/QueryState";
-import { cardTableClass } from "@/client/features/dashboard/cardParts";
+import { CardTable } from "@/client/features/dashboard/cardParts";
 import { runAnalysis } from "@/serverFunctions/analyses";
 import { PRODUCT_NAME } from "@/shared/branding";
 import {
@@ -197,41 +196,39 @@ function AnalysisResultView({ result }: { result: AnalysisResult }) {
         <section key={table.title} aria-label={table.title}>
           <h3 className="mb-1 text-sm font-medium">{table.title}</h3>
           {table.rows.length ? (
-            <div className="overflow-x-auto">
-              <Table className={cardTableClass}>
-                <TableHeader>
-                  <TableRow>
-                    {table.columns.map((column) => (
-                      <TableHead
-                        key={column.header}
-                        className={column.right ? "text-right" : undefined}
+            <CardTable>
+              <TableHeader>
+                <TableRow>
+                  {table.columns.map((column) => (
+                    <TableHead
+                      key={column.header}
+                      className={column.right ? "text-right" : undefined}
+                    >
+                      {column.header}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {table.rows.map((row, index) => (
+                  <TableRow key={index}>
+                    {row.map((cell, cellIndex) => (
+                      <TableCell
+                        key={cellIndex}
+                        className={
+                          table.columns[cellIndex]?.right
+                            ? "text-right tabular-nums"
+                            : "max-w-[24rem] truncate"
+                        }
+                        title={cell}
                       >
-                        {column.header}
-                      </TableHead>
+                        {cell}
+                      </TableCell>
                     ))}
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {table.rows.map((row, index) => (
-                    <TableRow key={index}>
-                      {row.map((cell, cellIndex) => (
-                        <TableCell
-                          key={cellIndex}
-                          className={
-                            table.columns[cellIndex]?.right
-                              ? "text-right tabular-nums"
-                              : "max-w-[24rem] truncate"
-                          }
-                          title={cell}
-                        >
-                          {cell}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                ))}
+              </TableBody>
+            </CardTable>
           ) : (
             <p className="text-sm text-muted-foreground">{table.empty}</p>
           )}

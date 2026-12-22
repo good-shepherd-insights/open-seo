@@ -23,7 +23,7 @@ import {
 import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance";
 import { DateRangeSelect } from "@/client/features/search-performance/SearchPerformanceSelects";
 import {
-  cardTableClass,
+  CardTable,
   formatRunDay,
   gscPropertyLabel,
   LastRunLine,
@@ -40,7 +40,6 @@ import { percentChange } from "@/client/components/MetricsTable";
 import type { ChartConfig } from "@/client/components/ui/chart";
 import type { SearchPerformanceDateRange } from "@/types/schemas/search-performance";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -355,7 +354,7 @@ export function AuditHealthCard({
           </p>
         )
       ) : (
-        <Table className={cardTableClass}>
+        <CardTable>
           <TableHeader>
             <TableRow>
               <TableHead>Issue</TableHead>
@@ -384,7 +383,7 @@ export function AuditHealthCard({
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </CardTable>
       )}
     </CardShell>
   );

@@ -8,7 +8,6 @@ import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -31,14 +30,15 @@ import { KeywordAreaField } from "@/client/features/keywords/page/KeywordAreaFie
 import { usePreferredKeywordLocation } from "@/client/features/keywords/hooks/usePreferredKeywordLocation";
 import { useKeywordArea } from "@/client/features/keywords/hooks/useKeywordArea";
 import {
-  cardTableClass,
+  CardTable,
   formatDay,
   formatRunDay,
   formatRunTime,
   LastRunLine,
   cardOpenToolClass,
-  openToolClass,
+  STACKED,
   ToolNotRun,
+  WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
 import { LOCATION_OPTIONS } from "@/shared/keyword-locations";
 import {
@@ -158,40 +158,60 @@ export function KeywordResearchCard({
         </div>
       </form>
       {run?.rows.length ? (
-        <Table className={cardTableClass}>
+        <CardTable>
           <TableHeader>
             <TableRow>
               <TableHead>Keyword</TableHead>
-              <TableHead className="text-right">Volume</TableHead>
-              <TableHead className="text-right">CPC</TableHead>
-              <TableHead className="text-right">Score</TableHead>
-              <TableHead>Intent</TableHead>
+              <TableHead className={`${WIDE_ONLY} text-right`}>
+                Volume
+              </TableHead>
+              <TableHead className={`${WIDE_ONLY} text-right`}>CPC</TableHead>
+              <TableHead className={`${WIDE_ONLY} text-right`}>Score</TableHead>
+              <TableHead className={WIDE_ONLY}>Intent</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {run.rows.map((row, position) => (
-              <TableRow key={position}>
-                <TableCell className="font-medium">{row.label}</TableCell>
-                <TableCell className={numberCell}>
-                  {formatNumber(row.searchVolume)}
-                </TableCell>
-                <TableCell className={numberCell}>
-                  {row.cpc == null ? "-" : `$${row.cpc.toFixed(2)}`}
-                </TableCell>
-                <TableCell className="text-right">
-                  <ScoreBadge value={row.keywordDifficulty} />
-                </TableCell>
-                <TableCell>
-                  {isIntent(row.intent) ? (
-                    <IntentBadge intent={row.intent} />
-                  ) : (
-                    "-"
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
+            {run.rows.map((row, position) => {
+              const cpc = row.cpc == null ? "-" : `$${row.cpc.toFixed(2)}`;
+              const intent = isIntent(row.intent) ? (
+                <IntentBadge intent={row.intent} />
+              ) : (
+                "-"
+              );
+              return (
+                <TableRow key={position}>
+                  <TableCell className="font-medium">
+                    {row.label}
+                    <dl className={STACKED}>
+                      <dt>Volume</dt>
+                      <dd className="tabular-nums">
+                        {formatNumber(row.searchVolume)}
+                      </dd>
+                      <dt>CPC</dt>
+                      <dd className="tabular-nums">{cpc}</dd>
+                      <dt>Score</dt>
+                      <dd>
+                        <ScoreBadge value={row.keywordDifficulty} />
+                      </dd>
+                      <dt>Intent</dt>
+                      <dd>{intent}</dd>
+                    </dl>
+                  </TableCell>
+                  <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
+                    {formatNumber(row.searchVolume)}
+                  </TableCell>
+                  <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
+                    {cpc}
+                  </TableCell>
+                  <TableCell className={`${WIDE_ONLY} text-right`}>
+                    <ScoreBadge value={row.keywordDifficulty} />
+                  </TableCell>
+                  <TableCell className={WIDE_ONLY}>{intent}</TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
-        </Table>
+        </CardTable>
       ) : run ? null : (
         <ToolNotRun
           icon={Search}
@@ -289,7 +309,7 @@ export function DomainOverviewCard({
               ]}
             />
             {run.rows.length ? (
-              <Table className={cardTableClass}>
+              <CardTable>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Top keyword</TableHead>
@@ -314,7 +334,7 @@ export function DomainOverviewCard({
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </CardTable>
             ) : null}
           </div>
         </>
@@ -363,13 +383,19 @@ export function CompetitorsCard({
               "Latest Domain overview run for each competitor in Context",
             ]}
           />
-          <Table className={cardTableClass}>
+          <CardTable>
             <TableHeader>
               <TableRow>
                 <TableHead>Competitor</TableHead>
-                <TableHead className="text-right">Organic traffic</TableHead>
-                <TableHead className="text-right">Keywords</TableHead>
-                <TableHead className="text-right">Last run</TableHead>
+                <TableHead className={`${WIDE_ONLY} text-right`}>
+                  Organic traffic
+                </TableHead>
+                <TableHead className={`${WIDE_ONLY} text-right`}>
+                  Keywords
+                </TableHead>
+                <TableHead className={`${WIDE_ONLY} text-right`}>
+                  Last run
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -388,16 +414,32 @@ export function CompetitorsCard({
                     ) : (
                       entry.domain
                     )}
+                    {entry.run ? (
+                      <dl className={STACKED}>
+                        <dt>Organic traffic</dt>
+                        <dd className="tabular-nums">
+                          {formatNumber(entry.run.organicTraffic)}
+                        </dd>
+                        <dt>Keywords</dt>
+                        <dd className="tabular-nums">
+                          {formatNumber(entry.run.organicKeywords)}
+                        </dd>
+                        <dt>Last run</dt>
+                        <dd>{formatDay(entry.run.ranAt)}</dd>
+                      </dl>
+                    ) : null}
                   </TableCell>
                   {entry.run ? (
                     <>
-                      <TableCell className={numberCell}>
+                      <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
                         {formatNumber(entry.run.organicTraffic)}
                       </TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
                         {formatNumber(entry.run.organicKeywords)}
                       </TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell
+                        className={`${WIDE_ONLY} ${numberCell} whitespace-nowrap`}
+                      >
                         {formatDay(entry.run.ranAt)}
                       </TableCell>
                     </>
@@ -410,7 +452,7 @@ export function CompetitorsCard({
                         to="/p/$projectId/domain"
                         params={{ projectId }}
                         search={{ domain: entry.domain }}
-                        className={openToolClass}
+                        className={cardOpenToolClass}
                         aria-label="Run Domain overview"
                         title="Run Domain overview"
                       >
@@ -421,7 +463,7 @@ export function CompetitorsCard({
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </CardTable>
         </>
       ) : (
         <EmptyState
@@ -519,7 +561,7 @@ export function BacklinksCard({
               />
             ) : null}
             {run.rows.length ? (
-              <Table className={cardTableClass}>
+              <CardTable>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Referring domain</TableHead>
@@ -544,7 +586,7 @@ export function BacklinksCard({
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </CardTable>
             ) : null}
           </div>
         </>

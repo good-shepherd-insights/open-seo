@@ -12,7 +12,6 @@ import { Button } from "@/client/components/ui/button";
 import { QueryState } from "@/client/components/QueryState";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import {
-  Table,
   TableHeader,
   TableBody,
   TableRow,
@@ -21,11 +20,7 @@ import {
 } from "@/client/components/ui/table";
 import { getDashboardEmergingQueries } from "@/serverFunctions/dashboard";
 import { Freshness } from "./siteTabParts";
-import {
-  cardTableClass,
-  gscPropertyLabel,
-  cardOpenToolClass,
-} from "./cardParts";
+import { CardTable, gscPropertyLabel, cardOpenToolClass } from "./cardParts";
 
 export function DashboardNewQueries({
   projectId,
@@ -96,7 +91,7 @@ export function DashboardNewQueries({
               <Freshness {...data} />
             </div>
             {data.value.rows.length ? (
-              <Table className={cardTableClass}>
+              <CardTable>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Keyword</TableHead>
@@ -117,7 +112,7 @@ export function DashboardNewQueries({
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </CardTable>
             ) : (
               <EmptyState
                 variant="plain"

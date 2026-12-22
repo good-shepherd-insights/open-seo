@@ -14,14 +14,13 @@ import {
 } from "@/client/components/ui/sheet";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import { cardTableClass } from "@/client/features/dashboard/cardParts";
+import { CardTable } from "@/client/features/dashboard/cardParts";
 import { displayKey } from "@/client/features/search-performance/SearchPerformanceChanges";
 import { SearchPerformanceChart } from "@/client/features/search-performance/SearchPerformanceChart";
 import {
@@ -95,7 +94,7 @@ function DetailBody({
                       : "Google reported no queries for this page."}
                   </p>
                 ) : (
-                  <Table className={cardTableClass}>
+                  <CardTable>
                     <TableHeader>
                       <TableRow>
                         <TableHead>{isQuery ? "Page" : "Query"}</TableHead>
@@ -126,7 +125,7 @@ function DetailBody({
                         </TableRow>
                       ))}
                     </TableBody>
-                  </Table>
+                  </CardTable>
                 )}
               </div>
             ) : null}

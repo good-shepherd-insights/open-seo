@@ -32,7 +32,6 @@ import {
 } from "@/client/components/ui/select";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -41,7 +40,7 @@ import {
 } from "@/client/components/ui/table";
 import {
   cardOpenToolClass,
-  cardTableClass,
+  CardTable,
   formatRunDay,
   openToolClass,
 } from "@/client/features/dashboard/cardParts";
@@ -205,7 +204,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
           </p>
 
           {rivals.length ? (
-            <Table className={cardTableClass}>
+            <CardTable>
               <TableHeader>
                 <TableRow>
                   <TableHead>Site</TableHead>
@@ -297,7 +296,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
                   );
                 })}
               </TableBody>
-            </Table>
+            </CardTable>
           ) : (
             <p className="text-muted-foreground">
               No competitors yet. Add the sites you compete with below.
@@ -746,7 +745,7 @@ function Rankings({
           ? ` Your best ${rankings.rows.length} of ${rankings.trackedCount} keywords.`
           : ""}
       </p>
-      <Table className={cardTableClass}>
+      <CardTable>
         <TableHeader>
           <TableRow>
             <TableHead>Keyword</TableHead>
@@ -769,7 +768,7 @@ function Rankings({
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+      </CardTable>
     </div>
   );
 }
@@ -900,7 +899,7 @@ function KeywordGaps({
             ))}
           </div>
           {shown.length ? (
-            <Table className={cardTableClass}>
+            <CardTable>
               <TableHeader>
                 <TableRow>
                   <TableHead>Keyword</TableHead>
@@ -927,7 +926,7 @@ function KeywordGaps({
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </CardTable>
           ) : (
             <p className="text-muted-foreground">
               {show === "gaps"

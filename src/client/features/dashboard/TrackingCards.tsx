@@ -11,7 +11,6 @@ import { EmptyState } from "@/client/components/EmptyState";
 import { QueryState } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -23,12 +22,14 @@ import {
   formatNumber,
 } from "@/client/features/keywords/utils";
 import {
-  cardTableClass,
+  CardTable,
   formatRunDay,
   formatRunTime,
   LastRunLine,
   cardOpenToolClass,
+  STACKED,
   ToolNotRun,
+  WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
 import { distanceUnitQueryOptions } from "@/client/features/settings/distanceUnitQueries";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
@@ -200,7 +201,7 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
                         />
                       ) : null}
                       {top.length ? (
-                        <Table className={cardTableClass}>
+                        <CardTable>
                           <TableHeader>
                             <TableRow>
                               <TableHead>Keyword</TableHead>
@@ -240,7 +241,7 @@ export function RankTrackingCard({ projectId }: { projectId: string }) {
                               </TableRow>
                             ))}
                           </TableBody>
-                        </Table>
+                        </CardTable>
                       ) : null}
                     </div>
                   </>
@@ -357,7 +358,7 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
                     })}
                   </div>
                 ) : null}
-                <Table className={cn(cardTableClass, "min-w-0 flex-1")}>
+                <CardTable className="min-w-0 flex-1">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Keyword</TableHead>
@@ -386,7 +387,7 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </CardTable>
               </div>
             </>
           )
@@ -466,13 +467,17 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
                     : null,
                 ]}
               />
-              <Table className={cardTableClass}>
+              <CardTable>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Keyword</TableHead>
-                    <TableHead className="text-right">Volume</TableHead>
-                    <TableHead>Tags</TableHead>
-                    <TableHead className="text-right">Last fetched</TableHead>
+                    <TableHead className={`${WIDE_ONLY} text-right`}>
+                      Volume
+                    </TableHead>
+                    <TableHead className={WIDE_ONLY}>Tags</TableHead>
+                    <TableHead className={`${WIDE_ONLY} text-right`}>
+                      Last fetched
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -480,20 +485,34 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
                     <TableRow key={row.id}>
                       <TableCell className="font-medium">
                         {row.keyword}
+                        <dl className={STACKED}>
+                          <dt>Volume</dt>
+                          <dd className="tabular-nums">
+                            {formatNumber(row.searchVolume)}
+                          </dd>
+                          <dt>Tags</dt>
+                          <dd>{row.tags.map((tag) => tag.name).join(", ")}</dd>
+                          <dt>Last fetched</dt>
+                          <dd className="tabular-nums">
+                            {formatShortDate(row.fetchedAt)}
+                          </dd>
+                        </dl>
                       </TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
                         {formatNumber(row.searchVolume)}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell
+                        className={`${WIDE_ONLY} text-muted-foreground`}
+                      >
                         {row.tags.map((tag) => tag.name).join(", ")}
                       </TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
                         {formatShortDate(row.fetchedAt)}
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </CardTable>
             </>
           )
         }

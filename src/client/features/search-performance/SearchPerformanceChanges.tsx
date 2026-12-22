@@ -13,7 +13,6 @@ import { QueryState } from "@/client/components/QueryState";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import { SkeletonTableRows } from "@/client/components/SkeletonPresets";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -22,7 +21,7 @@ import {
 } from "@/client/components/ui/table";
 import {
   cardMetaClass,
-  cardTableClass,
+  CardTable,
 } from "@/client/features/dashboard/cardParts";
 import {
   changeClass,
@@ -66,7 +65,9 @@ function ChangeTable({
   onSelect: (key: string) => void;
 }) {
   return (
-    <div>
+    // min-w-0: a wide table scrolls in its own box instead of widening the
+    // grid column past the card.
+    <div className="min-w-0">
       <h3 className="mb-1 flex items-center gap-1.5 text-sm font-medium">
         {icon}
         {title}
@@ -74,7 +75,7 @@ function ChangeTable({
       {rows.length === 0 ? (
         <p className="py-2 text-sm text-muted-foreground">{emptyText}</p>
       ) : (
-        <Table className={cardTableClass}>
+        <CardTable>
           <TableHeader>
             <TableRow>
               <TableHead>{keyLabel}</TableHead>
@@ -133,7 +134,7 @@ function ChangeTable({
               );
             })}
           </TableBody>
-        </Table>
+        </CardTable>
       )}
     </div>
   );
@@ -205,7 +206,7 @@ export function BiggestChangesCard({
         query={changesQuery}
         errorFallback="Failed to load changes"
         loading={
-          <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
+          <div className="grid gap-x-14 gap-y-6 lg:grid-cols-2">
             <SkeletonTableRows rows={5} columns={3} />
             <SkeletonTableRows rows={5} columns={3} />
           </div>
@@ -214,7 +215,7 @@ export function BiggestChangesCard({
         {(changes) =>
           // A dead grant: the page shows the connect card on its next load.
           !changes.connected ? null : (
-            <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
+            <div className="grid gap-x-14 gap-y-6 lg:grid-cols-2">
               <ChangeTable
                 title="Gained clicks"
                 icon={<TrendingUp className="size-4 text-success" />}
