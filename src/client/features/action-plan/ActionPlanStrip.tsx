@@ -58,9 +58,11 @@ export function ActionPlanStrip({
     <div className="space-y-3">
       <section
         aria-label="Your action plan"
-        className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[20px] border border-border bg-card px-5 py-4"
+        className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[20px] border border-border bg-card p-7"
       >
-        <div className="flex min-w-[200px] flex-[0_1_240px] flex-col gap-2">
+        {/* Grows only when alone on its row (on a phone): the next block
+            takes almost all of a shared row's spare width. */}
+        <div className="flex min-w-[200px] flex-[1_1_240px] flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-medium">Your action plan</span>
             <span className="text-sm text-muted-foreground">
@@ -88,7 +90,7 @@ export function ActionPlanStrip({
             </div>
           ) : null}
         </div>
-        <div className="min-w-0 flex-[1_1_320px]">
+        <div className="min-w-0 flex-[1000_1_320px]">
           {next ? (
             <>
               <div>
@@ -109,7 +111,7 @@ export function ActionPlanStrip({
             </div>
           )}
         </div>
-        <span className="ml-auto inline-flex items-center gap-4">
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button
             variant="outline"
             nativeButton={false}

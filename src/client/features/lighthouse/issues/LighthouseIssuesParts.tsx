@@ -57,10 +57,10 @@ export function LighthouseIssuesHeader({
 
       <Card>
         <CardContent className="space-y-4">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <h1 className="text-2xl font-semibold">Lighthouse Issues</h1>
-              <p className="text-sm text-muted-foreground break-all">
+              <p className="text-sm text-muted-foreground wrap-anywhere">
                 {finalUrl ?? (isLoading ? "Loading URL..." : null)}
               </p>
             </div>
@@ -195,7 +195,10 @@ function CategoryTabs({
       value={category}
       onValueChange={(next: CategoryTab) => onCategoryChange(next)}
     >
-      <TabsList variant="line" className="h-auto! flex-wrap justify-start">
+      <TabsList
+        variant="line"
+        className="h-auto! flex-wrap justify-start *:flex-none"
+      >
         {categoryTabs.map((tab) => (
           <TabsTrigger key={tab} value={tab}>
             {categoryLabel(tab)}
@@ -233,7 +236,7 @@ export function LighthouseIssueList({
       <TableHeader>
         <TableRow>
           <TableHead className="w-8" />
-          <TableHead className="w-24">Severity</TableHead>
+          <TableHead className="sm:w-24">Severity</TableHead>
           <TableHead>Issue</TableHead>
           <TableHead className="hidden w-28 sm:table-cell">Category</TableHead>
           <TableHead className="hidden w-28 md:table-cell text-right">

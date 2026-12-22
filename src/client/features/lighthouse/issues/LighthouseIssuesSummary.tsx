@@ -35,7 +35,10 @@ export function LighthouseIssuesSummary({
               <span className="text-xs text-muted-foreground uppercase tracking-wide">
                 {metric.label}
               </span>
-              <span className="text-sm font-semibold tabular-nums text-foreground">
+              <span
+                className="text-sm font-semibold tabular-nums text-foreground"
+                title={metric.title}
+              >
                 {metric.value}
               </span>
             </div>
@@ -111,9 +114,17 @@ function getMetricItems(metrics?: LighthouseMetrics | null) {
     { label: "TTI", value: metrics.timeToInteractive.displayValue },
     { label: "CLS", value: metrics.cumulativeLayoutShift.displayValue },
     { label: "INP", value: metrics.interactionToNextPaint.displayValue },
-    { label: "TTFB", value: metrics.serverResponseTime.displayValue },
+    {
+      label: "TTFB",
+      // displayValue is a sentence ("Root document took 1,210 ms"); show the number, keep the sentence as the hover title.
+      value:
+        metrics.serverResponseTime.numericValue == null
+          ? metrics.serverResponseTime.displayValue
+          : `${Math.round(metrics.serverResponseTime.numericValue).toLocaleString()} ms`,
+      title: metrics.serverResponseTime.displayValue ?? undefined,
+    },
   ].filter(
-    (metric): metric is { label: string; value: string } =>
+    (metric): metric is { label: string; value: string; title?: string } =>
       metric.value != null,
   );
 }

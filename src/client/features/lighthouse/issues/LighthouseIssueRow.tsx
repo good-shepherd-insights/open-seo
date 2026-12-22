@@ -14,7 +14,7 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
         className={hasDetails ? "cursor-pointer" : undefined}
         onClick={() => hasDetails && setOpen(!open)}
       >
-        <TableCell className="py-3">
+        <TableCell className="py-3 max-sm:pr-0">
           {hasDetails ? (
             <ChevronRight
               className={`size-3.5 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`}
@@ -22,8 +22,9 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
           ) : null}
         </TableCell>
         <TableCell className="py-3">
-          <SeverityBadge severity={issue.severity}>
-            {issue.severity}
+          {/* Phones show the icon only, so the Issue column gets the width. */}
+          <SeverityBadge severity={issue.severity} title={issue.severity}>
+            <span className="max-sm:sr-only">{issue.severity}</span>
           </SeverityBadge>
         </TableCell>
         <TableCell className="py-3">
@@ -43,7 +44,7 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
         </TableCell>
         <TableCell className="py-3 hidden md:table-cell text-right">
           {issue.impactMs != null || issue.impactBytes != null ? (
-            <span className="text-xs tabular-nums text-muted-foreground">
+            <span className="text-xs tabular-nums whitespace-nowrap text-muted-foreground">
               {issue.impactMs ? formatMs(issue.impactMs) : null}
               {issue.impactMs && issue.impactBytes ? " / " : null}
               {issue.impactBytes ? formatBytes(issue.impactBytes) : null}

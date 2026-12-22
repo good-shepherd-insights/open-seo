@@ -52,8 +52,10 @@ function ReportsPage() {
           description="Reports SAM and your agents saved to this project."
           actions={
             <>
+              {/* Text, not tap box, on the page edges. */}
               <Button
                 variant="ghost"
+                className="-ml-3.25 px-3"
                 nativeButton={false}
                 render={
                   <Link
@@ -66,6 +68,7 @@ function ReportsPage() {
               </Button>
               <Button
                 variant="ghost"
+                className="-mr-3.25 px-3"
                 nativeButton={false}
                 render={
                   <Link

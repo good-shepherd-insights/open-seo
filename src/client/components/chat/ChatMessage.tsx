@@ -84,7 +84,9 @@ function MessageActions({
   onStartEdit?: () => void;
 }) {
   return (
-    <div className="flex gap-0.5 text-muted-foreground reveal-on-hover">
+    // -ml-1.5 is the 24px button's padding around its 12px icon, so the
+    // first icon sits on the message text's left edge.
+    <div className="-ml-1.5 flex gap-0.5 text-muted-foreground reveal-on-hover">
       <CopyButton
         value={messageText(message)}
         successMessage="Message copied"
