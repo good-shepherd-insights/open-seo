@@ -157,7 +157,8 @@ function InvoiceTable() {
 
   return (
     <div className="space-y-2">
-      <CardTable>
+      {/* Phones show only the first cell, so it ends flush with the card text. */}
+      <CardTable className="max-sm:[&_td:first-child]:pr-0">
         <TableHeader>
           <TableRow>
             <TableHead>Invoice</TableHead>
@@ -165,7 +166,7 @@ function InvoiceTable() {
             <TableHead className={WIDE_ONLY}>Billing period</TableHead>
             <TableHead className={`${WIDE_ONLY} text-right`}>Amount</TableHead>
             <TableHead className={WIDE_ONLY}>Status</TableHead>
-            <TableHead>
+            <TableHead className={WIDE_ONLY}>
               <span className="sr-only">Download</span>
             </TableHead>
           </TableRow>
@@ -194,10 +195,31 @@ function InvoiceTable() {
                 {invoice.status}
               </Badge>
             );
+            const pdf = (className?: string) =>
+              invoice.pdfUrl ? (
+                <a
+                  href={invoice.pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  // Joined, not cn(): merging would drop the variant's transparent border.
+                  className={`${buttonVariants({ variant: "outline", size: "sm" })} ${className ?? ""}`}
+                  aria-label={`Download ${invoice.number ?? "invoice"} PDF`}
+                >
+                  <Download />
+                  PDF
+                </a>
+              ) : null;
             return (
               <TableRow key={invoice.id}>
                 <TableCell className="font-medium">
-                  {invoice.number ?? "—"}
+                  {/* Phones: PDF sits on the invoice's row, so the table fits the card. */}
+                  <div className="flex items-start justify-between gap-3">
+                    {invoice.number ?? "—"}
+                    {/* The 28px button gets a 44px tap area; its text ends on the card edge. */}
+                    {pdf(
+                      "relative after:absolute after:inset-x-0 after:-inset-y-2 max-sm:pr-0 sm:hidden",
+                    )}
+                  </div>
                   {/* Phones: the values stack under the invoice instead of scrolling sideways. */}
                   <dl className={STACKED}>
                     <dt>Date</dt>
@@ -220,22 +242,8 @@ function InvoiceTable() {
                   {amount}
                 </TableCell>
                 <TableCell className={WIDE_ONLY}>{status}</TableCell>
-                <TableCell className="text-right">
-                  {invoice.pdfUrl ? (
-                    <a
-                      href={invoice.pdfUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={buttonVariants({
-                        variant: "outline",
-                        size: "sm",
-                      })}
-                      aria-label={`Download ${invoice.number ?? "invoice"} PDF`}
-                    >
-                      <Download />
-                      PDF
-                    </a>
-                  ) : null}
+                <TableCell className={`${WIDE_ONLY} text-right`}>
+                  {pdf()}
                 </TableCell>
               </TableRow>
             );
