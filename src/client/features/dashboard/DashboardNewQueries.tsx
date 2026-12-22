@@ -20,7 +20,13 @@ import {
 } from "@/client/components/ui/table";
 import { getDashboardEmergingQueries } from "@/serverFunctions/dashboard";
 import { Freshness } from "./siteTabParts";
-import { CardTable, gscPropertyLabel, cardOpenToolClass } from "./cardParts";
+import {
+  CardTable,
+  gscPropertyLabel,
+  cardOpenToolClass,
+  STACKED,
+  WIDE_ONLY,
+} from "./cardParts";
 
 export function DashboardNewQueries({
   projectId,
@@ -91,22 +97,44 @@ export function DashboardNewQueries({
               <Freshness {...data} />
             </div>
             {data.value.rows.length ? (
-              <CardTable>
+              /* Phones show only the first column, so it ends flush with the card text. */
+              <CardTable className="max-sm:[&_td:first-child]:pr-0 max-sm:[&_th:first-child]:pr-0">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Keyword</TableHead>
-                    <TableHead className="text-right">Impressions</TableHead>
-                    <TableHead className="text-right">Clicks</TableHead>
+                    <TableHead className={`${WIDE_ONLY} text-right`}>
+                      Impressions
+                    </TableHead>
+                    <TableHead className={`${WIDE_ONLY} text-right`}>
+                      Clicks
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.value.rows.slice(0, 5).map((row) => (
                     <TableRow key={row.query}>
-                      <TableCell className="font-medium">{row.query}</TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell className="font-medium">
+                        {row.query}
+                        {/* Phones: the numbers stack under the keyword instead of scrolling sideways. */}
+                        <dl className={STACKED}>
+                          <dt>Impressions</dt>
+                          <dd className="tabular-nums">
+                            {row.impressions.toLocaleString()}
+                          </dd>
+                          <dt>Clicks</dt>
+                          <dd className="tabular-nums">
+                            {row.clicks.toLocaleString()}
+                          </dd>
+                        </dl>
+                      </TableCell>
+                      <TableCell
+                        className={`${WIDE_ONLY} text-right tabular-nums`}
+                      >
                         {row.impressions.toLocaleString()}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell
+                        className={`${WIDE_ONLY} text-right tabular-nums`}
+                      >
                         {row.clicks.toLocaleString()}
                       </TableCell>
                     </TableRow>

@@ -2,6 +2,11 @@ import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import type { MutableRefObject } from "react";
 import { makeSelectionColumn } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import {
+  STACKED,
+  STACKED_SELECT,
+  WIDE_ONLY,
+} from "@/client/features/dashboard/cardParts";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import type {
@@ -47,6 +52,11 @@ const rightAligned = {
   headerClassName: "text-right",
   cellClassName: "text-right tabular-nums",
 } as const;
+// Striking-distance numbers stack under the query on phones.
+const wideRightAligned = {
+  headerClassName: `${WIDE_ONLY} text-right`,
+  cellClassName: `${WIDE_ONLY} text-right tabular-nums`,
+};
 
 const dimensionHelper = createColumnHelper<DimensionRow>();
 
@@ -137,19 +147,52 @@ export function buildStrikingColumns(
   anchorRef: MutableRefObject<SelectionAnchor | null>,
 ): ColumnDef<StrikingRow>[] {
   return [
-    makeSelectionColumn<StrikingRow>(anchorRef),
+    { ...makeSelectionColumn<StrikingRow>(anchorRef), meta: STACKED_SELECT },
     strikingHelper.accessor("query", {
       enableSorting: false,
       header: () => "Query",
-      cell: ({ getValue }) => (
-        <span className="block max-w-xs truncate" title={getValue()}>
-          {getValue()}
-        </span>
+      cell: ({ getValue, row }) => (
+        <>
+          {/* Phones wrap the query; wider screens keep it on one line. */}
+          <span
+            className="block max-w-xs truncate max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]"
+            title={getValue()}
+          >
+            {getValue()}
+          </span>
+          {/* Phones: the values stack under the query instead of scrolling sideways. */}
+          <dl className={STACKED}>
+            <dt>Page</dt>
+            <dd className="[overflow-wrap:anywhere]">
+              <a
+                href={safeHttpUrl(row.original.page) ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                className="text-foreground underline underline-offset-4 hover:decoration-2"
+              >
+                {row.original.page}
+              </a>
+            </dd>
+            <dt>Impressions</dt>
+            <dd className="tabular-nums">
+              {formatCount(row.original.impressions)}
+            </dd>
+            <dt>Clicks</dt>
+            <dd className="tabular-nums">{formatCount(row.original.clicks)}</dd>
+            <dt>Position</dt>
+            <dd className="tabular-nums">
+              {formatPosition(row.original.position)}
+            </dd>
+          </dl>
+        </>
       ),
+      // Phones show only this column, so it takes the table's right inset.
+      meta: { headerClassName: "max-sm:pr-4", cellClassName: "max-sm:pr-4" },
     }),
     strikingHelper.accessor("page", {
       enableSorting: false,
       header: () => "Page",
+      meta: { headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY },
       // GSC page keys are canonical http(s) URLs of the verified property;
       // the scheme check is defense-in-depth before rendering an href.
       cell: ({ getValue }) => (
@@ -169,21 +212,21 @@ export function buildStrikingColumns(
         <SortableHeader column={column} label="Impressions" align="right" />
       ),
       cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
+      meta: wideRightAligned,
     }),
     strikingHelper.accessor("clicks", {
       header: ({ column }) => (
         <SortableHeader column={column} label="Clicks" align="right" />
       ),
       cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
+      meta: wideRightAligned,
     }),
     strikingHelper.accessor("position", {
       header: ({ column }) => (
         <SortableHeader column={column} label="Position" align="right" />
       ),
       cell: ({ getValue }) => formatPosition(getValue()),
-      meta: rightAligned,
+      meta: wideRightAligned,
     }),
   ];
 }

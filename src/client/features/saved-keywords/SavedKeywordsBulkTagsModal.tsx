@@ -231,7 +231,9 @@ export function SavedKeywordsBulkTagsModal({
                     onCheckedChange={() => handleToggleAdd(tag)}
                   />
                   <TagDot tag={tag} />
-                  <span className="min-w-0 flex-1 truncate">{tag.name}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {tag.name}
+                  </span>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {tag.keywordCount}
                   </span>

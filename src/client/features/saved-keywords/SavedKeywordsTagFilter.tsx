@@ -96,7 +96,9 @@ export function SavedKeywordsTagFilter({
             {(tag: SavedKeywordTagSummary) => (
               <ComboboxItem key={tag.id} value={tag}>
                 <TagDot tag={tag} />
-                <span className="min-w-0 flex-1 truncate">{tag.name}</span>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {tag.name}
+                </span>
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {tag.keywordCount}
                 </span>
@@ -174,7 +176,9 @@ function TagManagerDialog({
               <div key={tag.id}>
                 <div className="flex items-center gap-2 px-4 py-1.5 text-sm">
                   <TagDot tag={tag} />
-                  <span className="min-w-0 flex-1 truncate">{tag.name}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {tag.name}
+                  </span>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {tag.keywordCount}
                   </span>

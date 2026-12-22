@@ -43,8 +43,3 @@ export function formatSavedKeywordNumber(value: number | null | undefined) {
   if (value == null) return "-";
   return new Intl.NumberFormat().format(value);
 }
-
-export function formatSavedKeywordDate(value: string | null | undefined) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString();
-}

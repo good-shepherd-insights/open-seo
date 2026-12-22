@@ -260,7 +260,9 @@ function AddWebsiteForm({
               <div className="flex flex-col gap-1.5">
                 <span className={LABEL}>Website</span>
                 <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border bg-card px-3.5">
-                  <span className="truncate font-medium">{values.domain}</span>
+                  <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                    {values.domain}
+                  </span>
                   <button
                     type="button"
                     className={LINK}

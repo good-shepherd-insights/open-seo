@@ -13,21 +13,34 @@ import {
   useSelectionAnchor,
 } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import {
+  formatRunDay,
+  STACKED,
+  STACKED_SELECT,
+  StackedSortRow,
+  WIDE_ONLY,
+} from "@/client/features/dashboard/cardParts";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { IntentBadge } from "@/client/features/keywords/components";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
-import {
-  formatSavedKeywordDate,
-  formatSavedKeywordNumber,
-} from "./savedKeywordsUtils";
+import { formatSavedKeywordNumber } from "./savedKeywordsUtils";
 
 const columnHelper = createColumnHelper<SavedKeywordRow>();
 
+// Phones show only the keyword, with these values stacked under it.
 const RIGHT_ALIGNED = {
-  headerClassName: "text-right",
-  cellClassName: "text-right tabular-nums",
-} as const;
+  headerClassName: `${WIDE_ONLY} text-right`,
+  cellClassName: `${WIDE_ONLY} text-right tabular-nums`,
+};
+const WIDE = { headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY };
+
+const formatCpc = (value: number | null) =>
+  value == null ? "-" : `$${value.toFixed(2)}`;
+const formatFetched = (value: string | null) =>
+  value ? formatRunDay(value) : "-";
+const formatCompetition = (value: number | null) =>
+  value == null ? "-" : value.toFixed(2);
 
 export function SavedKeywordsTable({
   rows,
@@ -55,14 +68,53 @@ export function SavedKeywordsTable({
   const selectAnchorRef = useSelectionAnchor();
   const columns = useMemo<ColumnDef<SavedKeywordRow>[]>(
     () => [
-      makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
+      {
+        ...makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
+        meta: STACKED_SELECT,
+      },
       columnHelper.accessor("keyword", {
         header: ({ column }) => (
           <SortableHeader column={column} label="Keyword" />
         ),
-        cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
+        cell: ({ getValue, row }) => (
+          <>
+            <span className="font-medium max-sm:[overflow-wrap:anywhere]">
+              {getValue()}
+            </span>
+            {/* Phones: the values stack under the keyword instead of scrolling sideways. */}
+            <dl className={STACKED}>
+              <dt>Volume</dt>
+              <dd className="tabular-nums">
+                {formatSavedKeywordNumber(row.original.searchVolume)}
+              </dd>
+              <dt>CPC</dt>
+              <dd className="tabular-nums">{formatCpc(row.original.cpc)}</dd>
+              <dt>Competition</dt>
+              <dd className="tabular-nums">
+                {formatCompetition(row.original.competition)}
+              </dd>
+              <dt>Difficulty</dt>
+              <dd>
+                <ScoreBadge value={row.original.keywordDifficulty} />
+              </dd>
+              <dt>Intent</dt>
+              <dd>
+                <IntentBadge intent={normalizeIntent(row.original.intent)} />
+              </dd>
+              <dt>Tags</dt>
+              <dd>
+                <TagList tags={row.original.tags} />
+              </dd>
+              <dt>Last Fetched</dt>
+              <dd>{formatFetched(row.original.fetchedAt)}</dd>
+            </dl>
+          </>
         ),
+        // Phones show only this column, so it takes the table's right inset.
+        meta: {
+          headerClassName: "max-sm:pr-4",
+          cellClassName: "max-sm:pr-4 max-sm:whitespace-normal",
+        },
       }),
       columnHelper.accessor("searchVolume", {
         header: ({ column }) => (
@@ -75,10 +127,7 @@ export function SavedKeywordsTable({
         header: ({ column }) => (
           <SortableHeader column={column} label="CPC" align="right" />
         ),
-        cell: ({ getValue }) => {
-          const value = getValue();
-          return value == null ? "-" : `$${value.toFixed(2)}`;
-        },
+        cell: ({ getValue }) => formatCpc(getValue()),
         meta: RIGHT_ALIGNED,
       }),
       columnHelper.accessor("competition", {
@@ -90,10 +139,7 @@ export function SavedKeywordsTable({
             align="right"
           />
         ),
-        cell: ({ getValue }) => {
-          const value = getValue();
-          return value == null ? "-" : value.toFixed(2);
-        },
+        cell: ({ getValue }) => formatCompetition(getValue()),
         meta: RIGHT_ALIGNED,
       }),
       columnHelper.accessor("keywordDifficulty", {
@@ -106,7 +152,10 @@ export function SavedKeywordsTable({
           />
         ),
         cell: ({ getValue }) => <ScoreBadge value={getValue()} />,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        meta: {
+          headerClassName: `${WIDE_ONLY} text-right`,
+          cellClassName: `${WIDE_ONLY} text-right`,
+        },
       }),
       columnHelper.accessor("intent", {
         header: () => "Intent",
@@ -114,13 +163,17 @@ export function SavedKeywordsTable({
           <IntentBadge intent={normalizeIntent(getValue())} />
         ),
         enableSorting: false,
+        meta: WIDE,
       }),
       columnHelper.display({
         id: "tags",
         header: () => "Tags",
         cell: ({ row }) => <TagList tags={row.original.tags} />,
         enableSorting: false,
-        meta: { cellClassName: "min-w-40 max-w-64" },
+        meta: {
+          headerClassName: WIDE_ONLY,
+          cellClassName: `${WIDE_ONLY} min-w-40 max-w-64`,
+        },
       }),
       columnHelper.accessor("fetchedAt", {
         header: ({ column }) => (
@@ -128,9 +181,10 @@ export function SavedKeywordsTable({
         ),
         cell: ({ getValue }) => (
           <span className="text-xs text-muted-foreground">
-            {formatSavedKeywordDate(getValue())}
+            {formatFetched(getValue())}
           </span>
         ),
+        meta: WIDE,
       }),
     ],
     [selectAnchorRef],
@@ -160,7 +214,12 @@ export function SavedKeywordsTable({
         title: "No saved keywords yet",
         description: "Use the Keyword Research page to find and save keywords.",
       }}
-      toolbar={toolbar}
+      toolbar={
+        <>
+          {toolbar}
+          <StackedSortRow table={table} />
+        </>
+      }
       footer={footer}
     />
   );

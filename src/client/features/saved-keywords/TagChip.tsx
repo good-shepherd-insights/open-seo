@@ -21,8 +21,8 @@ export function TagDot({
 type Size = "xs" | "sm";
 
 const SIZE_CLASS: Record<Size, string> = {
-  xs: "h-5 px-1.5 text-[11px]",
-  sm: "h-6 px-2 text-xs",
+  xs: "min-h-5 px-1.5 py-0.5 text-[11px]",
+  sm: "min-h-6 px-2 py-1 text-xs",
 };
 
 export function TagChip({
@@ -52,7 +52,8 @@ export function TagChip({
       <span
         className={`size-1.5 shrink-0 rounded-full ${tagDotClass(color)}`}
       />
-      <span className="truncate">{tag.name}</span>
+      {/* Tag names are customer data: they wrap in full and the chip grows. */}
+      <span className="min-w-0 [overflow-wrap:anywhere]">{tag.name}</span>
       {trailing}
     </>
   );

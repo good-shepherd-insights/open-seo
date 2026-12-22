@@ -8,6 +8,7 @@ import { Button } from "@/client/components/ui/button";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
+import { STACKED, STACKED_SELECT } from "@/client/features/dashboard/cardParts";
 import {
   CpcCell,
   DeviceRankCell,
@@ -122,8 +123,8 @@ type RankTrackingActions = {
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
 };
 
-// Read-only (widget) tables show only the keyword column below sm; its cell
-// lists every other column's value underneath, as the Local keyword table does.
+// Below sm the table shows only the keyword column; its cell lists every other
+// column's value underneath, as the Local keyword table does.
 const WIDE_ONLY = "hidden sm:table-cell";
 
 function wideOnly(
@@ -154,12 +155,15 @@ function StackedRowValues({
   device,
   domain,
   volumeLabel,
-}: StackedValues & { row: RankTrackingRow }) {
+  className,
+}: StackedValues & { row: RankTrackingRow; className?: string }) {
   const result = row[device];
   return (
-    // The shared cells pad and size their values for table columns; here every
-    // value starts on the dd's left edge at one size.
-    <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground sm:hidden [&_dd_*]:text-xs [&_dd_.rounded-full]:min-w-0 [&_dd_.rounded-full]:h-auto [&_dd_.rounded-full]:border-0 [&_dd_.rounded-full]:p-0 [&_dd_.w-6]:w-auto">
+    // Shared label width, so values line up on every row; values at one size. The previous rank's
+    // fixed table width would leave a gap before the arrow here.
+    <dl
+      className={`${STACKED} [&_dd_*]:text-xs [&_dd_.w-6]:w-auto ${className ?? ""}`}
+    >
       <dt>Position</dt>
       <dd>
         <DeviceRankCell result={result} />
@@ -228,27 +232,35 @@ function makeKeywordColumn(
         </>
       );
       return actions ? (
-        // The minimum keeps long keywords to a few lines; narrow screens scroll the table.
-        <div className="flex min-w-60 items-center gap-1.5">
-          <PinButton
-            pinned={row.original.pinned}
-            onClick={() =>
-              actions.onSetPinned({
-                trackingKeywordId: row.original.trackingKeywordId,
-                pinned: !row.original.pinned,
-              })
-            }
+        <>
+          {/* The minimum keeps long keywords to a few lines on wider screens; phones keep the pin on the first line. */}
+          <div className="flex items-start gap-1.5 sm:min-w-60 sm:items-center">
+            <PinButton
+              pinned={row.original.pinned}
+              onClick={() =>
+                actions.onSetPinned({
+                  trackingKeywordId: row.original.trackingKeywordId,
+                  pinned: !row.original.pinned,
+                })
+              }
+            />
+            <button
+              type="button"
+              className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
+              onClick={() => actions.onKeywordClick(row.original)}
+              title="View position history"
+            >
+              {row.original.keyword}
+              {badge}
+            </button>
+          </div>
+          {/* 7.5 = the pin's 24px plus the 6px gap: labels start on the keyword's left edge. */}
+          <StackedRowValues
+            row={row.original}
+            {...stacked}
+            className="ml-7.5"
           />
-          <button
-            type="button"
-            className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
-            onClick={() => actions.onKeywordClick(row.original)}
-            title="View position history"
-          >
-            {row.original.keyword}
-            {badge}
-          </button>
-        </div>
+        </>
       ) : (
         <>
           <span className="block font-medium sm:min-w-60">
@@ -390,9 +402,12 @@ export function useRankTrackingColumns(options: {
     return actions
       ? [
           pinnedColumn,
-          makeSelectionColumn<RankTrackingRow>(actions.selectAnchorRef),
+          {
+            ...makeSelectionColumn<RankTrackingRow>(actions.selectAnchorRef),
+            meta: STACKED_SELECT,
+          },
           keyword,
-          ...cols,
+          ...cols.map(wideOnly),
         ]
       : [pinnedColumn, keyword, ...cols.map(wideOnly)];
   }, [showDesktop, showMobile, domain, actions, locationLabel]);

@@ -29,7 +29,8 @@ export function SortableHeader({
       className={`inline-flex items-center gap-1 font-medium transition-colors hover:text-foreground ${className ?? ""}`}
       onClick={column.getToggleSortingHandler()}
       title={title}
-      aria-label={`Sort by ${label}`}
+      // The arrow is the only sign of the sort, so its state is spoken too.
+      aria-label={`Sort by ${label}${sorted ? `, sorted ${sorted === "asc" ? "ascending" : "descending"}` : ""}`}
       aria-pressed={!!sorted}
     >
       {helpText ? <HelpLabel label={label} helpText={helpText} /> : label}

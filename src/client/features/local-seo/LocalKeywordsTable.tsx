@@ -4,6 +4,7 @@ import { sort } from "remeda";
 import { Button } from "@/client/components/ui/button";
 import { Badge } from "@/client/components/ui/badge";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
+import { StackedSortRow } from "@/client/features/dashboard/cardParts";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { RANK_TRACKING_HEADER_CLASS } from "@/client/features/rank-tracking/RankTrackingColumns";
 import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
@@ -260,6 +261,7 @@ export function LocalKeywordsTable({
   return (
     <DataTable
       table={table}
+      toolbar={<StackedSortRow table={table} />}
       // The tracker card already frames the table.
       className="rounded-none border-0"
       activeRowId={selectedKeywordId}

@@ -26,14 +26,15 @@ export function TableBulkActionBar({
       <div
         role="toolbar"
         aria-label="Bulk actions"
-        className="pointer-events-auto flex items-stretch rounded-xl border border-border bg-popover/90 text-popover-foreground shadow-2xl backdrop-blur"
+        // Phones: the count takes its own line above the actions so every control stays on screen; buttons get 44px taps and even 12px gaps.
+        className="pointer-events-auto flex max-w-full items-stretch rounded-xl border border-border bg-popover/90 text-popover-foreground shadow-2xl backdrop-blur max-sm:flex-wrap max-sm:justify-center max-sm:[&_button]:min-h-11 max-sm:[&>div:not(:first-child)]:flex-wrap max-sm:[&>div:not(:first-child)]:justify-center max-sm:[&>div:not(:first-child)]:gap-3"
       >
-        <div className="flex items-center gap-2 border-r border-border py-2 pr-3 pl-2 text-sm">
+        <div className="flex items-center gap-2 border-r border-border py-2 pr-3 pl-2 text-sm max-sm:basis-full max-sm:border-r-0 max-sm:border-b max-sm:py-0">
           <Button
             variant="ghost"
             size="icon-xs"
             aria-label="Clear selection"
-            className="text-muted-foreground"
+            className="text-muted-foreground max-sm:min-w-11"
             onClick={onClear}
           >
             <X />
