@@ -236,7 +236,7 @@ export function ReportBuilderCard({
             className={
               metrics.length === 0
                 ? "text-sm text-warning"
-                : "text-sm text-muted-foreground"
+                : "text-sm text-muted-foreground [overflow-wrap:anywhere]"
             }
           >
             {metrics.length === 0
@@ -304,7 +304,7 @@ export function ReportBuilderCard({
                   <TableBody>
                     {result.rows.map((row) => (
                       <TableRow key={row.value}>
-                        <TableCell className="max-w-96 truncate">
+                        <TableCell className="max-w-96 [overflow-wrap:anywhere]">
                           {cellValue(result.splitBy, row.value)}
                         </TableCell>
                         {result.metrics.map((metric) => (

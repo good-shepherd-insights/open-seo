@@ -12,7 +12,11 @@ import {
   listCrawlerCredentials,
 } from "@/serverFunctions/crawlerAccess";
 import { isCrawlerAccessExpired } from "@/shared/crawler-access";
-import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
+import {
+  formatRunDay,
+  STACKED,
+  WIDE_ONLY,
+} from "@/client/features/dashboard/cardParts";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -31,8 +35,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
-
-const formatDate = (value: string) => new Date(value).toLocaleDateString();
 
 /**
  * Shopify crawler-access signatures saved on this project. The audit crawler
@@ -115,7 +117,7 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                     const expires = (
                       <>
                         {credential.expiresAt
-                          ? formatDate(credential.expiresAt)
+                          ? formatRunDay(credential.expiresAt)
                           : "Unknown"}
                         {isCrawlerAccessExpired(credential.expiresAt) && (
                           <Badge variant="destructive" className="ml-2">
@@ -149,7 +151,7 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                             <dt>Type</dt>
                             <dd>Shopify signature</dd>
                             <dt>Added</dt>
-                            <dd>{formatDate(credential.createdAt)}</dd>
+                            <dd>{formatRunDay(credential.createdAt)}</dd>
                             <dt>Expires</dt>
                             {/* The badge wraps under the date here: a gap, not its ml-2, keeps it aligned. */}
                             <dd className="flex flex-wrap items-center gap-x-2 gap-y-1 [&>span]:ml-0">
@@ -165,7 +167,7 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                         <TableCell
                           className={cn(WIDE_ONLY, "text-muted-foreground")}
                         >
-                          {formatDate(credential.createdAt)}
+                          {formatRunDay(credential.createdAt)}
                         </TableCell>
                         <TableCell
                           className={cn(WIDE_ONLY, "text-muted-foreground")}

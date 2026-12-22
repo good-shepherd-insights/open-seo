@@ -24,6 +24,7 @@ import {
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { formatRunDay } from "@/client/features/dashboard/cardParts";
 import { authClient } from "@/lib/auth-client";
 
 import {
@@ -165,17 +166,15 @@ export function ApiKeySettings() {
                           : "All projects"}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {key.createdAt.toLocaleDateString()}
+                        {formatRunDay(key.createdAt)}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {key.lastRequest
-                          ? key.lastRequest.toLocaleDateString()
+                          ? formatRunDay(key.lastRequest)
                           : "Never"}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {key.expiresAt
-                          ? key.expiresAt.toLocaleDateString()
-                          : "Never"}
+                        {key.expiresAt ? formatRunDay(key.expiresAt) : "Never"}
                       </TableCell>
                       <TableCell>
                         <RowActionsMenu

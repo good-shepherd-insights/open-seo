@@ -20,6 +20,7 @@ import {
 import { AGENT_CONNECTIONS_QUERY_KEY } from "@/client/features/agents/useAgentStatuses";
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { formatRunDay } from "@/client/features/dashboard/cardParts";
 import {
   listMcpConnections,
   revokeMcpConnection,
@@ -98,7 +99,7 @@ export function McpConnectionsSettings() {
                         </TableCell>
                       ) : null}
                       <TableCell className="text-xs text-muted-foreground">
-                        {new Date(connection.createdAt).toLocaleDateString()}
+                        {formatRunDay(connection.createdAt)}
                       </TableCell>
                       <TableCell>
                         <RowActionsMenu

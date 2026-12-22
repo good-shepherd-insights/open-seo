@@ -59,7 +59,9 @@ export function CardShell({
           {titleInfo}
         </CardTitle>
         {meta ? (
-          <CardDescription className="min-w-0 truncate">{meta}</CardDescription>
+          <CardDescription className="[overflow-wrap:anywhere]">
+            {meta}
+          </CardDescription>
         ) : null}
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>

@@ -140,7 +140,7 @@ function PeopleList({
             {rows.map((row) => (
               <tr key={row.name}>
                 <td className="max-w-0 py-1.5 pr-3">
-                  <span className="block truncate" title={row.name}>
+                  <span className="block [overflow-wrap:anywhere]">
                     {row.name || "(not set)"}
                   </span>
                   <span

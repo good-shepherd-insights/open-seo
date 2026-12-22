@@ -5,6 +5,7 @@ import { RowActionsMenu } from "@/client/components/RowActionsMenu";
 import { Badge } from "@/client/components/ui/badge";
 import { DropdownMenuItem } from "@/client/components/ui/dropdown-menu";
 import { TableCell, TableRow } from "@/client/components/ui/table";
+import { formatRunDay } from "@/client/features/dashboard/cardParts";
 import { hasOrgPermission } from "@/lib/org-permissions";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -198,8 +199,7 @@ export function InvitationRow({
         </Badge>
       </TableCell>
       <TableCell className="text-xs text-muted-foreground">
-        Invited &middot; expires{" "}
-        {new Date(invitation.expiresAt).toLocaleDateString()}
+        Invited &middot; expires {formatRunDay(invitation.expiresAt)}
       </TableCell>
       <TableCell>
         {canManageTeam ? (

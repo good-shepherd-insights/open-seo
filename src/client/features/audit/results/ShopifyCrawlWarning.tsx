@@ -18,6 +18,7 @@ import { Button } from "@/client/components/ui/button";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
 import { extractHostname } from "@/client/features/audit/shared";
+import { formatRunDay } from "@/client/features/dashboard/cardParts";
 import { listCrawlerCredentials } from "@/serverFunctions/crawlerAccess";
 import {
   SHOPIFY_CRAWLER_ACCESS_DOC_URL,
@@ -147,8 +148,7 @@ export function ShopifyCrawlWarning({
             </AlertTitle>
             {setupHint}
             <p className="text-muted-foreground">
-              It ran out on{" "}
-              {new Date(expiredCredential.expiresAt).toLocaleDateString()}, so
+              It ran out on {formatRunDay(expiredCredential.expiresAt)}, so
               requests after that went out unsigned and Shopify limited them.
               {canStoreCrawlerAccess
                 ? " Signatures can't be renewed: create a fresh one in Shopify admin and paste it below to replace the stored values."
