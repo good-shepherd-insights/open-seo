@@ -231,7 +231,8 @@ function MakePlanPanel({
             .
           </p>
         </div>
-        <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-2">
+        {/* Shrinks to its own row on a phone so Make my plan wraps under the link. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {skipped.length ? (
             <Link
               to="/p/$projectId/get-started"
