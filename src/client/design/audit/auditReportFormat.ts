@@ -174,7 +174,9 @@ export function describeIssue(
     return `${d.imagesMissingAlt} of ${d.imagesTotal ?? d.imagesMissingAlt} images`;
   }
   if (d.wordCount != null) return plural(d.wordCount, "word");
-  if (d.responseTimeMs != null) return `${d.responseTimeMs}ms to answer`;
+  if (d.responseTimeMs != null) {
+    return `${d.responseTimeMs.toLocaleString()} ms to answer`;
+  }
   if (d.statusCode) return `Status ${d.statusCode}`;
   if (d.pagesCrawled != null && d.urlsNotCrawled != null) {
     return crawlLimitText(d.pagesCrawled, d.urlsNotCrawled);
