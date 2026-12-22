@@ -1,6 +1,10 @@
 import { useCallback, useMemo } from "react";
 import { ErrorState } from "@/client/components/ErrorState";
-import { isNotSaved, RunButton } from "@/client/components/SavedResult";
+import {
+  isNotSaved,
+  RunButton,
+  runOnSubmit,
+} from "@/client/components/SavedResult";
 import { FormDialog } from "@/client/components/FormDialog";
 import { BackButton, PageHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
@@ -144,6 +148,8 @@ export function KeywordResearchPage(input: Props) {
     (value: KeywordSubmitValues) => {
       const keywords = parseKeywordInput(value.keyword);
       if (keywords.length === 0) return;
+      // Armed right beside the navigation it belongs to, never before a return.
+      runOnSubmit([["keywordResearch", projectId, keywords]]);
 
       const inputs: KeywordSearchTabInput[] = keywords.map((keyword) => ({
         type: "keyword",
@@ -161,7 +167,7 @@ export function KeywordResearchPage(input: Props) {
       }
       navigateToKeywordInput(inputs.at(-1) ?? null);
     },
-    [navigateToKeywordInput, searchTabs],
+    [navigateToKeywordInput, projectId, searchTabs],
   );
   const showRecentSearches = useCallback(() => {
     searchTabs.setActiveTab(null);

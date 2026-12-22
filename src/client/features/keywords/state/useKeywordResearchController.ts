@@ -12,7 +12,6 @@ import {
 import { useKeywordFiltering } from "@/client/features/keywords/hooks/useKeywordFiltering";
 import { usePreferredKeywordGrouping } from "@/client/features/keywords/hooks/usePreferredKeywordGrouping";
 import { useLocalKeywordFilters } from "@/client/features/keywords/hooks/useLocalKeywordFilters";
-import { runOnSubmit } from "@/client/components/SavedResult";
 import { useKeywordResearchData } from "@/client/features/keywords/hooks/useKeywordResearchData";
 import { useKeywordSerpAnalysis } from "@/client/features/keywords/hooks/useKeywordSerpAnalysis";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -26,7 +25,6 @@ import type { SortDir, SortField } from "@/client/features/keywords/components";
 import {
   buildKeywordSearchKey,
   getNextSortParams,
-  parseKeywordInput,
   useSaveAndExportActions,
 } from "./keywordControllerActions";
 import {
@@ -172,9 +170,6 @@ export function useKeywordResearchController(
     },
     (value) => {
       setPreferredLocationCode(value.locationCode);
-      runOnSubmit([
-        ["keywordResearch", input.projectId, parseKeywordInput(value.keyword)],
-      ]);
       onFormSubmit({ ...value, groupKeywords: preferredGroupKeywords });
     },
   );
