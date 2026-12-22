@@ -1,5 +1,4 @@
 import type { ComponentProps, ReactElement } from "react";
-import { flexRender, type Table as TanStackTable } from "@tanstack/react-table";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "cn";
 import { EmptyState } from "@/client/components/EmptyState";
@@ -47,58 +46,6 @@ export const cardMetaClass = "text-sm font-normal text-muted-foreground";
 // of crushing the name.
 const cardTableClass =
   "[&_td:first-child]:pl-0 [&_td:first-child]:[overflow-wrap:anywhere] [&_td:first-child]:min-w-24 [&_td:last-child]:pr-0 [&_th]:whitespace-normal [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_tr]:hover:bg-transparent max-sm:[&_td]:px-2 max-sm:[&_th]:px-2";
-
-// Phones show the first column only, with the row's values stacked under it
-// (as in the Local SEO keyword table); wider screens show the columns.
-// Labels get one fixed width, so values line up from row to row, and sit on
-// the first line of a value that wraps.
-export const WIDE_ONLY = "hidden sm:table-cell";
-// A STACKED value too long for the value column, such as a page address: it
-// gets its own full-width line under its label and breaks anywhere.
-export const STACKED_FULL = "col-span-2 [overflow-wrap:anywhere]";
-// Selection column meta for a stacked table: on phones the 16px checkbox sits
-// centred on the first 20px line of the row, not the middle of the stacked values.
-export const STACKED_SELECT = {
-  cellClassName: "max-sm:pt-2.5 max-sm:align-top",
-};
-export const STACKED =
-  "mt-1 grid grid-cols-[6rem_1fr] items-baseline gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground sm:hidden";
-
-/** The sortable headers that WIDE_ONLY hides on phones. */
-function stackedSortHeaders<T>(table: TanStackTable<T>) {
-  return table
-    .getFlatHeaders()
-    .filter(
-      (header) =>
-        header.column.getCanSort() &&
-        String(header.column.columnDef.meta?.headerClassName ?? "").includes(
-          WIDE_ONLY,
-        ),
-    );
-}
-
-/**
- * Phones hide the wide columns, and their sort buttons with them, so the
- * same header buttons wrap in a row above the stacked rows. Pass it as a
- * DataTable's toolbar (or after it).
- */
-export function StackedSortRow<T>({ table }: { table: TanStackTable<T> }) {
-  const headers = stackedSortHeaders(table);
-  if (headers.length === 0) return null;
-  return (
-    <div
-      role="group"
-      aria-label="Sort"
-      className="flex flex-wrap items-center gap-x-5 px-4 text-xs font-medium text-muted-foreground sm:hidden [&_.w-full]:w-auto [&_button]:min-h-11"
-    >
-      {headers.map((header) => (
-        <span key={header.id}>
-          {flexRender(header.column.columnDef.header, header.getContext())}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 /**
  * A table on a card. Its scroll box reaches the card's edges, so a table too

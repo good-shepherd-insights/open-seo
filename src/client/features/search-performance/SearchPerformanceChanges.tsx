@@ -22,9 +22,8 @@ import {
 import {
   cardMetaClass,
   CardTable,
-  STACKED,
-  WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import {
   changeClass,
   formatClickChange,
@@ -82,14 +81,14 @@ function ChangeTable({
             <TableRow>
               <TableHead>{keyLabel}</TableHead>
               {showPosition ? (
-                <TableHead className={`${WIDE_ONLY} text-right`}>
+                <TableHead className={`${STACK.sm.column} text-right`}>
                   Position
                 </TableHead>
               ) : null}
-              <TableHead className={`${WIDE_ONLY} text-right`}>
+              <TableHead className={`${STACK.sm.column} text-right`}>
                 Clicks
               </TableHead>
-              <TableHead className={`${WIDE_ONLY} text-right`}>
+              <TableHead className={`${STACK.sm.column} text-right`}>
                 Change
               </TableHead>
             </TableRow>
@@ -109,7 +108,7 @@ function ChangeTable({
                       {displayKey(row.key)}
                     </button>
                     {/* Phones: the numbers stack under the name instead of squeezing it. */}
-                    <dl className={STACKED}>
+                    <dl className={STACK.sm.list}>
                       <dt>Clicks</dt>
                       <dd className="tabular-nums">
                         {formatCount(row.clicks)}
@@ -124,7 +123,7 @@ function ChangeTable({
                   </TableCell>
                   {showPosition ? (
                     <TableCell
-                      className={`${WIDE_ONLY} text-right whitespace-nowrap text-muted-foreground tabular-nums`}
+                      className={`${STACK.sm.column} text-right whitespace-nowrap text-muted-foreground tabular-nums`}
                     >
                       {row.prevPosition === null
                         ? "—"
@@ -140,12 +139,14 @@ function ChangeTable({
                       </span>
                     </TableCell>
                   ) : null}
-                  <TableCell className={`${WIDE_ONLY} text-right tabular-nums`}>
+                  <TableCell
+                    className={`${STACK.sm.column} text-right tabular-nums`}
+                  >
                     {formatCount(row.clicks)}
                   </TableCell>
                   <TableCell
                     className={cn(
-                      WIDE_ONLY,
+                      STACK.sm.column,
                       "text-right tabular-nums",
                       changeClass(change > 0),
                     )}

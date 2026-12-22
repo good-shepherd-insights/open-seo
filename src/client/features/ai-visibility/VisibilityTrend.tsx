@@ -22,7 +22,7 @@ import {
   DEFAULT_AI_TREND_DAYS,
 } from "./shared";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
-import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 
 const periods = [
   { value: "7", icon: null, label: "7d" },
@@ -193,7 +193,7 @@ function TrendSummary({ trend }: { trend: AiTrend }) {
             <TableCell>
               {row.label}
               {/* Phones: the rates stack under the engine instead of scrolling sideways. */}
-              <dl className={STACKED}>
+              <dl className={STACK.sm.list}>
                 <dt>Brand mentions</dt>
                 <dd>{value(row.mentions, false)}</dd>
                 <dt>Owned citations</dt>
@@ -203,7 +203,10 @@ function TrendSummary({ trend }: { trend: AiTrend }) {
             {[row.mentions, row.citations].map((metric, index) => (
               <TableCell
                 key={index}
-                className={cn(WIDE_ONLY, "text-right [&>span]:justify-end")}
+                className={cn(
+                  STACK.sm.column,
+                  "text-right [&>span]:justify-end",
+                )}
               >
                 {value(metric, row.key === "all")}
               </TableCell>

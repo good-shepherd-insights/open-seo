@@ -27,10 +27,9 @@ import {
   formatRunTime,
   LastRunLine,
   cardOpenToolClass,
-  STACKED,
   ToolNotRun,
-  WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { distanceUnitQueryOptions } from "@/client/features/settings/distanceUnitQueries";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { formatDistance } from "@/shared/distance-unit";
@@ -471,11 +470,11 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Keyword</TableHead>
-                    <TableHead className={`${WIDE_ONLY} text-right`}>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
                       Volume
                     </TableHead>
-                    <TableHead className={WIDE_ONLY}>Tags</TableHead>
-                    <TableHead className={`${WIDE_ONLY} text-right`}>
+                    <TableHead className={STACK.sm.column}>Tags</TableHead>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
                       Last fetched
                     </TableHead>
                   </TableRow>
@@ -485,7 +484,7 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
                     <TableRow key={row.id}>
                       <TableCell className="font-medium">
                         {row.keyword}
-                        <dl className={STACKED}>
+                        <dl className={STACK.sm.list}>
                           <dt>Volume</dt>
                           <dd className="tabular-nums">
                             {formatNumber(row.searchVolume)}
@@ -498,15 +497,15 @@ export function SavedKeywordsCard({ projectId }: { projectId: string }) {
                           </dd>
                         </dl>
                       </TableCell>
-                      <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatNumber(row.searchVolume)}
                       </TableCell>
                       <TableCell
-                        className={`${WIDE_ONLY} text-muted-foreground`}
+                        className={`${STACK.sm.column} text-muted-foreground`}
                       >
                         {row.tags.map((tag) => tag.name).join(", ")}
                       </TableCell>
-                      <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatShortDate(row.fetchedAt)}
                       </TableCell>
                     </TableRow>

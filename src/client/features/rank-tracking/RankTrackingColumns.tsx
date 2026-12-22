@@ -9,10 +9,10 @@ import { SortableHeader } from "@/client/components/table/SortableHeader";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import {
-  STACKED,
+  STACK,
   STACKED_FULL,
   STACKED_SELECT,
-} from "@/client/features/dashboard/cardParts";
+} from "@/client/components/table/stacked";
 import {
   CpcCell,
   DeviceRankCell,
@@ -129,23 +129,10 @@ type RankTrackingActions = {
 
 // Below sm the table shows only the keyword column; its cell lists every other
 // column's value underneath, as the Local keyword table does.
-const WIDE_ONLY = "hidden sm:table-cell";
-
 function wideOnly(
   column: ColumnDef<RankTrackingRow>,
 ): ColumnDef<RankTrackingRow> {
-  const cell = column.meta?.cellClassName;
-  return {
-    ...column,
-    meta: {
-      ...column.meta,
-      headerClassName: `${WIDE_ONLY} ${column.meta?.headerClassName ?? ""}`,
-      cellClassName:
-        typeof cell === "function"
-          ? (row) => `${WIDE_ONLY} ${cell(row) ?? ""}`
-          : `${WIDE_ONLY} ${cell ?? ""}`,
-    },
-  };
+  return { ...column, meta: { ...column.meta, hiddenWhenStacked: true } };
 }
 
 type StackedValues = {
@@ -166,7 +153,7 @@ function StackedRowValues({
     // Shared label width, so values line up on every row; values at one size. The previous rank's
     // fixed table width would leave a gap before the arrow here.
     <dl
-      className={`${STACKED} [&_dd_*]:text-xs [&_dd_.w-6]:w-auto ${className ?? ""}`}
+      className={`${STACK.sm.list} [&_dd_*]:text-xs [&_dd_.w-6]:w-auto ${className ?? ""}`}
     >
       <dt>Position</dt>
       <dd>

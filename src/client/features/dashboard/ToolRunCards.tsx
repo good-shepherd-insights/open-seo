@@ -36,10 +36,9 @@ import {
   formatRunTime,
   LastRunLine,
   cardOpenToolClass,
-  STACKED,
   ToolNotRun,
-  WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { LOCATION_OPTIONS } from "@/shared/keyword-locations";
 import {
   RESEARCH_SCOPE_LABELS,
@@ -166,12 +165,16 @@ export function KeywordResearchCard({
           <TableHeader>
             <TableRow>
               <TableHead>Keyword</TableHead>
-              <TableHead className={`${WIDE_ONLY} text-right`}>
+              <TableHead className={`${STACK.sm.column} text-right`}>
                 Volume
               </TableHead>
-              <TableHead className={`${WIDE_ONLY} text-right`}>CPC</TableHead>
-              <TableHead className={`${WIDE_ONLY} text-right`}>Score</TableHead>
-              <TableHead className={WIDE_ONLY}>Intent</TableHead>
+              <TableHead className={`${STACK.sm.column} text-right`}>
+                CPC
+              </TableHead>
+              <TableHead className={`${STACK.sm.column} text-right`}>
+                Score
+              </TableHead>
+              <TableHead className={STACK.sm.column}>Intent</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -186,7 +189,7 @@ export function KeywordResearchCard({
                 <TableRow key={position}>
                   <TableCell className="font-medium">
                     {row.label}
-                    <dl className={STACKED}>
+                    <dl className={STACK.sm.list}>
                       <dt>Volume</dt>
                       <dd className="tabular-nums">
                         {formatNumber(row.searchVolume)}
@@ -201,16 +204,16 @@ export function KeywordResearchCard({
                       <dd>{intent}</dd>
                     </dl>
                   </TableCell>
-                  <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
+                  <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                     {formatNumber(row.searchVolume)}
                   </TableCell>
-                  <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
+                  <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                     {cpc}
                   </TableCell>
-                  <TableCell className={`${WIDE_ONLY} text-right`}>
+                  <TableCell className={`${STACK.sm.column} text-right`}>
                     <ScoreBadge value={row.keywordDifficulty} />
                   </TableCell>
-                  <TableCell className={WIDE_ONLY}>{intent}</TableCell>
+                  <TableCell className={STACK.sm.column}>{intent}</TableCell>
                 </TableRow>
               );
             })}
@@ -399,13 +402,13 @@ export function CompetitorsCard({
             <TableHeader>
               <TableRow>
                 <TableHead>Competitor</TableHead>
-                <TableHead className={`${WIDE_ONLY} text-right`}>
+                <TableHead className={`${STACK.sm.column} text-right`}>
                   Organic traffic
                 </TableHead>
-                <TableHead className={`${WIDE_ONLY} text-right`}>
+                <TableHead className={`${STACK.sm.column} text-right`}>
                   Keywords
                 </TableHead>
-                <TableHead className={`${WIDE_ONLY} text-right`}>
+                <TableHead className={`${STACK.sm.column} text-right`}>
                   Last run
                 </TableHead>
               </TableRow>
@@ -427,7 +430,7 @@ export function CompetitorsCard({
                       entry.domain
                     )}
                     {entry.run ? (
-                      <dl className={STACKED}>
+                      <dl className={STACK.sm.list}>
                         <dt>Organic traffic</dt>
                         <dd className="tabular-nums">
                           {formatNumber(entry.run.organicTraffic)}
@@ -443,14 +446,14 @@ export function CompetitorsCard({
                   </TableCell>
                   {entry.run ? (
                     <>
-                      <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatNumber(entry.run.organicTraffic)}
                       </TableCell>
-                      <TableCell className={`${WIDE_ONLY} ${numberCell}`}>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatNumber(entry.run.organicKeywords)}
                       </TableCell>
                       <TableCell
-                        className={`${WIDE_ONLY} ${numberCell} whitespace-nowrap`}
+                        className={`${STACK.sm.column} ${numberCell} whitespace-nowrap`}
                       >
                         {formatDay(entry.run.ranAt)}
                       </TableCell>

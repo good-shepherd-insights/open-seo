@@ -32,12 +32,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
+import { STACK } from "./stacked";
 import {
   applyShiftRangeSelection,
   type SelectionAnchor,
 } from "./tableSelection";
 
 type AppColumnMeta<TData> = {
+  /** Hidden while the table stacks; the sort row then offers its sorting. */
+  hiddenWhenStacked?: boolean;
   headerClassName?: string;
   cellClassName?: string | ((row: Row<TData>) => string | undefined);
 };
@@ -46,6 +49,14 @@ declare module "@tanstack/react-table" {
   interface ColumnMeta<TData, TValue> extends AppColumnMeta<TData> {
     readonly __valueType?: TValue;
   }
+}
+
+/** A column hidden while the table stacks gets the stack's hide class first. */
+function stackClass(
+  meta: { hiddenWhenStacked?: boolean } | undefined,
+  className: string | undefined,
+) {
+  return meta?.hiddenWhenStacked ? cn(STACK.sm.column, className) : className;
 }
 
 type UseDataTableOptions<TData> = Omit<
@@ -163,6 +174,35 @@ export type DataTableFrameProps = {
 };
 
 /**
+ * Phones hide the wide columns, and their sort buttons with them, so the same
+ * header buttons wrap in a row above the stacked rows. Nothing shows when no
+ * sortable column is hidden.
+ */
+function StackedSortRow<TData>({ table }: { table: TanStackTable<TData> }) {
+  const headers = table
+    .getFlatHeaders()
+    .filter(
+      (header) =>
+        header.column.getCanSort() &&
+        header.column.columnDef.meta?.hiddenWhenStacked,
+    );
+  if (headers.length === 0) return null;
+  return (
+    <div
+      role="group"
+      aria-label="Sort"
+      className={`flex flex-wrap items-center gap-x-5 px-4 text-xs font-medium text-muted-foreground ${STACK.sm.sortRow} [&_.w-full]:w-auto [&_button]:min-h-11`}
+    >
+      {headers.map((header) => (
+        <span key={header.id}>
+          {flexRender(header.column.columnDef.header, header.getContext())}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The table body of a data table: sortable headers, skeleton rows while the
  * first page loads, and an empty state that says whether filters hide rows.
  *
@@ -210,6 +250,7 @@ export function DataTable<TData>({
   return (
     <TableCard className={className}>
       {toolbar}
+      <StackedSortRow table={table} />
       {error ? <div className="p-4">{error}</div> : null}
       {error && !isLoading && rows.length === 0 ? null : (
         <Table
@@ -226,7 +267,10 @@ export function DataTable<TData>({
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
-                    className={header.column.columnDef.meta?.headerClassName}
+                    className={stackClass(
+                      header.column.columnDef.meta,
+                      header.column.columnDef.meta?.headerClassName,
+                    )}
                   >
                     {header.isPlaceholder
                       ? null
@@ -306,9 +350,10 @@ export function DataTable<TData>({
                       return (
                         <TableCell
                           key={cell.id}
-                          className={
-                            typeof meta === "function" ? meta(row) : meta
-                          }
+                          className={stackClass(
+                            cell.column.columnDef.meta,
+                            typeof meta === "function" ? meta(row) : meta,
+                          )}
                         >
                           {flexRender(
                             cell.column.columnDef.cell,

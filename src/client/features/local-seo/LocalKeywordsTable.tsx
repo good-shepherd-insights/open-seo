@@ -4,7 +4,6 @@ import { sort } from "remeda";
 import { Button } from "@/client/components/ui/button";
 import { Badge } from "@/client/components/ui/badge";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
-import { StackedSortRow } from "@/client/features/dashboard/cardParts";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { RANK_TRACKING_HEADER_CLASS } from "@/client/features/rank-tracking/RankTrackingColumns";
 import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
@@ -29,9 +28,8 @@ const pointsFoundText = (row: KeywordRow) =>
     : "—";
 // Phones show the keyword column only, with these values stacked under the
 // keyword (like the Results list); wider screens show the columns.
-const WIDE_ONLY = "hidden sm:table-cell";
-const NUMBER_HEADER = `${WIDE_ONLY} text-right`;
-const NUMBER_CELL = `${WIDE_ONLY} text-right text-xs tabular-nums`;
+const NUMBER_HEADER = "text-right";
+const NUMBER_CELL = "text-right text-xs tabular-nums";
 
 /** A keyword's newest scan with results, or its newest scan. */
 export function latestKeywordScan(
@@ -197,7 +195,11 @@ export function LocalKeywordsTable({
           />
         ),
         cell: ({ row }) => averageRankText(row.original),
-        meta: { headerClassName: NUMBER_HEADER, cellClassName: NUMBER_CELL },
+        meta: {
+          hiddenWhenStacked: true,
+          headerClassName: NUMBER_HEADER,
+          cellClassName: NUMBER_CELL,
+        },
         sortUndefined: "last",
       },
       {
@@ -212,7 +214,11 @@ export function LocalKeywordsTable({
           />
         ),
         cell: ({ row }) => top3Text(row.original),
-        meta: { headerClassName: NUMBER_HEADER, cellClassName: NUMBER_CELL },
+        meta: {
+          hiddenWhenStacked: true,
+          headerClassName: NUMBER_HEADER,
+          cellClassName: NUMBER_CELL,
+        },
         sortUndefined: "last",
       },
       {
@@ -227,7 +233,11 @@ export function LocalKeywordsTable({
           />
         ),
         cell: ({ row }) => pointsFoundText(row.original),
-        meta: { headerClassName: NUMBER_HEADER, cellClassName: NUMBER_CELL },
+        meta: {
+          hiddenWhenStacked: true,
+          headerClassName: NUMBER_HEADER,
+          cellClassName: NUMBER_CELL,
+        },
         sortUndefined: "last",
       },
       {
@@ -242,8 +252,8 @@ export function LocalKeywordsTable({
         ),
         cell: ({ row }) => <LastChecked scan={row.original.latest} />,
         meta: {
-          headerClassName: WIDE_ONLY,
-          cellClassName: `${WIDE_ONLY} text-xs text-muted-foreground`,
+          hiddenWhenStacked: true,
+          cellClassName: "text-xs text-muted-foreground",
         },
         sortUndefined: "last",
       },
@@ -261,7 +271,6 @@ export function LocalKeywordsTable({
   return (
     <DataTable
       table={table}
-      toolbar={<StackedSortRow table={table} />}
       // The tracker card already frames the table.
       className="rounded-none border-0"
       activeRowId={selectedKeywordId}

@@ -3,11 +3,10 @@ import type { MutableRefObject } from "react";
 import { makeSelectionColumn } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import {
-  STACKED,
+  STACK,
   STACKED_FULL,
   STACKED_SELECT,
-  WIDE_ONLY,
-} from "@/client/features/dashboard/cardParts";
+} from "@/client/components/table/stacked";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import type {
@@ -55,8 +54,9 @@ const rightAligned = {
 } as const;
 // Striking-distance numbers stack under the query on phones.
 const wideRightAligned = {
-  headerClassName: `${WIDE_ONLY} text-right`,
-  cellClassName: `${WIDE_ONLY} text-right tabular-nums`,
+  hiddenWhenStacked: true,
+  headerClassName: "text-right",
+  cellClassName: "text-right tabular-nums",
 };
 
 const dimensionHelper = createColumnHelper<DimensionRow>();
@@ -162,7 +162,7 @@ export function buildStrikingColumns(
             {getValue()}
           </span>
           {/* Phones: the values stack under the query instead of scrolling sideways. */}
-          <dl className={STACKED}>
+          <dl className={STACK.sm.list}>
             <dt>Page</dt>
             <dd className={STACKED_FULL}>
               <a
@@ -193,7 +193,7 @@ export function buildStrikingColumns(
     strikingHelper.accessor("page", {
       enableSorting: false,
       header: () => "Page",
-      meta: { headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY },
+      meta: { hiddenWhenStacked: true },
       // GSC page keys are canonical http(s) URLs of the verified property;
       // the scheme check is defense-in-depth before rendering an href.
       cell: ({ getValue }) => (

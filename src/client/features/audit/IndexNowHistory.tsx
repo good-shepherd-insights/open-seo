@@ -10,11 +10,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import {
-  CardTable,
-  STACKED,
-  WIDE_ONLY,
-} from "@/client/features/dashboard/cardParts";
+import { CardTable } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { formatWhen } from "@/client/features/google-writes/useWriteGrant";
 import { getIndexNowHistory } from "@/serverFunctions/indexnow";
 import { PRODUCT_NAME } from "@/shared/branding";
@@ -86,11 +83,11 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Sent</TableHead>
-                <TableHead className={cn(WIDE_ONLY, "text-right")}>
+                <TableHead className={cn(STACK.sm.column, "text-right")}>
                   Pages
                 </TableHead>
-                <TableHead className={WIDE_ONLY}>Sent by</TableHead>
-                <TableHead className={WIDE_ONLY}>Result</TableHead>
+                <TableHead className={STACK.sm.column}>Sent by</TableHead>
+                <TableHead className={STACK.sm.column}>Result</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -110,7 +107,7 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
                     <TableCell className={cell}>
                       {formatWhen(row.createdAt)}
                       {/* Phones: the values stack under the date instead of scrolling sideways. */}
-                      <dl className={STACKED}>
+                      <dl className={STACK.sm.list}>
                         <dt>Pages</dt>
                         <dd className="tabular-nums">{pages}</dd>
                         <dt>Sent by</dt>
@@ -120,15 +117,19 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
                       </dl>
                     </TableCell>
                     <TableCell
-                      className={cn(WIDE_ONLY, cell, "text-right tabular-nums")}
+                      className={cn(
+                        STACK.sm.column,
+                        cell,
+                        "text-right tabular-nums",
+                      )}
                     >
                       {pages}
                     </TableCell>
-                    <TableCell className={cn(WIDE_ONLY, cell)}>
+                    <TableCell className={cn(STACK.sm.column, cell)}>
                       {SOURCE_WORDS[row.source]}
                     </TableCell>
                     <TableCell
-                      className={cn(WIDE_ONLY, cell, "whitespace-normal")}
+                      className={cn(STACK.sm.column, cell, "whitespace-normal")}
                     >
                       {result}
                     </TableCell>

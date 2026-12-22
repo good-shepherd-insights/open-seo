@@ -18,7 +18,7 @@ import {
 import { formatCreatedBy } from "@/client/features/reports/shared";
 import { reportTypeName } from "@/client/features/reports/reportTypes";
 import { formatRelativeTime } from "@/client/lib/relative-time";
-import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import type { ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
 
@@ -57,10 +57,10 @@ export function ReportsList({
           <TableHeader>
             <TableRow>
               <TableHead>Title</TableHead>
-              <TableHead className={WIDE_ONLY}>Created by</TableHead>
-              <TableHead className={WIDE_ONLY}>Type</TableHead>
-              <TableHead className={WIDE_ONLY}>Updated</TableHead>
-              <TableHead className={WIDE_ONLY} />
+              <TableHead className={STACK.sm.column}>Created by</TableHead>
+              <TableHead className={STACK.sm.column}>Type</TableHead>
+              <TableHead className={STACK.sm.column}>Updated</TableHead>
+              <TableHead className={STACK.sm.column} />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -92,7 +92,7 @@ export function ReportsList({
                       <span className="shrink-0 sm:hidden">{menu}</span>
                     </div>
                     {/* Phones: the report's details stack under its title instead of scrolling sideways. */}
-                    <dl className={STACKED}>
+                    <dl className={STACK.sm.list}>
                       <dt>Created by</dt>
                       <dd>{formatCreatedBy(report)}</dd>
                       <dt>Type</dt>
@@ -103,24 +103,28 @@ export function ReportsList({
                       <dd>{formatRelativeTime(report.updatedAt)}</dd>
                     </dl>
                   </TableCell>
-                  <TableCell className={cn(WIDE_ONLY, "text-muted-foreground")}>
+                  <TableCell
+                    className={cn(STACK.sm.column, "text-muted-foreground")}
+                  >
                     {formatCreatedBy(report)}
                   </TableCell>
                   {/* The template the report was written from, else the skill's name
                     that produced it: what a reader needs to tell two reports
                     on the same site apart. */}
-                  <TableCell className={cn(WIDE_ONLY, "text-muted-foreground")}>
+                  <TableCell
+                    className={cn(STACK.sm.column, "text-muted-foreground")}
+                  >
                     {report.templateName ?? reportTypeName(report.skill)}
                   </TableCell>
                   <TableCell
                     className={cn(
-                      WIDE_ONLY,
+                      STACK.sm.column,
                       "whitespace-nowrap text-muted-foreground",
                     )}
                   >
                     {formatRelativeTime(report.updatedAt)}
                   </TableCell>
-                  <TableCell className={cn(WIDE_ONLY, "w-10 text-right")}>
+                  <TableCell className={cn(STACK.sm.column, "w-10 text-right")}>
                     {menu}
                   </TableCell>
                 </TableRow>

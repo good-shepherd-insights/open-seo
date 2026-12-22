@@ -4,7 +4,6 @@ import { FileDown, Plus, Sheet, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { Button } from "@/client/components/ui/button";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
-import { StackedSortRow } from "@/client/features/dashboard/cardParts";
 import { TablePagination } from "@/client/components/table/TablePagination";
 import {
   TableBulkActionBar,
@@ -239,7 +238,6 @@ export function RankTrackingTable({
 
       <DataTable
         table={table}
-        toolbar={<StackedSortRow table={table} />}
         // The results card already frames the table.
         className="rounded-none border-0"
         isFiltered={totalCount > 0}

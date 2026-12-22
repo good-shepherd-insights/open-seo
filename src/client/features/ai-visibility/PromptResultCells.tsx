@@ -10,7 +10,7 @@ import {
 import { summarizeAiBrands } from "@/shared/ai-visibility-results";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { TableCell } from "@/client/components/ui/table";
-import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import {
   Tooltip,
   TooltipContent,
@@ -229,7 +229,7 @@ export function StackedResults({
   loading: boolean;
 }) {
   return (
-    <dl className={STACKED}>
+    <dl className={STACK.sm.list}>
       {engines.map((engine) => {
         const result = engineResult(
           engine,
@@ -277,7 +277,7 @@ export function WideResultCells({
   loading: boolean;
   className?: string;
 }) {
-  const cell = cn(WIDE_ONLY, className);
+  const cell = cn(STACK.sm.column, className);
   return (
     <>
       {engines && (

@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { formatRelativeTime } from "@/client/lib/relative-time";
-import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { REPORT_BLOCKS } from "@/shared/report-blocks";
 import type { ReportTemplate } from "@/types/schemas/report-templates";
 
@@ -42,10 +42,10 @@ export function ReportTemplatesList({
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>
-            <TableHead className={WIDE_ONLY}>Who it’s for</TableHead>
-            <TableHead className={WIDE_ONLY}>Blocks</TableHead>
-            <TableHead className={WIDE_ONLY}>Updated</TableHead>
-            <TableHead className={WIDE_ONLY} />
+            <TableHead className={STACK.sm.column}>Who it’s for</TableHead>
+            <TableHead className={STACK.sm.column}>Blocks</TableHead>
+            <TableHead className={STACK.sm.column}>Updated</TableHead>
+            <TableHead className={STACK.sm.column} />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -85,7 +85,7 @@ export function ReportTemplatesList({
                     <span className="shrink-0 sm:hidden">{menu}</span>
                   </div>
                   {/* Phones: the template's details stack under its name instead of scrolling sideways. */}
-                  <dl className={STACKED}>
+                  <dl className={STACK.sm.list}>
                     <dt>Who it’s for</dt>
                     <dd>{template.description}</dd>
                     <dt>Blocks</dt>
@@ -96,7 +96,7 @@ export function ReportTemplatesList({
                 </TableCell>
                 <TableCell
                   className={cn(
-                    WIDE_ONLY,
+                    STACK.sm.column,
                     "max-w-[420px] text-muted-foreground",
                   )}
                 >
@@ -104,7 +104,7 @@ export function ReportTemplatesList({
                 </TableCell>
                 <TableCell
                   className={cn(
-                    WIDE_ONLY,
+                    STACK.sm.column,
                     "max-w-[320px] text-muted-foreground",
                   )}
                 >
@@ -112,13 +112,13 @@ export function ReportTemplatesList({
                 </TableCell>
                 <TableCell
                   className={cn(
-                    WIDE_ONLY,
+                    STACK.sm.column,
                     "whitespace-nowrap text-muted-foreground",
                   )}
                 >
                   {formatRelativeTime(template.updatedAt)}
                 </TableCell>
-                <TableCell className={cn(WIDE_ONLY, "w-10 text-right")}>
+                <TableCell className={cn(STACK.sm.column, "w-10 text-right")}>
                   {menu}
                 </TableCell>
               </TableRow>

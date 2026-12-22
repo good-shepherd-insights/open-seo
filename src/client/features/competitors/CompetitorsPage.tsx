@@ -44,9 +44,8 @@ import {
   CardTable,
   formatRunDay,
   openToolClass,
-  STACKED,
-  WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { formatNumber } from "@/client/features/keywords/utils";
 import { useContextUpdate } from "@/client/features/projects/project-context/shared";
 import type { CompetitorComparison } from "@/server/features/competitors/CompetitorsService";
@@ -226,15 +225,15 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
                   {METRICS.map((metric) => (
                     <TableHead
                       key={metric.key}
-                      className={cn(WIDE_ONLY, "text-right")}
+                      className={cn(STACK.sm.column, "text-right")}
                     >
                       {metric.title}
                     </TableHead>
                   ))}
-                  <TableHead className={cn(WIDE_ONLY, "text-right")}>
+                  <TableHead className={cn(STACK.sm.column, "text-right")}>
                     Last checked
                   </TableHead>
-                  <TableHead className={cn(WIDE_ONLY, "w-24")}>
+                  <TableHead className={cn(STACK.sm.column, "w-24")}>
                     <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
@@ -301,7 +300,7 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
                         </div>
                         {/* Phones: the numbers stack under the site instead of scrolling sideways. */}
                         {last ? (
-                          <dl className={STACKED}>
+                          <dl className={STACK.sm.list}>
                             {METRICS.map((metric) => (
                               <Fragment key={metric.key}>
                                 <dt>{metric.title}</dt>
@@ -326,12 +325,14 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
                           {METRICS.map((metric) => (
                             <TableCell
                               key={metric.key}
-                              className={cn(WIDE_ONLY, numberCell)}
+                              className={cn(STACK.sm.column, numberCell)}
                             >
                               {metricValue(metric.key)}
                             </TableCell>
                           ))}
-                          <TableCell className={cn(WIDE_ONLY, numberCell)}>
+                          <TableCell
+                            className={cn(STACK.sm.column, numberCell)}
+                          >
                             {formatRunDay(last)}
                           </TableCell>
                         </>
@@ -339,14 +340,14 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
                         <TableCell
                           colSpan={METRICS.length + 1}
                           className={cn(
-                            WIDE_ONLY,
+                            STACK.sm.column,
                             "text-right text-muted-foreground",
                           )}
                         >
                           Not checked yet
                         </TableCell>
                       )}
-                      <TableCell className={WIDE_ONLY}>
+                      <TableCell className={STACK.sm.column}>
                         <span className="flex justify-end">{actions}</span>
                       </TableCell>
                     </TableRow>
@@ -820,7 +821,7 @@ function Rankings({
             {sites.map((site) => (
               <TableHead
                 key={site.domain}
-                className={cn(WIDE_ONLY, "text-right")}
+                className={cn(STACK.sm.column, "text-right")}
               >
                 {site.domain}
               </TableHead>
@@ -833,7 +834,12 @@ function Rankings({
               <TableCell>
                 {row.keyword}
                 {/* Phones: every site's rank in one list under the keyword, your site first; domains get the width to wrap in full. */}
-                <dl className={cn(STACKED, "grid-cols-[minmax(0,1fr)_auto]")}>
+                <dl
+                  className={cn(
+                    STACK.sm.list,
+                    "grid-cols-[minmax(0,1fr)_auto]",
+                  )}
+                >
                   {sites.map((site) => (
                     <Fragment key={site.domain}>
                       <dt className="[overflow-wrap:anywhere]">
@@ -849,7 +855,7 @@ function Rankings({
               {sites.map((site) => (
                 <TableCell
                   key={site.domain}
-                  className={cn(WIDE_ONLY, numberCell)}
+                  className={cn(STACK.sm.column, numberCell)}
                 >
                   {cell(site, row)}
                 </TableCell>

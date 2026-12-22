@@ -19,11 +19,8 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
-import {
-  CardTable,
-  STACKED,
-  WIDE_ONLY,
-} from "@/client/features/dashboard/cardParts";
+import { CardTable } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { queryClient } from "@/client/tanstack-db";
 import {
@@ -162,11 +159,13 @@ function InvoiceTable() {
         <TableHeader>
           <TableRow>
             <TableHead>Invoice</TableHead>
-            <TableHead className={WIDE_ONLY}>Date</TableHead>
-            <TableHead className={WIDE_ONLY}>Billing period</TableHead>
-            <TableHead className={`${WIDE_ONLY} text-right`}>Amount</TableHead>
-            <TableHead className={WIDE_ONLY}>Status</TableHead>
-            <TableHead className={WIDE_ONLY}>
+            <TableHead className={STACK.sm.column}>Date</TableHead>
+            <TableHead className={STACK.sm.column}>Billing period</TableHead>
+            <TableHead className={`${STACK.sm.column} text-right`}>
+              Amount
+            </TableHead>
+            <TableHead className={STACK.sm.column}>Status</TableHead>
+            <TableHead className={STACK.sm.column}>
               <span className="sr-only">Download</span>
             </TableHead>
           </TableRow>
@@ -221,7 +220,7 @@ function InvoiceTable() {
                     )}
                   </div>
                   {/* Phones: the values stack under the invoice instead of scrolling sideways. */}
-                  <dl className={STACKED}>
+                  <dl className={STACK.sm.list}>
                     <dt>Date</dt>
                     <dd>{date}</dd>
                     <dt>Billing period</dt>
@@ -232,17 +231,19 @@ function InvoiceTable() {
                     <dd>{status}</dd>
                   </dl>
                 </TableCell>
-                <TableCell className={`${WIDE_ONLY} whitespace-nowrap`}>
+                <TableCell className={`${STACK.sm.column} whitespace-nowrap`}>
                   {date}
                 </TableCell>
-                <TableCell className={`${WIDE_ONLY} whitespace-nowrap`}>
+                <TableCell className={`${STACK.sm.column} whitespace-nowrap`}>
                   {period}
                 </TableCell>
-                <TableCell className={`${WIDE_ONLY} text-right tabular-nums`}>
+                <TableCell
+                  className={`${STACK.sm.column} text-right tabular-nums`}
+                >
                   {amount}
                 </TableCell>
-                <TableCell className={WIDE_ONLY}>{status}</TableCell>
-                <TableCell className={`${WIDE_ONLY} text-right`}>
+                <TableCell className={STACK.sm.column}>{status}</TableCell>
+                <TableCell className={`${STACK.sm.column} text-right`}>
                   {pdf()}
                 </TableCell>
               </TableRow>

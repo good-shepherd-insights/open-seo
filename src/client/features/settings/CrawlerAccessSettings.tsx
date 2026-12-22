@@ -12,11 +12,8 @@ import {
   listCrawlerCredentials,
 } from "@/serverFunctions/crawlerAccess";
 import { isCrawlerAccessExpired } from "@/shared/crawler-access";
-import {
-  formatRunDay,
-  STACKED,
-  WIDE_ONLY,
-} from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -106,10 +103,10 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Domain</TableHead>
-                    <TableHead className={WIDE_ONLY}>Type</TableHead>
-                    <TableHead className={WIDE_ONLY}>Added</TableHead>
-                    <TableHead className={WIDE_ONLY}>Expires</TableHead>
-                    <TableHead className={cn(WIDE_ONLY, "w-10")} />
+                    <TableHead className={STACK.sm.column}>Type</TableHead>
+                    <TableHead className={STACK.sm.column}>Added</TableHead>
+                    <TableHead className={STACK.sm.column}>Expires</TableHead>
+                    <TableHead className={cn(STACK.sm.column, "w-10")} />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -147,7 +144,7 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                             <span className="shrink-0 sm:hidden">{remove}</span>
                           </div>
                           {/* Phones: the details stack under the domain instead of scrolling sideways. */}
-                          <dl className={STACKED}>
+                          <dl className={STACK.sm.list}>
                             <dt>Type</dt>
                             <dd>Shopify signature</dd>
                             <dt>Added</dt>
@@ -160,21 +157,32 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                           </dl>
                         </TableCell>
                         <TableCell
-                          className={cn(WIDE_ONLY, "text-muted-foreground")}
+                          className={cn(
+                            STACK.sm.column,
+                            "text-muted-foreground",
+                          )}
                         >
                           Shopify signature
                         </TableCell>
                         <TableCell
-                          className={cn(WIDE_ONLY, "text-muted-foreground")}
+                          className={cn(
+                            STACK.sm.column,
+                            "text-muted-foreground",
+                          )}
                         >
                           {formatRunDay(credential.createdAt)}
                         </TableCell>
                         <TableCell
-                          className={cn(WIDE_ONLY, "text-muted-foreground")}
+                          className={cn(
+                            STACK.sm.column,
+                            "text-muted-foreground",
+                          )}
                         >
                           {expires}
                         </TableCell>
-                        <TableCell className={WIDE_ONLY}>{remove}</TableCell>
+                        <TableCell className={STACK.sm.column}>
+                          {remove}
+                        </TableCell>
                       </TableRow>
                     );
                   })}

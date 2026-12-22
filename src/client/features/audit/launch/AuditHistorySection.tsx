@@ -22,11 +22,7 @@ import {
 } from "@/client/components/ui/table";
 import { formatDate, StatusBadge } from "@/client/features/audit/shared";
 import { formatNumber } from "@/client/features/keywords/utils";
-import {
-  STACKED,
-  STACKED_FULL,
-  WIDE_ONLY,
-} from "@/client/features/dashboard/cardParts";
+import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
 
 type AuditHistory = Awaited<ReturnType<typeof getAuditHistory>>;
 
@@ -83,11 +79,13 @@ function AuditHistoryTable({
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>
-            <TableHead className={WIDE_ONLY}>URL</TableHead>
-            <TableHead className={WIDE_ONLY}>Status</TableHead>
-            <TableHead className={cn(WIDE_ONLY, "text-right")}>Pages</TableHead>
-            <TableHead className={WIDE_ONLY}>Lighthouse</TableHead>
-            <TableHead className={WIDE_ONLY} />
+            <TableHead className={STACK.sm.column}>URL</TableHead>
+            <TableHead className={STACK.sm.column}>Status</TableHead>
+            <TableHead className={cn(STACK.sm.column, "text-right")}>
+              Pages
+            </TableHead>
+            <TableHead className={STACK.sm.column}>Lighthouse</TableHead>
+            <TableHead className={STACK.sm.column} />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -108,7 +106,7 @@ function AuditHistoryTable({
                 </div>
                 {/* Phones: the audit's details stack under its date instead of scrolling sideways. */}
                 {/* mt-2: 8px between View and the first detail. */}
-                <dl className={cn(STACKED, "mt-2")}>
+                <dl className={cn(STACK.sm.list, "mt-2")}>
                   <dt>URL</dt>
                   <dd className={`${STACKED_FULL} text-foreground`}>
                     {audit.startUrl}
@@ -134,23 +132,27 @@ function AuditHistoryTable({
                 </dl>
               </TableCell>
               {/* Customer data: the URL wraps in full, never cut off. */}
-              <TableCell className={cn(WIDE_ONLY, "[overflow-wrap:anywhere]")}>
+              <TableCell
+                className={cn(STACK.sm.column, "[overflow-wrap:anywhere]")}
+              >
                 {audit.startUrl}
               </TableCell>
-              <TableCell className={WIDE_ONLY}>
+              <TableCell className={STACK.sm.column}>
                 <StatusBadge status={audit.status} />
               </TableCell>
-              <TableCell className={cn(WIDE_ONLY, "text-right tabular-nums")}>
+              <TableCell
+                className={cn(STACK.sm.column, "text-right tabular-nums")}
+              >
                 {formatNumber(audit.pagesTotal || audit.pagesCrawled)}
               </TableCell>
-              <TableCell className={WIDE_ONLY}>
+              <TableCell className={STACK.sm.column}>
                 {audit.ranLighthouse ? (
                   <Badge variant="outline" size="sm">
                     Yes
                   </Badge>
                 ) : null}
               </TableCell>
-              <TableCell className={WIDE_ONLY}>
+              <TableCell className={STACK.sm.column}>
                 <HistoryActions
                   projectId={projectId}
                   auditId={audit.id}

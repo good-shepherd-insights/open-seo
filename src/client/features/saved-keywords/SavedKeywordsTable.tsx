@@ -13,13 +13,8 @@ import {
   useSelectionAnchor,
 } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
-import {
-  formatRunDay,
-  STACKED,
-  STACKED_SELECT,
-  StackedSortRow,
-  WIDE_ONLY,
-} from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/features/dashboard/cardParts";
+import { STACK, STACKED_SELECT } from "@/client/components/table/stacked";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { IntentBadge } from "@/client/features/keywords/components";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
@@ -30,10 +25,11 @@ const columnHelper = createColumnHelper<SavedKeywordRow>();
 
 // Phones show only the keyword, with these values stacked under it.
 const RIGHT_ALIGNED = {
-  headerClassName: `${WIDE_ONLY} text-right`,
-  cellClassName: `${WIDE_ONLY} text-right tabular-nums`,
+  hiddenWhenStacked: true,
+  headerClassName: "text-right",
+  cellClassName: "text-right tabular-nums",
 };
-const WIDE = { headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY };
+const WIDE = { hiddenWhenStacked: true };
 
 const formatCpc = (value: number | null) =>
   value == null ? "-" : `$${value.toFixed(2)}`;
@@ -82,7 +78,7 @@ export function SavedKeywordsTable({
               {getValue()}
             </span>
             {/* Phones: the values stack under the keyword instead of scrolling sideways. */}
-            <dl className={STACKED}>
+            <dl className={STACK.sm.list}>
               <dt>Volume</dt>
               <dd className="tabular-nums">
                 {formatSavedKeywordNumber(row.original.searchVolume)}
@@ -153,8 +149,9 @@ export function SavedKeywordsTable({
         ),
         cell: ({ getValue }) => <ScoreBadge value={getValue()} />,
         meta: {
-          headerClassName: `${WIDE_ONLY} text-right`,
-          cellClassName: `${WIDE_ONLY} text-right`,
+          hiddenWhenStacked: true,
+          headerClassName: "text-right",
+          cellClassName: "text-right",
         },
       }),
       columnHelper.accessor("intent", {
@@ -171,8 +168,8 @@ export function SavedKeywordsTable({
         cell: ({ row }) => <TagList tags={row.original.tags} />,
         enableSorting: false,
         meta: {
-          headerClassName: WIDE_ONLY,
-          cellClassName: `${WIDE_ONLY} min-w-40 max-w-64`,
+          hiddenWhenStacked: true,
+          cellClassName: "min-w-40 max-w-64",
         },
       }),
       columnHelper.accessor("fetchedAt", {
@@ -214,12 +211,7 @@ export function SavedKeywordsTable({
         title: "No saved keywords yet",
         description: "Use the Keyword Research page to find and save keywords.",
       }}
-      toolbar={
-        <>
-          {toolbar}
-          <StackedSortRow table={table} />
-        </>
-      }
+      toolbar={toolbar}
       footer={footer}
     />
   );

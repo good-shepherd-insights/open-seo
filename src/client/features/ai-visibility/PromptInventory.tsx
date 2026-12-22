@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import { WIDE_ONLY } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { PromptActionsMenu } from "./PromptActions";
 import { RenameTopicDialog } from "./RenameTopicDialog";
 import { StackedResults, WideResultCells } from "./PromptResultCells";
@@ -89,11 +89,11 @@ export function PromptInventory({
         <TableHeader>
           <TableRow>
             <TableHead className="w-full">Prompts by topic</TableHead>
-            <TableHead className={WIDE_ONLY}>Engines</TableHead>
-            <TableHead className={WIDE_ONLY}>Competitors named</TableHead>
-            <TableHead className={WIDE_ONLY}>Brand mentions</TableHead>
-            <TableHead className={WIDE_ONLY}>Owned citations</TableHead>
-            <TableHead className={WIDE_ONLY}>
+            <TableHead className={STACK.sm.column}>Engines</TableHead>
+            <TableHead className={STACK.sm.column}>Competitors named</TableHead>
+            <TableHead className={STACK.sm.column}>Brand mentions</TableHead>
+            <TableHead className={STACK.sm.column}>Owned citations</TableHead>
+            <TableHead className={STACK.sm.column}>
               <span className="sr-only">Manage tracking</span>
             </TableHead>
           </TableRow>
@@ -180,7 +180,7 @@ export function PromptInventory({
                   </div>
                 </TableCell>
                 <WideResultCells rows={topicRows} loading={loading} />
-                <TableCell className={WIDE_ONLY}>
+                <TableCell className={STACK.sm.column}>
                   <div className="flex justify-end">{topicMenu}</div>
                 </TableCell>
               </TableRow>
@@ -296,7 +296,7 @@ export function PromptInventory({
                         className={dim}
                       />
                       <TableCell
-                        className={WIDE_ONLY}
+                        className={STACK.sm.column}
                         onClick={(event) => event.stopPropagation()}
                       >
                         <div className="flex justify-end">{promptMenu}</div>

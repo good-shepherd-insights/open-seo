@@ -33,7 +33,7 @@ import {
   METRIC_LABELS,
   SPLIT_LABELS,
 } from "@/client/features/visitors/visitorsLabels";
-import { STACKED } from "@/client/features/dashboard/cardParts";
+import { STACK } from "@/client/components/table/stacked";
 import { runGa4BuilderReport } from "@/serverFunctions/ga4";
 import {
   GA4_BUILDER_DAYS,
@@ -75,11 +75,6 @@ function cellValue(splitBy: Ga4BuilderReport["splitBy"], value: string) {
   }
   return value || "(not set)";
 }
-
-// Up to five counts beside a page address don't fit at sm (640px), so this
-// table stacks up to md instead of sm.
-const WIDE_FROM_MD = "hidden md:table-cell";
-const STACKED_TO_MD = "sm:grid md:hidden";
 
 /** Pick metrics, a split and dates; nothing is read until Run. */
 export function ReportBuilderCard({
@@ -301,10 +296,11 @@ export function ReportBuilderCard({
                       <TableHead>
                         {SPLIT_LABELS[result.splitBy].label}
                       </TableHead>
+                      {/* Up to five counts beside a page address don't fit at sm (640px), so this table stacks up to md. */}
                       {result.metrics.map((metric) => (
                         <TableHead
                           key={metric}
-                          className={cn("text-right", WIDE_FROM_MD)}
+                          className={cn("text-right", STACK.md.column)}
                         >
                           {METRIC_LABELS[metric].label}
                         </TableHead>
@@ -317,7 +313,7 @@ export function ReportBuilderCard({
                         <TableCell className="max-w-96 [overflow-wrap:anywhere]">
                           {cellValue(result.splitBy, row.value)}
                           {/* Below md, the split value only, with its counts stacked under it. */}
-                          <dl className={cn(STACKED, STACKED_TO_MD)}>
+                          <dl className={STACK.md.list}>
                             {result.metrics.map((metric) => (
                               <Fragment key={metric}>
                                 <dt>{METRIC_LABELS[metric].label}</dt>
@@ -333,7 +329,7 @@ export function ReportBuilderCard({
                             key={metric}
                             className={cn(
                               "text-right tabular-nums",
-                              WIDE_FROM_MD,
+                              STACK.md.column,
                             )}
                           >
                             {row.metrics[metric]?.toLocaleString() ?? "–"}

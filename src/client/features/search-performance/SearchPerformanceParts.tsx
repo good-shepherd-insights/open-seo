@@ -12,7 +12,6 @@ import {
   TableBulkActionButton,
 } from "@/client/components/table/TableBulkActionBar";
 import { TablePagination } from "@/client/components/table/TablePagination";
-import { StackedSortRow } from "@/client/features/dashboard/cardParts";
 import { Button } from "@/client/components/ui/button";
 import {
   buildDimensionColumns,
@@ -264,7 +263,6 @@ export function StrikingDistanceTable({
         </p>
         <DataTable
           table={table}
-          toolbar={<StackedSortRow table={table} />}
           isFiltered={isFiltered && !isPastEnd}
           onClearFilters={onClearFilters}
           empty={

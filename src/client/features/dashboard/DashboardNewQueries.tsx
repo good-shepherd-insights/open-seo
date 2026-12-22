@@ -20,13 +20,8 @@ import {
 } from "@/client/components/ui/table";
 import { getDashboardEmergingQueries } from "@/serverFunctions/dashboard";
 import { Freshness } from "./siteTabParts";
-import {
-  CardTable,
-  gscPropertyLabel,
-  cardOpenToolClass,
-  STACKED,
-  WIDE_ONLY,
-} from "./cardParts";
+import { CardTable, gscPropertyLabel, cardOpenToolClass } from "./cardParts";
+import { STACK } from "@/client/components/table/stacked";
 
 export function DashboardNewQueries({
   projectId,
@@ -102,10 +97,10 @@ export function DashboardNewQueries({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Keyword</TableHead>
-                    <TableHead className={`${WIDE_ONLY} text-right`}>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
                       Impressions
                     </TableHead>
-                    <TableHead className={`${WIDE_ONLY} text-right`}>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
                       Clicks
                     </TableHead>
                   </TableRow>
@@ -116,7 +111,7 @@ export function DashboardNewQueries({
                       <TableCell className="font-medium">
                         {row.query}
                         {/* Phones: the numbers stack under the keyword instead of scrolling sideways. */}
-                        <dl className={STACKED}>
+                        <dl className={STACK.sm.list}>
                           <dt>Impressions</dt>
                           <dd className="tabular-nums">
                             {row.impressions.toLocaleString()}
@@ -128,12 +123,12 @@ export function DashboardNewQueries({
                         </dl>
                       </TableCell>
                       <TableCell
-                        className={`${WIDE_ONLY} text-right tabular-nums`}
+                        className={`${STACK.sm.column} text-right tabular-nums`}
                       >
                         {row.impressions.toLocaleString()}
                       </TableCell>
                       <TableCell
-                        className={`${WIDE_ONLY} text-right tabular-nums`}
+                        className={`${STACK.sm.column} text-right tabular-nums`}
                       >
                         {row.clicks.toLocaleString()}
                       </TableCell>
