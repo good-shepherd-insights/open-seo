@@ -5,6 +5,12 @@ import { AgentWalletService } from "./AgentWalletService";
 
 const insert = vi.hoisted(() => vi.fn());
 
+// The smart-wallet fallback reads the chain (sepolia.base.org) with retries; a
+// plain key never passes it, so answer "not signed" without the network.
+vi.mock("viem", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  createPublicClient: () => ({ verifyMessage: async () => false }),
+}));
 vi.mock("@/db", () => ({ withTenant: vi.fn() }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {},
