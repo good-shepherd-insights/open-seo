@@ -1389,11 +1389,8 @@ export function SiteAuditReportDocument({
         const severity = severityOf(issue.issueType, issue.severity);
         return [
           pathOf(issue.pageUrl),
-          <span
-            key="i"
-            style={{ display: "inline-flex", alignItems: "baseline", gap: 5 }}
-          >
-            <i className="dot" style={{ background: SEVC[severity] }} />
+          <span key="i" className="is">
+            <i className={`dot ${severity}`} />
             {titleOf(issue.issueType)}
           </span>,
           describeIssue(
@@ -1480,6 +1477,11 @@ export function SiteAuditReportDocument({
 
   return (
     <>
+      {/* Classes, not inline styles, for what repeats on every issue-log row:
+          a saved report has a byte limit. */}
+      <style>
+        {`.wp-doc .is{display:inline-flex;align-items:baseline;gap:5px}${SEVERITIES.map((severity) => `.wp-doc .dot.${severity}{background:${SEVC[severity]}}`).join("")}`}
+      </style>
       {docPages.map((page, index) => (
         <Sheet key={page.title}>
           <div className="hd">
