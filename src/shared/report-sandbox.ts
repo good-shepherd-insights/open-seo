@@ -1,3 +1,5 @@
+import onestLatin from "../public/fonts/onest-latin-variable.woff2?inline";
+
 // The report sandbox lives here so the two halves cannot drift: the header
 // `/r/<reportId>` serves, and the `sandbox` attribute the in-app viewer puts on
 // the iframe pointing at that same document. A report is a full HTML document
@@ -127,11 +129,34 @@ function withPrintScript(html: string): string {
  */
 function withWidgetScript(html: string, nonce: string, mapGrants: string[]) {
   // Grants are path-safe (see readMapGrant), so they need no escaping here.
-  const tag = `<script nonce="${nonce}" src="${REPORT_WIDGETS_SRC}" data-map-grants="${mapGrants.join(" ")}" defer></script>`;
+  return afterDoctype(
+    html,
+    `<script nonce="${nonce}" src="${REPORT_WIDGETS_SRC}" data-map-grants="${mapGrants.join(" ")}" defer></script>`,
+  );
+}
+
+function afterDoctype(html: string, tag: string) {
   const doctype = /^\s*<!doctype[^>]*>/i.exec(html);
   if (!doctype) return tag + html;
   const end = doctype.index + doctype[0].length;
   return html.slice(0, end) + tag + html.slice(end);
+}
+
+/**
+ * Defines Onest for a document that names it; any other document is served
+ * untouched. font-src allows only data: URLs, so the app's own documents (the
+ * audit report, the action plan, the domain overview) get it here, at serve
+ * time, rather than a copy in every stored report. Latin, weights 400-700.
+ * Placed after the doctype for the reason withWidgetScript is.
+ */
+function withOnest(html: string) {
+  if (!html.includes("Onest")) return html;
+  // Built here, not at module level, so the client bundle (which imports this
+  // file for REPORT_IFRAME_SANDBOX) can drop the font.
+  return afterDoctype(
+    html,
+    `<style>@font-face{font-family:Onest;src:url(${onestLatin}) format("woff2");font-weight:400 700}</style>`,
+  );
 }
 
 /**
@@ -154,7 +179,10 @@ export function reportDocumentResponse(
   // The widget only loads where it has a map to draw.
   const mapGrants = options.mapGrants ?? [];
   const nonce = mapGrants.length > 0 ? crypto.randomUUID() : undefined;
-  const document = nonce ? withWidgetScript(html, nonce, mapGrants) : html;
+  const withFont = withOnest(html);
+  const document = nonce
+    ? withWidgetScript(withFont, nonce, mapGrants)
+    : withFont;
   return new Response(options.print ? withPrintScript(document) : document, {
     status: 200,
     headers: {

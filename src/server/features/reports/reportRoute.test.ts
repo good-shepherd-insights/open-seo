@@ -67,6 +67,22 @@ describe("handleReportRequest", () => {
     );
   });
 
+  // The CSP allows fonts only as data: URLs, so the app's documents get Onest
+  // when served; a document that does not name it stays byte for byte (above).
+  it("defines Onest, after the doctype, for a document that uses it", async () => {
+    mocks.getReportHtml.mockResolvedValue(
+      '<!doctype html><html><body style="font-family:Onest">report</body></html>',
+    );
+
+    const body = await (
+      await handleReportRequest("report-1", request())
+    ).text();
+
+    expect(body).toMatch(
+      /^<!doctype html><style>@font-face\{font-family:Onest;src:url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\) format\("woff2"\);font-weight:400 700\}<\/style><html>/,
+    );
+  });
+
   // "Export" is one click only because the served document prints itself; the
   // script-src hash is what lets that one script run while the report's own
   // scripts stay blocked.
