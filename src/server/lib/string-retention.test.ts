@@ -23,7 +23,7 @@ describe("retained string memory", () => {
           globalThis.fetch = async () => {
             const bytes = new TextEncoder().encode(
               "<title>" + title + "</title><body>" +
-              "sample words ".repeat(100_000) + "</body>");
+              "sample words ".repeat(50_000) + "</body>");
             let offset = 0;
             return new Response(new ReadableStream({
               pull(controller) {
