@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
+import { cn } from "cn";
 import { ReportIllustration } from "@/client/components/EmptyIllustrations";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
@@ -16,6 +17,7 @@ import {
 } from "@/client/components/ui/table";
 import { formatCreatedBy } from "@/client/features/reports/shared";
 import { formatRelativeTime } from "@/client/lib/relative-time";
+import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
 import type { ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
 
@@ -54,49 +56,73 @@ export function ReportsList({
           <TableHeader>
             <TableRow>
               <TableHead>Title</TableHead>
-              <TableHead>Created by</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Updated</TableHead>
-              <TableHead />
+              <TableHead className={WIDE_ONLY}>Created by</TableHead>
+              <TableHead className={WIDE_ONLY}>Type</TableHead>
+              <TableHead className={WIDE_ONLY}>Updated</TableHead>
+              <TableHead className={WIDE_ONLY} />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {reports.map((report) => (
-              <TableRow key={report.id}>
-                <TableCell className="max-w-[420px]">
-                  <Link
-                    to="/p/$projectId/reports/$reportId"
-                    params={{ projectId, reportId: report.id }}
-                    className="font-medium hover:underline"
+            {reports.map((report) => {
+              const menu = (
+                <RowActionsMenu label={`Actions for ${report.title}`}>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => onDelete(report)}
                   >
-                    {report.title}
-                  </Link>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {formatCreatedBy(report)}
-                </TableCell>
-                {/* The template the report was written from, else the skill
+                    <Trash2 />
+                    Delete
+                  </DropdownMenuItem>
+                </RowActionsMenu>
+              );
+              return (
+                <TableRow key={report.id}>
+                  {/* Phones show only this cell: it ends on the card's content edge. */}
+                  <TableCell className="max-w-[420px] [overflow-wrap:anywhere] max-sm:pr-4">
+                    {/* Phones: the menu sits on the title's row, tops aligned. */}
+                    <div className="flex items-start justify-between gap-3">
+                      <Link
+                        to="/p/$projectId/reports/$reportId"
+                        params={{ projectId, reportId: report.id }}
+                        className="min-w-0 font-medium hover:underline"
+                      >
+                        {report.title}
+                      </Link>
+                      <span className="shrink-0 sm:hidden">{menu}</span>
+                    </div>
+                    {/* Phones: the report's details stack under its title instead of scrolling sideways. */}
+                    <dl className={STACKED}>
+                      <dt>Created by</dt>
+                      <dd>{formatCreatedBy(report)}</dd>
+                      <dt>Type</dt>
+                      <dd>{report.templateName ?? report.skill ?? "—"}</dd>
+                      <dt>Updated</dt>
+                      <dd>{formatRelativeTime(report.updatedAt)}</dd>
+                    </dl>
+                  </TableCell>
+                  <TableCell className={cn(WIDE_ONLY, "text-muted-foreground")}>
+                    {formatCreatedBy(report)}
+                  </TableCell>
+                  {/* The template the report was written from, else the skill
                     that produced it: what a reader needs to tell two reports
                     on the same site apart. */}
-                <TableCell className="text-muted-foreground">
-                  {report.templateName ?? report.skill ?? "—"}
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {formatRelativeTime(report.updatedAt)}
-                </TableCell>
-                <TableCell className="w-10 text-right">
-                  <RowActionsMenu label={`Actions for ${report.title}`}>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => onDelete(report)}
-                    >
-                      <Trash2 />
-                      Delete
-                    </DropdownMenuItem>
-                  </RowActionsMenu>
-                </TableCell>
-              </TableRow>
-            ))}
+                  <TableCell className={cn(WIDE_ONLY, "text-muted-foreground")}>
+                    {report.templateName ?? report.skill ?? "—"}
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      WIDE_ONLY,
+                      "whitespace-nowrap text-muted-foreground",
+                    )}
+                  >
+                    {formatRelativeTime(report.updatedAt)}
+                  </TableCell>
+                  <TableCell className={cn(WIDE_ONLY, "w-10 text-right")}>
+                    {menu}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </TableCard>

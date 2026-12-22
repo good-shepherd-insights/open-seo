@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
+import { cn } from "cn";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -11,6 +12,7 @@ import {
   listCrawlerCredentials,
 } from "@/serverFunctions/crawlerAccess";
 import { isCrawlerAccessExpired } from "@/shared/crawler-access";
+import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -102,25 +104,16 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Domain</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Added</TableHead>
-                    <TableHead>Expires</TableHead>
-                    <TableHead className="w-10" />
+                    <TableHead className={WIDE_ONLY}>Type</TableHead>
+                    <TableHead className={WIDE_ONLY}>Added</TableHead>
+                    <TableHead className={WIDE_ONLY}>Expires</TableHead>
+                    <TableHead className={cn(WIDE_ONLY, "w-10")} />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {credentials.map((credential) => (
-                    <TableRow key={credential.id}>
-                      <TableCell className="font-mono">
-                        {credential.host}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        Shopify signature
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {formatDate(credential.createdAt)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
+                  {credentials.map((credential) => {
+                    const expires = (
+                      <>
                         {credential.expiresAt
                           ? formatDate(credential.expiresAt)
                           : "Unknown"}
@@ -129,20 +122,60 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                             Expired
                           </Badge>
                         )}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Remove crawler access for ${credential.host}`}
-                          disabled={deleteMutation.isPending}
-                          onClick={() => deleteMutation.mutate(credential.id)}
+                      </>
+                    );
+                    const remove = (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Remove crawler access for ${credential.host}`}
+                        disabled={deleteMutation.isPending}
+                        onClick={() => deleteMutation.mutate(credential.id)}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    );
+                    return (
+                      <TableRow key={credential.id}>
+                        {/* Phones show only this cell: it ends on the card's content edge. */}
+                        <TableCell className="[overflow-wrap:anywhere] max-sm:pr-4">
+                          {/* Phones: the remove button sits on the domain's row, tops aligned. */}
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="min-w-0">{credential.host}</span>
+                            <span className="shrink-0 sm:hidden">{remove}</span>
+                          </div>
+                          {/* Phones: the details stack under the domain instead of scrolling sideways. */}
+                          <dl className={STACKED}>
+                            <dt>Type</dt>
+                            <dd>Shopify signature</dd>
+                            <dt>Added</dt>
+                            <dd>{formatDate(credential.createdAt)}</dd>
+                            <dt>Expires</dt>
+                            {/* The badge wraps under the date here: a gap, not its ml-2, keeps it aligned. */}
+                            <dd className="flex flex-wrap items-center gap-x-2 gap-y-1 [&>span]:ml-0">
+                              {expires}
+                            </dd>
+                          </dl>
+                        </TableCell>
+                        <TableCell
+                          className={cn(WIDE_ONLY, "text-muted-foreground")}
                         >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                          Shopify signature
+                        </TableCell>
+                        <TableCell
+                          className={cn(WIDE_ONLY, "text-muted-foreground")}
+                        >
+                          {formatDate(credential.createdAt)}
+                        </TableCell>
+                        <TableCell
+                          className={cn(WIDE_ONLY, "text-muted-foreground")}
+                        >
+                          {expires}
+                        </TableCell>
+                        <TableCell className={WIDE_ONLY}>{remove}</TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </TableCard>

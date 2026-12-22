@@ -52,7 +52,7 @@ const cardTableClass =
 // Labels get one fixed width, so values line up from row to row.
 export const WIDE_ONLY = "hidden sm:table-cell";
 export const STACKED =
-  "mt-1 grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground sm:hidden";
+  "mt-1 grid grid-cols-[6rem_1fr] items-baseline gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground sm:hidden";
 
 /**
  * A table on a card. Its scroll box reaches the card's edges, so a table too

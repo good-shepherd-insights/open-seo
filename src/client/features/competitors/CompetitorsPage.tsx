@@ -1,5 +1,5 @@
 /* eslint-disable max-lines, max-lines-per-function -- page-only orchestration stays colocated, as in DomainOverviewPage */
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { sort, sortBy } from "remeda";
 import { areaLabel } from "@/client/features/keywords/page/KeywordAreaField";
 import { PageHeader } from "@/client/components/PageHeader";
@@ -44,6 +44,8 @@ import {
   CardTable,
   formatRunDay,
   openToolClass,
+  STACKED,
+  WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
 import { formatNumber } from "@/client/features/keywords/utils";
 import { useContextUpdate } from "@/client/features/projects/project-context/shared";
@@ -216,17 +218,23 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
           </p>
 
           {rivals.length ? (
-            <CardTable>
+            // Phones show only the first cell: drop its px-2 right padding so the buttons end on the content edge.
+            <CardTable className="max-sm:[&_td:first-child]:pr-0">
               <TableHeader>
                 <TableRow>
                   <TableHead>Site</TableHead>
                   {METRICS.map((metric) => (
-                    <TableHead key={metric.key} className="text-right">
+                    <TableHead
+                      key={metric.key}
+                      className={cn(WIDE_ONLY, "text-right")}
+                    >
                       {metric.title}
                     </TableHead>
                   ))}
-                  <TableHead className="text-right">Last checked</TableHead>
-                  <TableHead className="w-24">
+                  <TableHead className={cn(WIDE_ONLY, "text-right")}>
+                    Last checked
+                  </TableHead>
+                  <TableHead className={cn(WIDE_ONLY, "w-24")}>
                     <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
@@ -243,66 +251,103 @@ export function CompetitorsPage({ projectId }: { projectId: string }) {
                     ),
                     (at) => at,
                   ).at(-1);
+                  const metricValue = (key: Metric) =>
+                    values[key] === null ? (
+                      <span className="text-muted-foreground">Not checked</span>
+                    ) : (
+                      formatNumber(values[key])
+                    );
+                  const actions = (
+                    <>
+                      <Link
+                        to="/p/$projectId/domain"
+                        params={{ projectId }}
+                        search={{
+                          domain: site.domain,
+                          loc: market.locationCode,
+                        }}
+                        className={openToolClass}
+                        aria-label={openLabel}
+                        title={openLabel}
+                      >
+                        {values.overviewAt ? <ArrowUpRight /> : <Play />}
+                      </Link>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className={openToolClass}
+                        aria-label={`Remove ${site.domain}`}
+                        title={`Remove ${site.domain}`}
+                        disabled={contextUpdate.isPending}
+                        onClick={() =>
+                          changeList({ removeCompetitors: [site.domain] })
+                        }
+                      >
+                        <X />
+                      </Button>
+                    </>
+                  );
                   return (
                     <TableRow key={site.domain}>
                       <TableCell className="font-medium">
-                        {site.domain}
+                        {/* Phones: the open and remove buttons sit on the site's row, tops aligned. */}
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="min-w-0">{site.domain}</span>
+                          {/* One line tall, so the 44px buttons centre on the domain's first line; the margin puts the ×'s ink on the content edge. */}
+                          <span className="-mr-4 flex h-lh shrink-0 items-center sm:hidden">
+                            {actions}
+                          </span>
+                        </div>
+                        {/* Phones: the numbers stack under the site instead of scrolling sideways. */}
+                        {last ? (
+                          <dl className={STACKED}>
+                            {METRICS.map((metric) => (
+                              <Fragment key={metric.key}>
+                                <dt>{metric.title}</dt>
+                                <dd className="whitespace-nowrap tabular-nums [overflow-wrap:normal]">
+                                  {metricValue(metric.key)}
+                                </dd>
+                              </Fragment>
+                            ))}
+                            <dt>Last checked</dt>
+                            <dd className="tabular-nums [overflow-wrap:normal]">
+                              {formatRunDay(last)}
+                            </dd>
+                          </dl>
+                        ) : (
+                          <p className="mt-1 text-xs font-normal text-muted-foreground sm:hidden">
+                            Not checked yet
+                          </p>
+                        )}
                       </TableCell>
                       {last ? (
                         <>
                           {METRICS.map((metric) => (
-                            <TableCell key={metric.key} className={numberCell}>
-                              {values[metric.key] === null ? (
-                                <span className="text-muted-foreground">
-                                  Not checked
-                                </span>
-                              ) : (
-                                formatNumber(values[metric.key])
-                              )}
+                            <TableCell
+                              key={metric.key}
+                              className={cn(WIDE_ONLY, numberCell)}
+                            >
+                              {metricValue(metric.key)}
                             </TableCell>
                           ))}
-                          <TableCell className={numberCell}>
+                          <TableCell className={cn(WIDE_ONLY, numberCell)}>
                             {formatRunDay(last)}
                           </TableCell>
                         </>
                       ) : (
                         <TableCell
                           colSpan={METRICS.length + 1}
-                          className="text-right text-muted-foreground"
+                          className={cn(
+                            WIDE_ONLY,
+                            "text-right text-muted-foreground",
+                          )}
                         >
                           Not checked yet
                         </TableCell>
                       )}
-                      <TableCell>
-                        <span className="flex justify-end">
-                          <Link
-                            to="/p/$projectId/domain"
-                            params={{ projectId }}
-                            search={{
-                              domain: site.domain,
-                              loc: market.locationCode,
-                            }}
-                            className={openToolClass}
-                            aria-label={openLabel}
-                            title={openLabel}
-                          >
-                            {values.overviewAt ? <ArrowUpRight /> : <Play />}
-                          </Link>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className={openToolClass}
-                            aria-label={`Remove ${site.domain}`}
-                            title={`Remove ${site.domain}`}
-                            disabled={contextUpdate.isPending}
-                            onClick={() =>
-                              changeList({ removeCompetitors: [site.domain] })
-                            }
-                          >
-                            <X />
-                          </Button>
-                        </span>
+                      <TableCell className={WIDE_ONLY}>
+                        <span className="flex justify-end">{actions}</span>
                       </TableCell>
                     </TableRow>
                   );
@@ -767,12 +812,16 @@ function Rankings({
           ? ` Your best ${rankings.rows.length} of ${rankings.trackedCount} keywords.`
           : ""}
       </p>
-      <CardTable>
+      {/* Phones show only the first cell: drop its px-2 right padding so the ranks end on the content edge. */}
+      <CardTable className="max-sm:[&_td:first-child]:pr-0">
         <TableHeader>
           <TableRow>
             <TableHead>Keyword</TableHead>
             {sites.map((site) => (
-              <TableHead key={site.domain} className="text-right">
+              <TableHead
+                key={site.domain}
+                className={cn(WIDE_ONLY, "text-right")}
+              >
                 {site.domain}
               </TableHead>
             ))}
@@ -781,9 +830,27 @@ function Rankings({
         <TableBody>
           {rankings.rows.map((row) => (
             <TableRow key={row.keyword}>
-              <TableCell>{row.keyword}</TableCell>
+              <TableCell>
+                {row.keyword}
+                {/* Phones: every site's rank in one list under the keyword, your site first; domains get the width to wrap in full. */}
+                <dl className={cn(STACKED, "grid-cols-[minmax(0,1fr)_auto]")}>
+                  {sites.map((site) => (
+                    <Fragment key={site.domain}>
+                      <dt className="[overflow-wrap:anywhere]">
+                        {site.domain}
+                      </dt>
+                      <dd className="text-right tabular-nums">
+                        {cell(site, row)}
+                      </dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              </TableCell>
               {sites.map((site) => (
-                <TableCell key={site.domain} className={numberCell}>
+                <TableCell
+                  key={site.domain}
+                  className={cn(WIDE_ONLY, numberCell)}
+                >
                   {cell(site, row)}
                 </TableCell>
               ))}

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { AuditChecksIllustration } from "@/client/components/EmptyIllustrations";
@@ -20,6 +21,8 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { formatDate, StatusBadge } from "@/client/features/audit/shared";
+import { formatNumber } from "@/client/features/keywords/utils";
+import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
 
 type AuditHistory = Awaited<ReturnType<typeof getAuditHistory>>;
 
@@ -76,36 +79,74 @@ function AuditHistoryTable({
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>
-            <TableHead>URL</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Pages</TableHead>
-            <TableHead>Lighthouse</TableHead>
-            <TableHead />
+            <TableHead className={WIDE_ONLY}>URL</TableHead>
+            <TableHead className={WIDE_ONLY}>Status</TableHead>
+            <TableHead className={cn(WIDE_ONLY, "text-right")}>Pages</TableHead>
+            <TableHead className={WIDE_ONLY}>Lighthouse</TableHead>
+            <TableHead className={WIDE_ONLY} />
           </TableRow>
         </TableHeader>
         <TableBody>
           {history.map((audit) => (
             <TableRow key={audit.id} className="group">
-              <TableCell className="text-xs text-muted-foreground">
-                {formatDate(audit.startedAt)}
+              {/* Phones show only this cell: it ends on the card's content edge. */}
+              <TableCell className="text-xs text-muted-foreground max-sm:pr-4 sm:whitespace-nowrap">
+                {/* Phones: the actions sit on the date's row, tops aligned. */}
+                <div className="flex items-start justify-between gap-3">
+                  {formatDate(audit.startedAt)}
+                  {/* One line tall: View and the menu centre on the date's line. */}
+                  <div className="flex h-lh shrink-0 items-center text-foreground sm:hidden">
+                    <HistoryActions
+                      projectId={projectId}
+                      auditId={audit.id}
+                      onDelete={onDelete}
+                    />
+                  </div>
+                </div>
+                {/* Phones: the audit's details stack under its date instead of scrolling sideways. */}
+                <dl className={STACKED}>
+                  <dt>URL</dt>
+                  <dd className="text-foreground [overflow-wrap:anywhere]">
+                    {audit.startUrl}
+                  </dd>
+                  <dt>Status</dt>
+                  <dd>
+                    <StatusBadge status={audit.status} />
+                  </dd>
+                  <dt>Pages</dt>
+                  <dd className="tabular-nums">
+                    {formatNumber(audit.pagesTotal || audit.pagesCrawled)}
+                  </dd>
+                  {audit.ranLighthouse ? (
+                    <>
+                      <dt>Lighthouse</dt>
+                      <dd>
+                        <Badge variant="outline" size="sm">
+                          Yes
+                        </Badge>
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
               </TableCell>
-              <TableCell className="max-w-[220px] truncate">
+              {/* Customer data: the URL wraps in full, never cut off. */}
+              <TableCell className={cn(WIDE_ONLY, "[overflow-wrap:anywhere]")}>
                 {audit.startUrl}
               </TableCell>
-              <TableCell>
+              <TableCell className={WIDE_ONLY}>
                 <StatusBadge status={audit.status} />
               </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {audit.pagesTotal || audit.pagesCrawled}
+              <TableCell className={cn(WIDE_ONLY, "text-right tabular-nums")}>
+                {formatNumber(audit.pagesTotal || audit.pagesCrawled)}
               </TableCell>
-              <TableCell>
+              <TableCell className={WIDE_ONLY}>
                 {audit.ranLighthouse ? (
                   <Badge variant="outline" size="sm">
                     Yes
                   </Badge>
                 ) : null}
               </TableCell>
-              <TableCell>
+              <TableCell className={WIDE_ONLY}>
                 <HistoryActions
                   projectId={projectId}
                   auditId={audit.id}

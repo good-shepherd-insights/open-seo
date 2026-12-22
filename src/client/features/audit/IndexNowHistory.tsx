@@ -10,7 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import { CardTable } from "@/client/features/dashboard/cardParts";
+import {
+  CardTable,
+  STACKED,
+  WIDE_ONLY,
+} from "@/client/features/dashboard/cardParts";
 import { formatWhen } from "@/client/features/google-writes/useWriteGrant";
 import { getIndexNowHistory } from "@/serverFunctions/indexnow";
 import { PRODUCT_NAME } from "@/shared/branding";
@@ -77,36 +81,56 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
       ) : null}
       {rows.length > 0 ? (
         <>
-          <CardTable className="min-w-[560px]">
+          {/* Phones show only the first cell: drop its px-2 right padding so the stack reaches the content edge. */}
+          <CardTable className="max-sm:[&_td:first-child]:pr-0">
             <TableHeader>
               <TableRow>
                 <TableHead>Sent</TableHead>
-                <TableHead className="text-right">Pages</TableHead>
-                <TableHead>Sent by</TableHead>
-                <TableHead>Result</TableHead>
+                <TableHead className={cn(WIDE_ONLY, "text-right")}>
+                  Pages
+                </TableHead>
+                <TableHead className={WIDE_ONLY}>Sent by</TableHead>
+                <TableHead className={WIDE_ONLY}>Result</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((row) => {
                 const [label, tone] = outcomeWords(row.outcome, row.retryAt);
+                const pages = row.urlCount.toLocaleString();
+                const result = (
+                  <Badge
+                    variant={tone}
+                    className="h-auto min-h-6 py-1 whitespace-normal"
+                  >
+                    {label}
+                  </Badge>
+                );
                 return (
                   <TableRow key={row.id}>
                     <TableCell className={cell}>
                       {formatWhen(row.createdAt)}
+                      {/* Phones: the values stack under the date instead of scrolling sideways. */}
+                      <dl className={STACKED}>
+                        <dt>Pages</dt>
+                        <dd className="tabular-nums">{pages}</dd>
+                        <dt>Sent by</dt>
+                        <dd>{SOURCE_WORDS[row.source]}</dd>
+                        <dt>Result</dt>
+                        <dd>{result}</dd>
+                      </dl>
                     </TableCell>
-                    <TableCell className={cn(cell, "text-right tabular-nums")}>
-                      {row.urlCount.toLocaleString()}
+                    <TableCell
+                      className={cn(WIDE_ONLY, cell, "text-right tabular-nums")}
+                    >
+                      {pages}
                     </TableCell>
-                    <TableCell className={cell}>
+                    <TableCell className={cn(WIDE_ONLY, cell)}>
                       {SOURCE_WORDS[row.source]}
                     </TableCell>
-                    <TableCell className={cn(cell, "whitespace-normal")}>
-                      <Badge
-                        variant={tone}
-                        className="h-auto min-h-6 py-1 whitespace-normal"
-                      >
-                        {label}
-                      </Badge>
+                    <TableCell
+                      className={cn(WIDE_ONLY, cell, "whitespace-normal")}
+                    >
+                      {result}
                     </TableCell>
                   </TableRow>
                 );

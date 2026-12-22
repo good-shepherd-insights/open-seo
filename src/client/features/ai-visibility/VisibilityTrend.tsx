@@ -22,6 +22,7 @@ import {
   DEFAULT_AI_TREND_DAYS,
 } from "./shared";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
+import { STACKED, WIDE_ONLY } from "@/client/features/dashboard/cardParts";
 
 const periods = [
   { value: "7", icon: null, label: "7d" },
@@ -168,9 +169,18 @@ function TrendSummary({ trend }: { trend: AiTrend }) {
         }))
       : []),
   ];
+  const value = (metric: AiTrendMetric, all: boolean) => (
+    <span className="flex items-baseline gap-2 tabular-nums">
+      <span className={all ? "text-lg font-semibold" : "font-medium"}>
+        {rate(metric.current)}
+      </span>
+      <Change metric={metric} />
+    </span>
+  );
   return (
     <Table>
-      <TableHeader>
+      {/* Phones: the header is hidden; each row labels its own values. */}
+      <TableHeader className="max-sm:hidden">
         <TableRow>
           <TableHead />
           <TableHead className="text-right">Brand mentions</TableHead>
@@ -180,21 +190,22 @@ function TrendSummary({ trend }: { trend: AiTrend }) {
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.key}>
-            <TableCell>{row.label}</TableCell>
+            <TableCell>
+              {row.label}
+              {/* Phones: the rates stack under the engine instead of scrolling sideways. */}
+              <dl className={STACKED}>
+                <dt>Brand mentions</dt>
+                <dd>{value(row.mentions, false)}</dd>
+                <dt>Owned citations</dt>
+                <dd>{value(row.citations, false)}</dd>
+              </dl>
+            </TableCell>
             {[row.mentions, row.citations].map((metric, index) => (
-              <TableCell key={index} className="text-right">
-                <span className="flex items-baseline justify-end gap-2 tabular-nums">
-                  <span
-                    className={cn(
-                      row.key === "all"
-                        ? "text-lg font-semibold"
-                        : "font-medium",
-                    )}
-                  >
-                    {rate(metric.current)}
-                  </span>
-                  <Change metric={metric} />
-                </span>
+              <TableCell
+                key={index}
+                className={cn(WIDE_ONLY, "text-right [&>span]:justify-end")}
+              >
+                {value(metric, row.key === "all")}
               </TableCell>
             ))}
           </TableRow>
