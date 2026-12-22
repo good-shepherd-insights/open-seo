@@ -144,48 +144,39 @@ export function OverviewCardGrid({
     ...new Set([...base, ...overviewCardIdSchema.options]),
   ];
 
+  // One tree while the saved order loads and after: swapping trees remounted
+  // every card, closing whatever was open in it (such as SAM's tray).
+  const locked = orderQuery.isPending || orderQuery.isError || save.isPending;
+
   const moveCard = (from: number, to: number) => {
     const next = [...visibleIds];
     next.splice(to, 0, ...next.splice(from, 1));
     save.mutate(mergeOverviewCardOrder(completeOrder, next));
   };
 
-  if (orderQuery.isPending) {
-    return (
-      <div className="grid gap-5 lg:grid-cols-2" aria-busy>
-        {ordered.map((card) => (
-          <div
-            key={card.key}
-            className="[&_[data-slot=card-header]]:pl-12 max-sm:[&_[data-slot=card-title]]:flex-nowrap"
-          >
-            {card.node}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   return (
     <DragDropProvider
       sensors={sensors}
       onDragEnd={(event) => {
-        if (event.canceled || save.isPending) return;
+        if (event.canceled || locked) return;
         const { source } = event.operation;
         if (!isSortable(source) || source.initialIndex === source.index) return;
         moveCard(source.initialIndex, source.index);
       }}
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div
+        className="grid grid-cols-1 gap-5 lg:grid-cols-2"
+        aria-busy={orderQuery.isPending}
+      >
         {ordered.map((card, index) => (
           <SortableCard
             key={card.key}
             card={card}
             index={index}
-            disabled={save.isPending || orderQuery.isError}
+            disabled={locked}
             onMove={(step) => {
               const to = index + step;
-              if (save.isPending || orderQuery.isError || !ordered[to])
-                return false;
+              if (locked || !ordered[to]) return false;
               moveCard(index, to);
               setMoved(
                 `${CARD_NAMES[card.key]} moved to position ${to + 1} of ${ordered.length}.`,
