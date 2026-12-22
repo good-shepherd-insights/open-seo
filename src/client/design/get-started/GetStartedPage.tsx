@@ -308,7 +308,7 @@ export function GetStartedPage({ projectId }: { projectId: string }) {
               <Button
                 type="button"
                 variant="link"
-                className="h-11 px-3.5 text-(--body) underline underline-offset-4"
+                className="h-11 border-0 px-0 text-(--body) underline underline-offset-4"
                 onClick={skip}
               >
                 Skip this step

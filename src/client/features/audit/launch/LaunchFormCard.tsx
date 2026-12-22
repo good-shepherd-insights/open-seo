@@ -87,7 +87,8 @@ export function LaunchFormCard({
 
               return (
                 <Input
-                  className="lg:col-span-7"
+                  // Phones: the suggestion chip sits right under this field.
+                  className="max-lg:-order-2 lg:col-span-7"
                   aria-label="Site URL"
                   aria-invalid={urlError ? true : undefined}
                   placeholder="https://example.com"
@@ -135,7 +136,7 @@ export function LaunchFormCard({
           <launchForm.Subscribe selector={(state) => state.values.url}>
             {(url) =>
               domain && url !== `https://${domain}` ? (
-                <div className="lg:col-span-12">
+                <div className="max-lg:-order-1 lg:col-span-12">
                   <SuggestionChips
                     items={[`https://${domain}`]}
                     onPick={(site) => {
