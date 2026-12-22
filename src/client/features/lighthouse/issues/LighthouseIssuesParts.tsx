@@ -159,23 +159,26 @@ export function LighthouseIssuesToolbar({
           categoryCounts={categoryCounts}
           onCategoryChange={onCategoryChange}
         />
-        <ExportMenu
-          actions={["sheets", "csv", "copy-json", "json"]}
-          busy={isBusy}
-          scopes={scopes}
-          onExport={(action, scopeId) => {
-            const scope = scopes.find((item) => item.id === scopeId);
-            if (!scope) return;
-            if (action === "copy-json") onCopy(scope.payload, scope.copied);
-            else if (action === "json") onExport(scope.payload);
-            else
-              onExportRows(
-                action,
-                scope.issues,
-                scopeId === "all" ? "all" : "current",
-              );
-          }}
-        />
+        {/* Same 8px inset as the tab text has inside its trigger, so the ink gaps match. */}
+        <div className="py-2">
+          <ExportMenu
+            actions={["sheets", "csv", "copy-json", "json"]}
+            busy={isBusy}
+            scopes={scopes}
+            onExport={(action, scopeId) => {
+              const scope = scopes.find((item) => item.id === scopeId);
+              if (!scope) return;
+              if (action === "copy-json") onCopy(scope.payload, scope.copied);
+              else if (action === "json") onExport(scope.payload);
+              else
+                onExportRows(
+                  action,
+                  scope.issues,
+                  scopeId === "all" ? "all" : "current",
+                );
+            }}
+          />
+        </div>
       </div>
     </div>
   );
@@ -197,7 +200,7 @@ function CategoryTabs({
     >
       <TabsList
         variant="line"
-        className="h-auto! flex-wrap justify-start gap-x-4 p-0 *:flex-none *:px-0"
+        className="h-auto! flex-wrap justify-start gap-x-4 gap-y-1.25 p-0 *:flex-none *:px-0"
       >
         {categoryTabs.map((tab) => (
           <TabsTrigger key={tab} value={tab}>

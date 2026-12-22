@@ -98,7 +98,7 @@ export function CostEstimate({
     <div className="space-y-0.5 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
       {hosted && (
         <div>
-          <span className="font-mono font-semibold text-foreground">
+          <span className="tabular-nums font-semibold text-foreground">
             up to {copiedCost ?? costPerKeyword} credits
           </span>{" "}
           {copiedCost !== null
@@ -110,7 +110,7 @@ export function CostEstimate({
       {hosted && schedule !== "manual" && (
         <div>
           {keywordsLabel} would cost up to{" "}
-          <span className="font-mono font-semibold text-foreground">
+          <span className="tabular-nums font-semibold text-foreground">
             {(copiedCost ?? costPerKeyword * 50) * checksPerMonth} credits
           </span>
           /month

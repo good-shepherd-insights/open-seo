@@ -60,7 +60,7 @@ export function RankTrackingDetailHeader({
   const analyze = useAnalyzeWithSam("Rankings");
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-4 pt-4 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-4 py-4">
         <div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="text-lg font-semibold">{config.domain}</h2>
@@ -136,7 +136,8 @@ export function RankTrackingDetailHeader({
               size="sm"
               aria-label="Comparison period"
               title="Comparison period"
-              className="text-xs"
+              // As tall as the sibling sm buttons (theme.css: 36px, 44px on touch).
+              className="text-xs data-[size=sm]:h-9 pointer-coarse:data-[size=sm]:h-11"
             >
               <SelectValue />
             </SelectTrigger>

@@ -302,7 +302,7 @@ export function KeywordTrendModal({
                                   </TooltipContent>
                                 </Tooltip>
                               ) : (
-                                <span className="font-mono text-sm">
+                                <span className="tabular-nums text-sm">
                                   {r.position}
                                 </span>
                               )}
@@ -317,7 +317,7 @@ export function KeywordTrendModal({
                                   <span aria-hidden className="opacity-0">
                                     →
                                   </span>
-                                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
+                                  <span className="rounded bg-muted px-1.5 py-0.5 tabular-nums text-xs font-semibold text-muted-foreground">
                                     {r.position}
                                   </span>
                                 </span>

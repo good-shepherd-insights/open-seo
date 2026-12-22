@@ -125,8 +125,9 @@ function TrackerContent({
   const analyze = useAnalyzeWithSam("Local rank tracker");
   return (
     <div className="space-y-3">
-      <Card className="min-w-0 gap-0 py-0">
-        <div className="flex flex-col justify-between gap-2 px-4 pt-4 pb-3 sm:flex-row sm:items-start">
+      {/* Clips like overflow-hidden without becoming a scroll box, so the map can stick. */}
+      <Card className="min-w-0 gap-0 overflow-clip py-0">
+        <div className="flex flex-col justify-between gap-2 px-4 py-4 lg:flex-row lg:items-start">
           <div className="min-w-0 space-y-1">
             <h2 className="text-lg font-semibold">{tracker.title}</h2>
             <p className="text-xs text-muted-foreground">{tracker.address}</p>
@@ -134,7 +135,7 @@ function TrackerContent({
               {localAreaLabel(tracker, unit)} · Mobile
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
             {analyze.button}
             <Button
               size="sm"
@@ -243,7 +244,8 @@ function TrackerContent({
             </span>
           )}
         </div>
-        <div className="p-4">
+        {/* No inset: the table runs edge to edge in this card. */}
+        <div>
           <LocalKeywordsTable
             data={data}
             history={history}
@@ -292,7 +294,7 @@ function TrackerContent({
             <>
               {" "}
               Costs up to{" "}
-              <span className="font-mono font-semibold text-foreground">
+              <span className="tabular-nums font-semibold text-foreground">
                 {estimate.costCredits} credits
               </span>
               .

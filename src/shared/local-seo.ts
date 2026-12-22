@@ -119,3 +119,6 @@ export function localPointLabel(point: RankedPoint) {
     ? "Not in returned top 20"
     : `Not found · ${point.resultsCount ?? 0} listings returned`;
 }
+
+/** A Google rating, always with one decimal: "4.0", "4.7". */
+export const formatRating = (rating: number) => rating.toFixed(1);

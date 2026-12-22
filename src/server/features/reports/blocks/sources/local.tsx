@@ -25,7 +25,7 @@ import {
   type ReportContext,
   type Resolved,
 } from "@/server/features/reports/blocks/types";
-import { LocalScanStatus } from "@/shared/local-seo";
+import { formatRating, LocalScanStatus } from "@/shared/local-seo";
 import type { ReportBlock } from "@/shared/report-blocks";
 
 /*
@@ -446,7 +446,7 @@ export function localCompetitors(block: ReportBlock, ctx: ReportContext) {
         ...(resolved.facts ?? []),
         ...rows.map(
           (b) =>
-            `${b.title}${b.me ? " (you)" : ""}: ${b.rating ?? "–"} stars, ${b.reviews ?? "–"} reviews, average Maps rank ${b.avg === null ? "–" : num(b.avg, 1)} for "${keyword}".`,
+            `${b.title}${b.me ? " (you)" : ""}: ${b.rating === null ? "–" : formatRating(b.rating)} stars, ${b.reviews ?? "–"} reviews, average Maps rank ${b.avg === null ? "–" : num(b.avg, 1)} for "${keyword}".`,
         ),
       ],
       body: (
@@ -458,7 +458,7 @@ export function localCompetitors(block: ReportBlock, ctx: ReportContext) {
             {
               header: "Rating",
               right: true,
-              cell: (b) => (b.rating === null ? "–" : num(b.rating, 1)),
+              cell: (b) => (b.rating === null ? "–" : formatRating(b.rating)),
             },
             {
               header: "Reviews",
@@ -494,7 +494,7 @@ export function businessCard(block: ReportBlock, ctx: ReportContext) {
             {t.address ? <p className="m">{t.address}</p> : null}
             {mine ? (
               <p>
-                {mine.rating === null ? "–" : num(mine.rating, 1)} stars ·{" "}
+                {mine.rating === null ? "–" : formatRating(mine.rating)} stars ·{" "}
                 {mine.reviews === null ? "–" : num(mine.reviews)} reviews
               </p>
             ) : null}

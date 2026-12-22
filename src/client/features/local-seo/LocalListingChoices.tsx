@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Star } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/client/components/ui/radio-group";
 import type { lookupLocalBusiness } from "@/serverFunctions/local-seo";
+import { formatRating } from "@/shared/local-seo";
 
 export type Listing = Awaited<ReturnType<typeof lookupLocalBusiness>>[number];
 
@@ -54,8 +55,8 @@ export function LocalListingChoices({
                 {listing.rating != null && (
                   <>
                     <Star className="size-3 fill-current" />
-                    {listing.rating} · {(listing.reviews ?? 0).toLocaleString()}{" "}
-                    reviews
+                    {formatRating(listing.rating)} ·{" "}
+                    {(listing.reviews ?? 0).toLocaleString()} reviews
                     {listing.category && " · "}
                   </>
                 )}

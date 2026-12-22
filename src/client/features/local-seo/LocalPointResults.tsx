@@ -2,7 +2,7 @@ import type { getLocalScan } from "@/serverFunctions/local-seo";
 import { EmptyState } from "@/client/components/EmptyState";
 import {
   Card,
-  CardAction,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
@@ -15,7 +15,11 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { type DistanceUnit, formatDistance } from "@/shared/distance-unit";
-import { LocalPointStatus, localPointOffsetKm } from "@/shared/local-seo";
+import {
+  formatRating,
+  LocalPointStatus,
+  localPointOffsetKm,
+} from "@/shared/local-seo";
 import type { LocalGridDisplayPoint } from "./LocalRankGrid";
 import { useDistanceUnit } from "./useDistanceUnit";
 
@@ -38,11 +42,9 @@ export function LocalPointResults({
   const unit = useDistanceUnit();
   return (
     <Card className="h-full min-h-0 min-w-0 gap-0 overflow-hidden py-0 shadow-none">
-      <CardHeader className="shrink-0 items-center gap-2 px-4 py-3">
+      <CardHeader className="shrink-0 px-4 py-3">
         <CardTitle className="text-sm">Results</CardTitle>
-        <CardAction className="row-span-1 self-center text-xs text-muted-foreground">
-          {searchedFrom(point, center, unit)}
-        </CardAction>
+        <CardDescription>{searchedFrom(point, center, unit)}</CardDescription>
       </CardHeader>
       <div className="min-h-0 flex-1 overflow-y-auto border-t border-border">
         {point.status !== LocalPointStatus.Completed ? (
@@ -71,7 +73,7 @@ export function LocalPointResults({
               <TableRow>
                 <TableHead>Rank</TableHead>
                 <TableHead>Business</TableHead>
-                <TableHead>Reviews</TableHead>
+                <TableHead className="text-right">Reviews</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -85,15 +87,19 @@ export function LocalPointResults({
                       : undefined
                   }
                 >
-                  <TableCell className="font-mono">{result.rank}</TableCell>
+                  <TableCell className="tabular-nums">{result.rank}</TableCell>
                   <TableCell>
                     <p className="font-medium">{result.title}</p>
                     <p className="text-xs text-muted-foreground">
                       {result.address}
                     </p>
                   </TableCell>
-                  <TableCell className="text-xs">
-                    <p>{result.rating == null ? "—" : `${result.rating} ★`}</p>
+                  <TableCell className="text-right text-xs tabular-nums">
+                    <p>
+                      {result.rating == null
+                        ? "—"
+                        : `${formatRating(result.rating)} ★`}
+                    </p>
                     <p className="text-muted-foreground">
                       {result.reviews?.toLocaleString() ?? "—"}
                     </p>

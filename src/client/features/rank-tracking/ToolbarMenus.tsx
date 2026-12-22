@@ -50,6 +50,8 @@ export function MoreMenu({
               size="icon-sm"
               aria-label="More actions"
               title="More actions"
+              // The icon, not the larger tap area, lines up with the content edge.
+              className="-mr-2.5 pointer-coarse:-mr-3.5"
             />
           }
         >

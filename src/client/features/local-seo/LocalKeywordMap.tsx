@@ -91,7 +91,7 @@ export function LocalKeywordMap({
           onRetry={() => void query.refetch()}
         />
       )}
-      <div className="grid auto-rows-[22rem] gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid grid-rows-[22rem] gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-[minmax(22rem,auto)]">
         <LocalRankGrid
           projectId={projectId}
           points={points}

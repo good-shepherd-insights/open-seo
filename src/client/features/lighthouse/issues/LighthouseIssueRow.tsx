@@ -128,16 +128,21 @@ function renderInlineMarkdown(markdown: string): ReactNode {
       nodes.push(markdown.slice(cursor, index));
     }
 
+    // The last word and the icon wrap together, so the icon never sits alone.
+    const lastSpace = label.lastIndexOf(" ") + 1;
     nodes.push(
       <a
         key={`${href}-${index}`}
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-foreground underline underline-offset-4 hover:decoration-2"
+        className="text-foreground underline underline-offset-4 hover:decoration-2"
       >
-        {label}
-        <ExternalLink className="size-3" />
+        {label.slice(0, lastSpace)}
+        <span className="whitespace-nowrap">
+          {label.slice(lastSpace)}
+          <ExternalLink className="ml-1 inline size-3 align-baseline" />
+        </span>
       </a>,
     );
 

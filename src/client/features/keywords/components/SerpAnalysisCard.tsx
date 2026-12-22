@@ -27,7 +27,7 @@ const columns = [
     cell: ({ getValue }) => getValue(),
     meta: {
       headerClassName: "w-8",
-      cellClassName: "font-mono text-xs text-muted-foreground",
+      cellClassName: "tabular-nums text-xs text-muted-foreground",
     },
   }),
   columnHelper.display({

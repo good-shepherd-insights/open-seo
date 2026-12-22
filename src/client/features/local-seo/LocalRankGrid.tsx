@@ -26,7 +26,8 @@ export function LocalRankGrid({
   preview: boolean;
 }) {
   return (
-    <Card className="h-full min-h-0 min-w-0 gap-0 overflow-hidden py-0 shadow-none">
+    // Beside the list (lg) the map keeps its own height at the top of the row.
+    <Card className="h-full min-h-0 min-w-0 gap-0 overflow-hidden py-0 shadow-none lg:sticky lg:top-4 lg:h-[22rem] lg:self-start">
       <CardHeader className="shrink-0 items-center gap-2 px-4 py-3">
         <CardTitle className="text-sm">
           {preview ? "Grid preview" : "Maps rankings"}
@@ -50,21 +51,25 @@ export function LocalRankGrid({
           </Suspense>
         </ClientOnly>
       </div>
-      <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-xs text-muted-foreground">
-        <span>
-          <span className="mr-1 inline-block size-2 rounded-full bg-green-600" />
+      <div className="grid shrink-0 grid-cols-3 gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:flex sm:flex-wrap">
+        <span className="inline-flex items-center gap-1">
+          <span className="size-2 rounded-full bg-green-600" />
           1–3
         </span>
-        <span>
-          <span className="mr-1 inline-block size-2 rounded-full bg-amber-600" />
+        <span className="inline-flex items-center gap-1">
+          <span className="size-2 rounded-full bg-amber-600" />
           4–10
         </span>
-        <span>
-          <span className="mr-1 inline-block size-2 rounded-full bg-red-600" />
+        <span className="inline-flex items-center gap-1">
+          <span className="size-2 rounded-full bg-red-600" />
           11–20
         </span>
-        <span>– Not found</span>
-        <span>! Failed</span>
+        <span className="inline-flex items-center gap-1">
+          <span className="w-2 text-center">–</span> Not found
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="w-2 text-center">!</span> Failed
+        </span>
       </div>
     </Card>
   );

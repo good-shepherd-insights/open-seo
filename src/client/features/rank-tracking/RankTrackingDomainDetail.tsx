@@ -338,8 +338,9 @@ export function RankTrackingDomainDetail({
           />
         )}
 
-        {/* Table */}
-        <div className="p-4">
+        {/* Table. A table runs edge to edge in this card, like a DataTable in
+            its own card; loading and empty states keep the inset. */}
+        <div className="p-4 has-data-[slot=table-card]:p-0">
           {effectiveViewMode === "history" ? (
             <RankTrackingHistoryMatrix
               cells={matrixCells ?? []}

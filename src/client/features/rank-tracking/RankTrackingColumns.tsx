@@ -122,8 +122,79 @@ type RankTrackingActions = {
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
 };
 
+// Read-only (widget) tables show only the keyword column below sm; its cell
+// lists every other column's value underneath, as the Local keyword table does.
+const WIDE_ONLY = "hidden sm:table-cell";
+
+function wideOnly(
+  column: ColumnDef<RankTrackingRow>,
+): ColumnDef<RankTrackingRow> {
+  const cell = column.meta?.cellClassName;
+  return {
+    ...column,
+    meta: {
+      ...column.meta,
+      headerClassName: `${WIDE_ONLY} ${column.meta?.headerClassName ?? ""}`,
+      cellClassName:
+        typeof cell === "function"
+          ? (row) => `${WIDE_ONLY} ${cell(row) ?? ""}`
+          : `${WIDE_ONLY} ${cell ?? ""}`,
+    },
+  };
+}
+
+type StackedValues = {
+  device: "desktop" | "mobile";
+  domain: string;
+  volumeLabel: string;
+};
+
+function StackedRowValues({
+  row,
+  device,
+  domain,
+  volumeLabel,
+}: StackedValues & { row: RankTrackingRow }) {
+  const result = row[device];
+  return (
+    // The shared cells pad and size their values for table columns; here every
+    // value starts on the dd's left edge at one size.
+    <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground sm:hidden [&_dd_*]:text-xs [&_dd_.rounded-full]:min-w-0 [&_dd_.rounded-full]:h-auto [&_dd_.rounded-full]:border-0 [&_dd_.rounded-full]:p-0 [&_dd_.w-6]:w-auto">
+      <dt>Position</dt>
+      <dd>
+        <DeviceRankCell result={result} />
+      </dd>
+      <dt>URL</dt>
+      <dd className="min-w-0">
+        <DeviceUrlCell result={result} domain={domain} />
+      </dd>
+      <dt>{volumeLabel}</dt>
+      <dd>
+        <VolumeCell value={row.searchVolume ?? null} />
+      </dd>
+      <dt>KD</dt>
+      <dd>
+        <ScoreBadge value={row.keywordDifficulty ?? null} />
+      </dd>
+      <dt>CPC</dt>
+      <dd>
+        <CpcCell value={row.cpc ?? null} />
+      </dd>
+      {result.serpFeatures.length > 0 && (
+        <>
+          <dt>SERP Features</dt>
+          <dd>
+            <SerpFeatureTags features={result.serpFeatures} />
+          </dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
 function makeKeywordColumn(
   actions: RankTrackingActions | undefined,
+  stacked: StackedValues,
 ): ColumnDef<RankTrackingRow> {
   return {
     id: "keyword",
@@ -136,43 +207,58 @@ function makeKeywordColumn(
         className={RANK_TRACKING_HEADER_CLASS}
       />
     ),
-    cell: ({ row }) => (
-      <div className="flex items-center gap-1.5">
-        {actions ? (
-          <>
-            <PinButton
-              pinned={row.original.pinned}
-              onClick={() =>
-                actions.onSetPinned({
-                  trackingKeywordId: row.original.trackingKeywordId,
-                  pinned: !row.original.pinned,
-                })
-              }
-            />
-            <button
-              type="button"
-              className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
-              onClick={() => actions.onKeywordClick(row.original)}
-              title="View position history"
-            >
-              {row.original.keyword}
-            </button>
-          </>
-        ) : (
-          <span className="font-medium">{row.original.keyword}</span>
-        )}
-        {row.original.matchCase && (
+    cell: ({ row }) => {
+      // Inside the text's own line box, so it sits right after the last word.
+      const badge = row.original.matchCase && (
+        <>
+          {/* "Aa" means nothing read aloud, so screen readers get the tooltip's words. */}
           <Badge
             variant="secondary"
             size="sm"
-            className="cursor-help"
+            className="ml-1.5 cursor-help align-middle"
             title="Tracked exactly as typed, not lowercased"
+            aria-hidden
           >
             Aa
           </Badge>
-        )}
-      </div>
-    ),
+          <span className="sr-only">
+            {" "}
+            Tracked exactly as typed, not lowercased
+          </span>
+        </>
+      );
+      return actions ? (
+        // The minimum keeps long keywords to a few lines; narrow screens scroll the table.
+        <div className="flex min-w-60 items-center gap-1.5">
+          <PinButton
+            pinned={row.original.pinned}
+            onClick={() =>
+              actions.onSetPinned({
+                trackingKeywordId: row.original.trackingKeywordId,
+                pinned: !row.original.pinned,
+              })
+            }
+          />
+          <button
+            type="button"
+            className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
+            onClick={() => actions.onKeywordClick(row.original)}
+            title="View position history"
+          >
+            {row.original.keyword}
+            {badge}
+          </button>
+        </div>
+      ) : (
+        <>
+          <span className="block font-medium sm:min-w-60">
+            {row.original.keyword}
+            {badge}
+          </span>
+          <StackedRowValues row={row.original} {...stacked} />
+        </>
+      );
+    },
     sortingFn: "alphanumeric",
   };
 }
@@ -279,11 +365,7 @@ export function useRankTrackingColumns(options: {
     ? formatLocationLabel(locationName, 2)
     : undefined;
   return useMemo(() => {
-    const cols: ColumnDef<RankTrackingRow>[] = [pinnedColumn];
-    if (actions) {
-      cols.push(makeSelectionColumn<RankTrackingRow>(actions.selectAnchorRef));
-    }
-    cols.push(makeKeywordColumn(actions));
+    const cols: ColumnDef<RankTrackingRow>[] = [];
     if (showDesktop) {
       cols.push(makeDeviceColumn("desktop"));
       cols.push(makeUrlColumn("desktop", domain));
@@ -299,6 +381,19 @@ export function useRankTrackingColumns(options: {
     if (showMobile) {
       cols.push(makeSerpColumn("mobile"));
     }
-    return cols;
+    // The widget shows one device at a time, so the stacked list follows it.
+    const keyword = makeKeywordColumn(actions, {
+      device: showDesktop ? "desktop" : "mobile",
+      domain,
+      volumeLabel: locationLabel ? "Local volume" : "Volume",
+    });
+    return actions
+      ? [
+          pinnedColumn,
+          makeSelectionColumn<RankTrackingRow>(actions.selectAnchorRef),
+          keyword,
+          ...cols,
+        ]
+      : [pinnedColumn, keyword, ...cols.map(wideOnly)];
   }, [showDesktop, showMobile, domain, actions, locationLabel]);
 }

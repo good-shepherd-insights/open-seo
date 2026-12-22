@@ -56,18 +56,24 @@ export function RankTrackingHistoryMatrix({
   }
 
   return (
-    <TableCard>
+    // The results card already frames the table.
+    <TableCard className="rounded-none border-0">
       <Table>
         <TableHeader>
           <TableRow>
             {/* Unconstrained keyword column absorbs the slack when only a few
-                check columns exist, so sparse history doesn't stretch oddly. */}
-            <TableHead className="sticky left-0 z-10 w-full bg-card">
+                check columns exist, so sparse history doesn't stretch oddly.
+                Phones cap it so dates show beside it and scroll sideways. */}
+            <TableHead className="sticky left-0 z-10 bg-card sm:w-full">
               Keyword
             </TableHead>
             {runs.map((r) => (
-              <TableHead key={r.runId} className="w-24 text-right">
+              // Tight padding: the change slot already spaces the columns, and
+              // twelve dates must fit beside the keyword at 1440.
+              <TableHead key={r.runId} className="w-24 px-1 text-right">
                 {formatDate(r.checkedAt)}
+                {/* The cells' change slot, so the date ends where the numbers end. */}
+                <span aria-hidden className="ml-1 inline-block w-7" />
               </TableHead>
             ))}
           </TableRow>
@@ -79,8 +85,11 @@ export function RankTrackingHistoryMatrix({
               const byRun = cellByKeyword.get(kw.trackingKeywordId);
               return (
                 <TableRow key={kw.trackingKeywordId}>
-                  <TableCell className="sticky left-0 z-10 bg-card font-medium whitespace-nowrap">
-                    {kw.keyword}
+                  <TableCell className="sticky left-0 z-10 bg-card font-medium">
+                    {/* Wraps in full, never cut; long unbroken words break too. */}
+                    <span className="block w-32 [overflow-wrap:anywhere] sm:w-auto sm:min-w-60">
+                      {kw.keyword}
+                    </span>
                   </TableCell>
                   {runs.map((r, i) => {
                     // No cell at all means the keyword wasn't tracked yet.
@@ -92,12 +101,12 @@ export function RankTrackingHistoryMatrix({
                         ? (byRun?.get(runs[i - 1].runId)?.position ?? null)
                         : undefined;
                     return (
-                      <TableCell key={r.runId} className="text-right">
-                        {notChecked ? (
-                          <NotCheckedCell />
-                        ) : (
-                          <MatrixCell position={position} previous={previous} />
-                        )}
+                      <TableCell key={r.runId} className="px-1 text-right">
+                        <MatrixCell
+                          notChecked={notChecked}
+                          position={position}
+                          previous={previous}
+                        />
                       </TableCell>
                     );
                   })}
@@ -141,28 +150,37 @@ function NotCheckedCell() {
 }
 
 function MatrixCell({
+  notChecked,
   position,
   previous,
 }: {
+  notChecked: boolean;
   position: number | null;
   previous: number | null | undefined;
 }) {
-  if (position === null) {
-    return <span className="text-muted-foreground">—</span>;
-  }
   // Only show a change arrow when both checks ranked (no subtracting through a
   // null, matching the rest of the rank-tracking UI).
   const change =
-    previous != null && previous !== undefined ? previous - position : null;
+    position !== null && previous != null ? previous - position : null;
   return (
-    <span className="inline-flex items-center justify-end gap-1 font-mono text-xs">
-      <span>{position}</span>
-      {change != null && change > 0 && (
-        <span className="text-success">▲{change}</span>
+    <span className="inline-flex items-center justify-end gap-1 tabular-nums text-xs">
+      {notChecked ? (
+        <NotCheckedCell />
+      ) : position === null ? (
+        <span className="text-muted-foreground">—</span>
+      ) : (
+        <span>{position}</span>
       )}
-      {change != null && change < 0 && (
-        <span className="text-destructive">▼{-change}</span>
-      )}
+      {/* Always there, so the numbers in a column line up. A fixed rem width,
+          not ch, so it matches the header's slot whatever the font weight. */}
+      <span className="w-7 text-left">
+        {change != null && change > 0 && (
+          <span className="text-success">▲{change}</span>
+        )}
+        {change != null && change < 0 && (
+          <span className="text-destructive">▼{-change}</span>
+        )}
+      </span>
     </span>
   );
 }

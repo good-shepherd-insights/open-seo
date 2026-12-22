@@ -362,7 +362,7 @@ function DomainRow({
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
               Keywords
             </p>
-            <p className="font-mono font-medium">{summary.keywordCount}</p>
+            <p className="font-medium tabular-nums">{summary.keywordCount}</p>
           </div>
         )}
       </div>

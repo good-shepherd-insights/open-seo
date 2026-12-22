@@ -41,7 +41,7 @@ export function CheckConfirmModal({
         {costCredits != null && isHostedClientAuthMode() ? (
           <span>
             Costs up to{" "}
-            <span className="font-mono font-semibold text-foreground">
+            <span className="tabular-nums font-semibold text-foreground">
               {costCredits} credits
             </span>
           </span>

@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { EngineIcon } from "@/client/features/ai-visibility/EngineIcon";
 import { Badge } from "@/client/components/ui/badge";
 import {
   Tooltip,
@@ -53,7 +53,7 @@ export function SerpFeatureTags({ features }: { features: string[] }) {
           className="cursor-help"
           title={FEATURE_TOOLTIPS[f] ?? f}
         >
-          {f === "ai_overview" && <Sparkles />}
+          {f === "ai_overview" && <EngineIcon engine="google_ai_overview" />}
           {FEATURE_SHORT_LABELS[f]}
         </Badge>
       ))}
@@ -77,11 +77,11 @@ export function DeviceRankCell({
   if (position === null && previousPosition !== null) {
     return (
       <span className="inline-flex items-center gap-1.5">
-        <span className="w-6 text-right font-mono text-xs text-muted-foreground">
+        <span className="w-6 text-right tabular-nums text-xs text-muted-foreground">
           {previousPosition}
         </span>
         <span className="text-muted-foreground/60">→</span>
-        <span className="font-mono rounded-full px-2 py-0.5 text-xs font-semibold bg-(--pill-failed-bg) text-(--pill-failed-fg)">
+        <span className="tabular-nums rounded-full px-2 py-0.5 text-xs font-semibold bg-(--pill-failed-bg) text-(--pill-failed-fg)">
           lost
         </span>
       </span>
@@ -90,7 +90,7 @@ export function DeviceRankCell({
 
   // First check — no previous data
   if (previousPosition === null) {
-    return <span className="font-mono">{position}</span>;
+    return <span className="tabular-nums">{position}</span>;
   }
 
   // Both exist — show old → new with colored badge
@@ -101,12 +101,12 @@ export function DeviceRankCell({
 
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="w-6 text-right font-mono text-xs text-muted-foreground">
+      <span className="w-6 text-right tabular-nums text-xs text-muted-foreground">
         {previousPosition}
       </span>
       <span className="text-muted-foreground/60">→</span>
       <span
-        className={`font-mono rounded-full px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
+        className={`tabular-nums rounded-full px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
       >
         {position}
       </span>
@@ -150,7 +150,7 @@ export function DeviceUrlCell({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="block truncate text-xs hover:underline"
+      className="block max-w-60 truncate text-xs hover:underline"
       title={result.rankingUrl}
     >
       {toPath(result.rankingUrl)}
@@ -166,13 +166,15 @@ const compactFormatter = new Intl.NumberFormat("en-US", {
 export function VolumeCell({ value }: { value: number | null }) {
   if (value == null) return <span className="text-muted-foreground">-</span>;
   return (
-    <span className="font-mono text-sm">{compactFormatter.format(value)}</span>
+    <span className="tabular-nums text-sm">
+      {compactFormatter.format(value)}
+    </span>
   );
 }
 
 export function CpcCell({ value }: { value: number | null }) {
   if (value == null) return <span className="text-muted-foreground">-</span>;
-  return <span className="font-mono text-sm">${value.toFixed(2)}</span>;
+  return <span className="tabular-nums text-sm">${value.toFixed(2)}</span>;
 }
 
 /** Numeric change for CSV export — numbers bypass the CSV formula-injection sanitizer */

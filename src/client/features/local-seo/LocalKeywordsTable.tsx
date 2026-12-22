@@ -16,6 +16,22 @@ type KeywordRow = TrackerData["keywords"][number] & {
 
 const NO_SORTING: SortingState = [];
 
+const averageRankText = (row: KeywordRow) =>
+  row.latest?.summary?.averageRank?.toFixed(1) ?? "—";
+const top3Text = (row: KeywordRow) =>
+  row.latest?.summary?.top3Percent == null
+    ? "—"
+    : `${row.latest.summary.top3Percent}%`;
+const pointsFoundText = (row: KeywordRow) =>
+  row.latest?.summary
+    ? `${row.latest.summary.found}/${row.latest.summary.completed}`
+    : "—";
+// Phones show the keyword column only, with these values stacked under the
+// keyword (like the Results list); wider screens show the columns.
+const WIDE_ONLY = "hidden sm:table-cell";
+const NUMBER_HEADER = `${WIDE_ONLY} text-right`;
+const NUMBER_CELL = `${WIDE_ONLY} text-right text-xs tabular-nums`;
+
 /** A keyword's newest scan with results, or its newest scan. */
 export function latestKeywordScan(
   scans: TrackerData["scans"],
@@ -56,6 +72,20 @@ export function LocalKeywordsTable({
     [keywords, scans],
   );
   const columns = useMemo<ColumnDef<KeywordRow>[]>(() => {
+    const keywordButton = (id: string, keyword: string) => (
+      <button
+        type="button"
+        className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
+        aria-pressed={id === selectedKeywordId}
+        title="View ranking map"
+        onClick={(event) => {
+          event.stopPropagation();
+          onSelect(id);
+        }}
+      >
+        {keyword}
+      </button>
+    );
     const keywordColumn: ColumnDef<KeywordRow> = {
       id: "keyword",
       accessorKey: "keyword",
@@ -69,20 +99,34 @@ export function LocalKeywordsTable({
             className={RANK_TRACKING_HEADER_CLASS}
           />
         ),
-      meta: { headerClassName: "w-1/3 min-w-48", cellClassName: "font-medium" },
-      cell: ({ row }) => (
-        <button
-          type="button"
-          className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
-          aria-pressed={row.id === selectedKeywordId}
-          title="View ranking map"
-          onClick={(event) => {
-            event.stopPropagation();
-            onSelect(row.id);
-          }}
-        >
-          {row.original.keyword}
-        </button>
+      meta: {
+        headerClassName: "w-1/3 min-w-40 sm:min-w-48",
+        cellClassName: "font-medium",
+      },
+      cell: ({ row }) => keywordButton(row.original.id, row.original.keyword),
+    };
+    const latestKeywordColumn: ColumnDef<KeywordRow> = {
+      ...keywordColumn,
+      cell: (context) => (
+        <>
+          {keywordButton(context.row.original.id, context.row.original.keyword)}
+          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs font-normal text-muted-foreground sm:hidden">
+            <dt>Avg. rank</dt>
+            <dd className="tabular-nums">
+              {averageRankText(context.row.original)}
+            </dd>
+            <dt>Top-3 coverage</dt>
+            <dd className="tabular-nums">{top3Text(context.row.original)}</dd>
+            <dt>Points found</dt>
+            <dd className="tabular-nums">
+              {pointsFoundText(context.row.original)}
+            </dd>
+            <dt>Last checked</dt>
+            <dd>
+              <LastChecked scan={context.row.original.latest} />
+            </dd>
+          </dl>
+        </>
       ),
     };
     if (history)
@@ -105,7 +149,7 @@ export function LocalKeywordsTable({
               </span>
             ),
             meta: {
-              headerClassName: "min-w-36 text-right",
+              headerClassName: "text-right",
               cellClassName: "text-right",
             },
             cell: ({ row }) => {
@@ -119,7 +163,7 @@ export function LocalKeywordsTable({
               return (
                 <button
                   type="button"
-                  className="font-mono text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:underline aria-pressed:decoration-solid aria-pressed:decoration-2"
+                  className="tabular-nums text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:underline aria-pressed:decoration-solid aria-pressed:decoration-2"
                   aria-pressed={scan.id === selectedScanId}
                   title={`View map for ${row.original.keyword}, ${new Date(check.createdAt).toLocaleString()}`}
                   onClick={(event) => {
@@ -130,7 +174,7 @@ export function LocalKeywordsTable({
                   {scan.status === LocalScanStatus.Failed ? (
                     <Badge variant="destructive">Failed</Badge>
                   ) : (
-                    (scan.summary?.averageRank ?? "—")
+                    (scan.summary?.averageRank?.toFixed(1) ?? "—")
                   )}
                 </button>
               );
@@ -139,7 +183,7 @@ export function LocalKeywordsTable({
         ),
       ];
     return [
-      keywordColumn,
+      latestKeywordColumn,
       {
         id: "averageRank",
         accessorFn: (row) => row.latest?.summary?.averageRank ?? undefined,
@@ -148,10 +192,11 @@ export function LocalKeywordsTable({
             column={column}
             label="Avg. rank"
             className={RANK_TRACKING_HEADER_CLASS}
+            align="right"
           />
         ),
-        cell: ({ row }) => row.original.latest?.summary?.averageRank ?? "—",
-        meta: { cellClassName: "font-mono text-xs" },
+        cell: ({ row }) => averageRankText(row.original),
+        meta: { headerClassName: NUMBER_HEADER, cellClassName: NUMBER_CELL },
         sortUndefined: "last",
       },
       {
@@ -162,13 +207,11 @@ export function LocalKeywordsTable({
             column={column}
             label="Top-3 coverage"
             className={RANK_TRACKING_HEADER_CLASS}
+            align="right"
           />
         ),
-        cell: ({ row }) =>
-          row.original.latest?.summary?.top3Percent == null
-            ? "—"
-            : `${row.original.latest.summary.top3Percent}%`,
-        meta: { cellClassName: "font-mono text-xs" },
+        cell: ({ row }) => top3Text(row.original),
+        meta: { headerClassName: NUMBER_HEADER, cellClassName: NUMBER_CELL },
         sortUndefined: "last",
       },
       {
@@ -179,13 +222,11 @@ export function LocalKeywordsTable({
             column={column}
             label="Points found"
             className={RANK_TRACKING_HEADER_CLASS}
+            align="right"
           />
         ),
-        cell: ({ row }) =>
-          row.original.latest?.summary
-            ? `${row.original.latest.summary.found}/${row.original.latest.summary.completed}`
-            : "—",
-        meta: { cellClassName: "font-mono text-xs" },
+        cell: ({ row }) => pointsFoundText(row.original),
+        meta: { headerClassName: NUMBER_HEADER, cellClassName: NUMBER_CELL },
         sortUndefined: "last",
       },
       {
@@ -199,7 +240,10 @@ export function LocalKeywordsTable({
           />
         ),
         cell: ({ row }) => <LastChecked scan={row.original.latest} />,
-        meta: { cellClassName: "text-xs text-muted-foreground" },
+        meta: {
+          headerClassName: WIDE_ONLY,
+          cellClassName: `${WIDE_ONLY} text-xs text-muted-foreground`,
+        },
         sortUndefined: "last",
       },
     ];
@@ -216,6 +260,8 @@ export function LocalKeywordsTable({
   return (
     <DataTable
       table={table}
+      // The tracker card already frames the table.
+      className="rounded-none border-0"
       activeRowId={selectedKeywordId}
       onRowClick={(row) => onSelect(row.id)}
       empty={{

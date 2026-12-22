@@ -81,7 +81,8 @@ export function RankTrackingOverview({
   );
 
   return (
-    <div className="px-4 pt-4 pb-4">
+    // The header above already ends in 16px of padding.
+    <div className="px-4 pb-4">
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-medium">Position distribution</span>
