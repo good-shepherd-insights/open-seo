@@ -69,7 +69,8 @@ function ComboboxInput({
           props.onKeyDown?.(event);
         }}
       />
-      <InputGroupAddon align="inline-end">
+      {/* Puts the chevron 11px from the right edge, like SelectTrigger's. */}
+      <InputGroupAddon align="inline-end" className="pr-1.5 has-[>button]:mr-0">
         {showTrigger && (
           <InputGroupButton
             size="icon-xs"

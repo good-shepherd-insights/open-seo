@@ -117,6 +117,7 @@ export function SamSidebarPanel({
                     <button
                       type="button"
                       onClick={() => goToSession(session.id)}
+                      title={session.title}
                       className="min-w-0 flex-1 truncate px-2 py-1.5 text-left text-sm text-sidebar-foreground/80"
                     >
                       {session.title}

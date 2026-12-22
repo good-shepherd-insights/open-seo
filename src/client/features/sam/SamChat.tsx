@@ -175,7 +175,10 @@ export function SamChat({
       {/* Session title + the shortest path to inspect or correct the shared
           memory SAM reads and writes during the conversation. */}
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-        <span className="truncate text-sm font-medium text-foreground/80">
+        <span
+          className="truncate text-sm font-medium text-foreground/80"
+          title={activeSession.title}
+        >
           {activeSession.title}
         </span>
         <Link

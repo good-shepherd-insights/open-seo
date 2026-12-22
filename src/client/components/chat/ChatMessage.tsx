@@ -142,7 +142,7 @@ function ReasoningBlock({
         )}
         <span>{isStreaming ? "Thinking…" : "Thought process"}</span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="mt-1.5 whitespace-pre-wrap border-l-2 border-border pl-3 text-xs">
+      <CollapsibleContent className="mt-1.5 break-words whitespace-pre-wrap border-l-2 border-border pl-3 text-xs">
         {part.text}
       </CollapsibleContent>
     </Collapsible>
@@ -327,7 +327,7 @@ export function ChatMessage({
       <div className="group flex flex-col gap-1 not-first:border-t not-first:border-border not-first:pt-6">
         <div>
           <p className="text-xs font-semibold text-muted-foreground">You</p>
-          <p className="mt-0.5 text-[15px] font-semibold whitespace-pre-wrap text-foreground">
+          <p className="mt-0.5 text-[15px] font-semibold break-words whitespace-pre-wrap text-foreground">
             {messageText(message)}
           </p>
         </div>

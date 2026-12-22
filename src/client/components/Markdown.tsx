@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { cn } from "cn";
 import { safeHttpUrl } from "@/shared/safe-url";
 
 type Props = {
@@ -22,7 +23,8 @@ type Props = {
  */
 export function Markdown({ children, className }: Props) {
   return (
-    <div className={className}>
+    // A long link or word wraps instead of pushing the column sideways.
+    <div className={cn("break-words", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={MARKDOWN_COMPONENTS}

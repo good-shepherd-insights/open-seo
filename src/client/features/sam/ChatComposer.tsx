@@ -76,7 +76,12 @@ export function ChatComposer({
           placeholder="Message SAM"
           className="field-sizing-fixed max-h-40 min-h-0 py-2.5 pl-3.5 text-sm leading-relaxed"
         />
-        <InputGroupAddon align="inline-end" className="self-end pr-1.5 pb-1.5">
+        {/* The addon's own -0.3rem pull would leave Send 1.2px from the right
+            edge; mr-0 keeps it 6px from the right and bottom, like the top. */}
+        <InputGroupAddon
+          align="inline-end"
+          className="self-end pr-1.5 pb-1.5 has-[>button]:mr-0"
+        >
           {busy ? (
             <InputGroupButton
               variant="secondary"
