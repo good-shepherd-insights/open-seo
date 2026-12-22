@@ -24,7 +24,9 @@ export const PRINT_DOCUMENT_CSS = `
   .wp-doc .ft,.wp-doc .sh+*{break-before:avoid}
   /* A heading stays with what follows it; the footer and its notes stay with the last block. */
   .wp-doc h1,.wp-doc h2{break-after:avoid}
-  .wp-doc :has(+.ft){break-before:avoid}
+  .wp-doc :not(.sec):has(+.ft){break-before:avoid}
+  /* A closing section moves to the next page whole, with the footer, rather than leaving its note or the footer there alone. */
+  .wp-doc .sec:has(+.ft){break-inside:avoid}
   .wp-doc span:has(>.cap:first-child){break-inside:avoid}
   /* Only on blocks that are always short (a fixed facts grid, at most 4 list items). */
   .wp-doc .keep{break-inside:avoid}
