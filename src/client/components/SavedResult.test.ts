@@ -2,7 +2,12 @@ import { QueryClient } from "@tanstack/react-query";
 import { QueryObserver } from "@tanstack/query-core";
 import { describe, expect, it } from "vitest";
 import { SAVED_ONLY_HEADER } from "@/shared/saved-results";
-import { bindSubmittedRuns, paidHeaders, runOnSubmit } from "./SavedResult";
+import {
+  bindSubmittedRuns,
+  disarmOnNavigate,
+  paidHeaders,
+  runOnSubmit,
+} from "./SavedResult";
 
 const savedOnly = { [SAVED_ONLY_HEADER]: "1" };
 const client = new QueryClient();
@@ -45,5 +50,24 @@ describe("paidHeaders", () => {
     open(hidden);
     observe(hidden);
     expect(paidHeaders({ queryKey: hidden })).toBeUndefined();
+  });
+
+  it("buys once when the submit's own navigation opens the result", () => {
+    const queryKey = ["keywordResearch", "p4", "plumber"];
+    runOnSubmit([queryKey]);
+    disarmOnNavigate();
+    observe(queryKey);
+    expect(paidHeaders({ queryKey })).toBeUndefined();
+    expect(paidHeaders({ queryKey })).toEqual(savedOnly);
+  });
+
+  it("never buys after leaving before the result opened", () => {
+    const queryKey = ["brand-lookup", "p5", "acme"];
+    runOnSubmit([queryKey]);
+    disarmOnNavigate(); // the submit's own navigation
+    disarmOnNavigate(); // leaving before the query mounted
+    disarmOnNavigate(); // coming back
+    observe(queryKey);
+    expect(paidHeaders({ queryKey })).toEqual(savedOnly);
   });
 });

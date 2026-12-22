@@ -3,6 +3,7 @@ import { getGlobalStartContext } from "@tanstack/react-start";
 import { routeTree } from "./routeTree.gen";
 import { DefaultCatchBoundary } from "./client/components/DefaultCatchBoundary";
 import { NotFound } from "./client/components/NotFound";
+import { disarmOnNavigate } from "./client/components/SavedResult";
 import { reloadForNewDeploy } from "./client/lib/reloadForNewDeploy";
 
 // After a deploy replaces the hashed chunks, dynamic imports in already-open
@@ -39,6 +40,8 @@ export function getRouter() {
     // router reads it back from the document.
     ssr: { nonce: getGlobalStartContext()?.cspNonce },
   });
+  // A search's permission to buy ends when the user navigates on from it.
+  router.subscribe("onBeforeNavigate", disarmOnNavigate);
 
   return router;
 }

@@ -21,6 +21,8 @@ const running = new Set<string>();
 let submitted: QueryKey[] = [];
 // The exact queries a submit opened with nothing loaded: each may buy once.
 const opened = new Set<string>();
+// The last submit's own navigation is still to come.
+let submitNavigationPending = false;
 
 /**
  * Pass to a saved result's server function call. Opening a result shows its
@@ -48,6 +50,21 @@ export function paidHeaders(ctx: { queryKey: QueryKey }) {
  */
 export function runOnSubmit(prefixes: QueryKey[]) {
   submitted = prefixes;
+  opened.clear();
+  submitNavigationPending = true;
+}
+
+/**
+ * Call on every router navigation. The submit's own navigation keeps its arm,
+ * even when it opens another page; any later one (leaving, back, a link)
+ * drops it, so returning to a search never buys without a click.
+ */
+export function disarmOnNavigate() {
+  if (submitNavigationPending) {
+    submitNavigationPending = false;
+    return;
+  }
+  submitted = [];
   opened.clear();
 }
 
