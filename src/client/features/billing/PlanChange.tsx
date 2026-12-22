@@ -11,6 +11,8 @@ export function ChangePlanButton({ planId }: { planId: string | null }) {
   return (
     <Button
       variant="ghost"
+      // Text on the button's left edge, so it lines up when it wraps under Manage subscription.
+      className="min-h-11 border-0 px-0 hover:bg-transparent"
       nativeButton={false}
       render={<Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />}
     >

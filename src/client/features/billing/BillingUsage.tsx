@@ -61,36 +61,34 @@ function Charges({ charges }: { charges: BillingUsageData["charges"] }) {
         {charges.map((charge) => (
           <li
             key={`${charge.at}-${charge.tool}-${charge.detail}`}
-            className="flex items-baseline justify-between gap-4 border-t border-border py-2.5 text-sm"
+            className="space-y-0.5 border-t border-border py-2.5 text-sm"
           >
-            <div className="min-w-0 space-y-0.5">
-              <p className="[overflow-wrap:anywhere]">
-                {charge.tool}
-                <span className="text-muted-foreground">
-                  {" "}
-                  · {charge.project}
-                  {charge.domain && charge.domain !== charge.project
-                    ? ` (${charge.domain})`
-                    : ""}
-                </span>
-              </p>
-              {charge.detail && (
-                <p className="text-muted-foreground [overflow-wrap:anywhere]">
-                  {charge.detail}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {new Date(charge.at).toLocaleString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </p>
+            {/* Feature and amount share the first row; the rest gets the full width under them. */}
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="min-w-0 [overflow-wrap:anywhere]">{charge.tool}</p>
+              <span className="shrink-0 tabular-nums">
+                {charge.credits.toLocaleString("en-US")} {charge.unit}
+              </span>
             </div>
-            <span className="shrink-0 tabular-nums">
-              {charge.credits.toLocaleString("en-US")} {charge.unit}
-            </span>
+            <p className="text-muted-foreground [overflow-wrap:anywhere]">
+              {charge.project}
+              {charge.domain && charge.domain !== charge.project
+                ? ` (${charge.domain})`
+                : ""}
+            </p>
+            {charge.detail && (
+              <p className="text-muted-foreground [overflow-wrap:anywhere]">
+                {charge.detail}
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {new Date(charge.at).toLocaleString("en-US", {
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </p>
           </li>
         ))}
       </ul>

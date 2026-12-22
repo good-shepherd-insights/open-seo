@@ -158,7 +158,7 @@ function BillingPage() {
   }
 
   return (
-    <div className="mx-auto box-content max-w-290 space-y-6 px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
+    <div className="mx-auto box-content max-w-7xl space-y-6 px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <PageHeader title="Billing" />
 
       {accountQuery.isPending ? (
@@ -338,7 +338,7 @@ function BillingPage() {
                       Upgrade Plan
                     </Button>
                   ) : (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-x-6 gap-y-2">
                       <Button
                         variant="outline"
                         pending={pendingAction === "plan"}

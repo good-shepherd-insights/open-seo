@@ -163,7 +163,7 @@ function InvoiceTable() {
             <TableHead>Invoice</TableHead>
             <TableHead className={WIDE_ONLY}>Date</TableHead>
             <TableHead className={WIDE_ONLY}>Billing period</TableHead>
-            <TableHead className={WIDE_ONLY}>Amount</TableHead>
+            <TableHead className={`${WIDE_ONLY} text-right`}>Amount</TableHead>
             <TableHead className={WIDE_ONLY}>Status</TableHead>
             <TableHead>
               <span className="sr-only">Download</span>
@@ -216,7 +216,7 @@ function InvoiceTable() {
                 <TableCell className={`${WIDE_ONLY} whitespace-nowrap`}>
                   {period}
                 </TableCell>
-                <TableCell className={`${WIDE_ONLY} tabular-nums`}>
+                <TableCell className={`${WIDE_ONLY} text-right tabular-nums`}>
                   {amount}
                 </TableCell>
                 <TableCell className={WIDE_ONLY}>{status}</TableCell>

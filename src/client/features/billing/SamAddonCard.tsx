@@ -58,7 +58,9 @@ export function SamAddonCard({
       <CardContent className="space-y-4">
         <div>
           {active ? (
-            <Badge variant="success">Active</Badge>
+            <Badge variant="success" className="mb-1">
+              Active
+            </Badge>
           ) : (
             <p className="text-xl font-bold tracking-[-0.02em] tabular-nums">
               {formatUsd(SAM_ADDON_OFFER.priceUsd)}/month
