@@ -5,7 +5,7 @@ import {
   withoutSnippetSteps,
 } from "@/server/features/action-plan/ActionPlanService";
 import { syncActionPlanReport } from "@/server/features/action-plan/actionPlanShare";
-import { AppError } from "@/server/lib/errors";
+import { AppError, describeError } from "@/server/lib/errors";
 import { savedResult } from "@/server/features/saved-results/savedResult";
 import { SavedResultRepository } from "@/server/features/saved-results/SavedResultRepository";
 import type { ActionPlan } from "@/shared/action-plan";
@@ -30,13 +30,19 @@ export const getActionPlan = createServerFn({ method: "POST" })
       fetch: () => ActionPlanService.buildPlan(context.project),
     });
     const plan = { ...saved, steps: withoutSnippetSteps(saved.steps) };
-    // A shared plan's public link always shows the latest plan.
+    // A shared plan's public link always shows the latest plan. A failed
+    // refresh is logged and leaves the old link in place: it never blocks the
+    // plan itself.
     await syncActionPlanReport({
       projectId: context.projectId,
       organizationId: context.organizationId,
       userId: context.userId,
       plan,
       create: false,
+    }).catch((error: unknown) => {
+      console.error(
+        `action plan report refresh failed: ${describeError(error)}`,
+      );
     });
     return plan;
   });
