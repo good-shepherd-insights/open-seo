@@ -23,6 +23,7 @@ export const PRIMARY_DOMAIN = "marylandinsights.com";
 export const SECONDARY_DOMAIN = "seo.marylandinsights.com";
 export const DASHBOARD_URL = `https://${SECONDARY_DOMAIN}`;
 export const DASHBOARD_MCP_URL = `${DASHBOARD_URL}/mcp`;
+export const INDEXNOW_USER_AGENT = `MarylandInsights-IndexNow/1.0 (+${DASHBOARD_URL})`;
 export const TERMS_URL = `${DASHBOARD_URL}/terms`;
 export const PRIVACY_URL = `${DASHBOARD_URL}/privacy`;
 

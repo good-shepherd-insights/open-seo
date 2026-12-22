@@ -33,8 +33,12 @@ export const TOP_UP_PLAN_IDS: readonly string[] = [
 ];
 // SAM, sold to Free and Plan users: its own monthly SAM credits.
 export const AUTUMN_SAM_ADDON_PLAN_ID = "sam-addon";
-// New accounts: $1 once for $4 of credits on top of Free's $1, $5 in all.
+// New accounts: STARTER_OFFER.priceUsd once for credits on top of Free's
+// FREE_CREDITS_USD, STARTER_OFFER.totalCreditsUsd in all. Autumn grants them:
+// these mirror its starter-offer and free plans, so change both together.
 export const AUTUMN_STARTER_OFFER_PLAN_ID = "starter-offer";
+export const FREE_CREDITS_USD = 1;
+export const STARTER_OFFER = { priceUsd: 1, totalCreditsUsd: 5 } as const;
 export const FREE_PLAN_LIMITS = { users: 1, projects: 1 } as const;
 export const AUTUMN_PAID_PLAN_FEATURE_ID = "paid_plan";
 // Granted by both the free plan (now the Autumn Default, so every non-paid
@@ -61,6 +65,24 @@ const PLAN_TOP_UP_DISCOUNTS = [
   { minUsd: 100, percent: 8 },
   { minUsd: 0, percent: 5 },
 ] as const;
+/** Dollars as the billing pages show them: "$5", "$1,000", "$4.77". */
+export const formatUsd = (usd: number) =>
+  `$${usd.toLocaleString("en-US", {
+    minimumFractionDigits: usd % 1 ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
+/** "Save 5%, 8% from $100, 10% from $500 and 12% from $1,000." */
+export const PLAN_TOP_UP_DISCOUNT_TIERS = `Save ${new Intl.ListFormat(
+  "en-GB",
+).format(
+  PLAN_TOP_UP_DISCOUNTS.reduceRight<string[]>(
+    (parts, tier) => [
+      ...parts,
+      `${tier.percent}%${tier.minUsd ? ` from ${formatUsd(tier.minUsd)}` : ""}`,
+    ],
+    [],
+  ),
+)}.`;
 /** "5% to 12%": what the Plan's packs save, smallest to largest. */
 export const PLAN_TOP_UP_DISCOUNT_RANGE = `${PLAN_TOP_UP_DISCOUNTS.at(-1)?.percent}% to ${PLAN_TOP_UP_DISCOUNTS[0].percent}%`;
 
@@ -133,16 +155,6 @@ export const autoReloadSettingsSchema = z
     path: ["monthlyLimitUsd"],
   });
 export type AutoReloadSettings = z.infer<typeof autoReloadSettingsSchema>;
-
-// Passed through to Stripe's checkout.sessions.create so checkout collects the
-// legal business name, tax ID (EU VAT etc.), and full billing address — makes
-// invoices valid for business customers. Display only, no Stripe Tax. Stripe
-// requires customer_update.name "auto" to collect tax IDs for an existing customer.
-export const AUTUMN_CHECKOUT_SESSION_PARAMS = {
-  tax_id_collection: { enabled: true },
-  billing_address_collection: "required",
-  customer_update: { name: "auto", address: "auto" },
-} as const;
 
 function roundUsdForBilling(value: number) {
   return Math.round(value * 100000) / 100000;

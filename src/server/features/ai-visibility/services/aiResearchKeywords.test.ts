@@ -77,6 +77,7 @@ import {
   startAiResearchSetup,
 } from "./aiResearchKeywords";
 import { customer } from "./aiVisibilityTestFixtures";
+import { prices } from "@/shared/prices";
 
 const topic = (name: string) => ({ name, prompts: [] });
 
@@ -207,18 +208,22 @@ describe("startAiResearchSetup", () => {
   });
 
   it.each([
-    { credits: 24, started: false },
-    { credits: 25, started: true },
+    { saved: [], quote: prices.competitorResearch, under: true },
+    { saved: [], quote: prices.competitorResearch, under: false },
+    { saved: [{ domain: "rival.com" }], quote: prices.research, under: true },
+    { saved: [{ domain: "rival.com" }], quote: prices.research, under: false },
   ])(
-    "starts a hosted run only when $credits credits cover the research quote",
-    async ({ credits, started }) => {
+    "starts a hosted run only when credits cover the $quote.id quote (one short: $under)",
+    async ({ saved, quote, under }) => {
+      const credits = quote.credits() - (under ? 1 : 0);
+      const started = !under;
       isHosted.mockResolvedValue(true);
       balance.mockResolvedValue({
         monthlyRemaining: 0,
         topupRemaining: credits,
       });
       listResearchKeywords.mockResolvedValue([]);
-      listCompetitors.mockResolvedValue([]);
+      listCompetitors.mockResolvedValue(saved);
       workflow.get.mockRejectedValue(new Error("not found"));
 
       const start = startAiResearchSetup({ projectId: "project" }, customer);

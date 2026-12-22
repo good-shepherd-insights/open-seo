@@ -279,6 +279,7 @@ function Eligible({
       ) : null}
       {dialog === "confirm" ? (
         <AttestationDialog
+          sendLabel="Send to Google"
           title="Submit this page to Google?"
           warning={`Google only allows this for real job postings and livestreams. Sending other pages, or pages you don't have the right to manage, breaks Google's rules and can get your account removed from ${PRODUCT_NAME}.`}
           attestation={GOOGLE_WRITE_ATTESTATIONS.indexing.text}

@@ -11,7 +11,7 @@ import { DataTableToolbar } from "@/client/components/table/DataTableToolbar";
 import { TablePagination } from "@/client/components/table/TablePagination";
 import { exportRows } from "@/client/lib/exportRows";
 import type { SerpResultItem } from "@/types/keywords";
-import { safeHttpUrl } from "@/shared/safe-url";
+import { serpRowLink } from "@/client/features/keywords/serpRowLink";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import {
   RunButton,
@@ -34,14 +34,17 @@ const columns = [
     id: "page",
     header: "Page",
     cell: ({ row }) => {
-      const label = row.original.title || row.original.url;
       // Provider URLs are untrusted: only http(s) links become clickable.
-      const safeUrl = safeHttpUrl(row.original.url);
+      const link = serpRowLink(row.original);
+      // A site link reads as the site, so its title isn't passed off as a page.
+      const label = link?.isSite
+        ? row.original.domain
+        : row.original.title || row.original.url;
       return (
         <div className="flex flex-col gap-0.5">
-          {safeUrl ? (
+          {link ? (
             <a
-              href={safeUrl}
+              href={link.href}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1 font-medium text-primary hover:underline"
@@ -54,7 +57,7 @@ const columns = [
             <span className="truncate font-medium">{label}</span>
           )}
           <span className="truncate text-xs text-muted-foreground">
-            {row.original.domain}
+            {link?.isSite ? row.original.title : row.original.domain}
           </span>
         </div>
       );
@@ -160,7 +163,7 @@ export function SerpAnalysisCard({
                         rows: items.map((item) => [
                           item.rank,
                           item.title ?? "",
-                          item.url,
+                          serpRowLink(item)?.href ?? "",
                           item.domain,
                         ]),
                         filename: "serp-analysis",

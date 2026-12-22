@@ -4,6 +4,8 @@ import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { hasGoogleOAuthConfig } from "@/server/features/google/oauth-config";
+import { googleGrantNeedsReconnect } from "@/server/features/google/googleGrantReconnect";
+import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleConnectUrl } from "@/server/features/google/gatewayGoogle";
 import {
@@ -51,6 +53,14 @@ export const getGscConnection = createServerFn({ method: "POST" })
       ]);
     return {
       connected: Boolean(connection),
+      requiresReconnect: connection
+        ? await googleGrantNeedsReconnect({
+            userId: connection.connectedByUserId,
+            providerId: GSC_OAUTH_PROVIDER_ID,
+            accountId: connection.gscAccountId,
+          })
+        : false,
+      connectedByCurrentUser: connection?.connectedByUserId === context.userId,
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
       currentUserHasGrant,
       googleOAuthConfigured,

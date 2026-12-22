@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { SerpLiveItem } from "@/server/lib/dataforseo";
 import { SERP_ANALYSIS_DEPTH } from "@/shared/prices";
+import { isGoogleRedirect } from "@/shared/google-serp-url";
 import { buildCacheKey } from "@/server/lib/r2-cache";
 import { DATAFORSEO_QUOTES as quote } from "@/server/mcp/tools/dataforseo-cost-quotes";
 import { mcpResponse } from "@/server/mcp/formatters";
@@ -53,12 +54,15 @@ function toRows(item: SerpLiveItem): SerpItem[] {
     const questions = peopleAlsoAskSchema.parse(item).items ?? [];
     return questions.map((question) => {
       const answer = question.expanded_element?.[0];
+      // The root parser only unwraps top-level results, so an answer's
+      // redirect is dropped here rather than credited to google.com.
+      const hidden = !!answer?.url && isGoogleRedirect(answer.url);
       return {
         type: item.type,
         position: null,
         title: question.title ?? null,
-        url: answer?.url ?? null,
-        domain: answer?.domain ?? null,
+        url: hidden ? null : (answer?.url ?? null),
+        domain: hidden ? null : (answer?.domain ?? null),
         description: answer?.description ?? null,
       };
     });
@@ -134,7 +138,7 @@ const inputSchema = {
     .boolean()
     .optional()
     .describe(
-      "Set true to get each result's page URL instead of a google.com/goto redirect. The search then takes a few minutes instead of seconds: the first call starts it and answers that it is still running, and the same call again 2-3 minutes later returns the results at no extra charge. For batch jobs, not while someone waits. Costs about half the credits.",
+      "Set true to get each result's page URL where Google hid it behind a redirect. The search then takes a few minutes instead of seconds: the first call starts it and answers that it is still running, and the same call again 2-3 minutes later returns the results at no extra charge. For batch jobs, not while someone waits. Costs about half the credits.",
     ),
 } as const;
 
@@ -144,7 +148,7 @@ export const getSerpResultsTool = {
   name: "get_serp_results",
   config: {
     title: "Get Google SERP results",
-    description: `Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Rows come in page order, and \`position\` is a site's organic position. A People Also Ask box gives one people_also_ask row per question, the question in \`title\`; its answer fills \`description\`, \`url\` and \`domain\` only when Google shows it on the page, which is rare. Google sometimes serves automated searches a page that leaves out sites that really rank; each search is checked for that and repaired, so expect 10-30 seconds. \`url\` can be a google.com/goto redirect that a plain fetch won't follow; \`domain\` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Costs ~${quote.serpDefault} credits per keyword at the default depth 10, and each additional 10 of depth adds ~${quote.serpPer10}. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.`,
+    description: `Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Rows come in page order, and \`position\` is a site's organic position. A People Also Ask box gives one people_also_ask row per question, the question in \`title\`; its answer fills \`description\`, \`url\` and \`domain\` only when Google shows it on the page, which is rare. Google sometimes serves automated searches a page that leaves out sites that really rank; each search is checked for that and repaired, so expect 10-30 seconds. \`url\` is null when Google hid the page behind a redirect; \`domain\` is the site when known, and finalUrls returns the page URLs for a job that can wait a few minutes. Costs ~${quote.serpDefault} credits per keyword at the default depth 10, and each additional 10 of depth adds ~${quote.serpPer10}. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.`,
     inputSchema,
     outputSchema: serpSchema,
     annotations: {

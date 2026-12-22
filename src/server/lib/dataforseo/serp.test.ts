@@ -255,7 +255,10 @@ describe("rank check task queue", () => {
       targetDomain: "example.com",
     });
 
-    expect(outcome).toMatchObject({ result: { position: 2 } });
+    // Rank tracking keeps the redirect so its goto pass can buy the page.
+    expect(outcome).toMatchObject({
+      result: { position: 2, url: "https://google.com/goto?url=CAES" },
+    });
   });
 });
 

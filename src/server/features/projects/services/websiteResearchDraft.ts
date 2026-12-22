@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { websiteResearchSchema } from "@/types/schemas/projectWebsite";
 import { generatedAiTopicSchema } from "@/types/schemas/aiPromptSuggestions";
+import { competitorSearchSchema } from "./competitorResearch";
+import { COMPETITOR_RESEARCH } from "@/shared/competitor-research";
 
 /** The model's output: only the project fields still missing. */
 export function draftOutputSchema({
@@ -43,16 +45,12 @@ export function draftOutputSchema({
       : {}),
     ...(missingCompetitors
       ? {
-          competitors: z
-            .array(
-              websiteResearchSchema.shape.competitors.element.extend({
-                // Validate URI format after generation; structured output rejects it.
-                sourceUrl: z
-                  .string()
-                  .describe("Exact URL of a verified website page"),
-              }),
-            )
-            .max(5),
+          // Exactly, so every run searches as many names.
+          competitorSearch: competitorSearchSchema.extend({
+            services: competitorSearchSchema.shape.services.length(
+              COMPETITOR_RESEARCH.serviceNames,
+            ),
+          }),
         }
       : {}),
     ...(topicCount
@@ -98,7 +96,7 @@ export function researchInstructions({
       ? "Write writingPreferences as the business's own guide to its voice, in the first person plural (We write..., We use...): tone, formality, who we address and how, sentence length, phrases we use. Base it only on our website pages. Never refer to the website or the site in the third person."
       : "",
     missingCompetitors
-      ? "Always call search_competitors, then read candidate websites to verify that they sell competing products/services to the same customers. Ranking sites, publishers, directories, customers, and cited domains are not competitors merely because they appear in results. Return up to five verified competitors, or fewer if evidence is insufficient. Each needs an explanation under 180 characters and sourceUrl copied exactly from a page returned by read_business_sites."
+      ? `Set competitorSearch from our pages or saved overview: services is exactly ${COMPETITOR_RESEARCH.serviceNames} different names for our main product or service, in ${COMPETITOR_RESEARCH.serviceWording}, most common first, such as personal injury lawyer, car accident attorney, injury law firm, and area is the city or region we serve as people search for it, written as the place and its state or region, such as Gaithersburg Maryland or Montgomery County Maryland, or null if we serve a whole country rather than a city or region.`
       : "",
     missingTopics
       ? 'Generate five suggested topics, most important first, each with exactly five distinct natural-language prompts, based on the supplied business context and customer needs. Name each topic with a short head term of one to three words, such as "rank tracker" or "backlink checker", because the names also serve as keyword research terms. Use buyer questions people would ask AI when comparing or finding these products/services. Do not insert the brand into neutral prompts. Write for the supplied country and language. These suggestions are drafts, not tracked prompts. Also suggest up to fifteen more short head-term keywords of one to three words, different from the topic names, covering other products/services, use cases, and categories buyers would ask AI about.'

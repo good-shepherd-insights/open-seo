@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getHostedBaseUrl } from "@/lib/auth";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { AppError } from "@/server/lib/errors";
+import { refusalResponse } from "@/server/lib/http-errors";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { SamSessionRepository } from "@/server/features/sam/SamSessionRepository";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
@@ -124,8 +125,11 @@ export async function handleSamChatRequest(
   }
   // Each step is charged as it finishes, and a step that leaves no credits
   // stops the run (usage.ts), so a message only needs credits to start.
-  if (!(await hasSamCredits(user.organizationId)))
-    return new Response("Payment Required", { status: 402 });
+  const hasCredits = await hasSamCredits(user.organizationId).catch(
+    refusalResponse,
+  );
+  if (hasCredits instanceof Response) return hasCredits;
+  if (!hasCredits) return new Response("Payment Required", { status: 402 });
 
   // SAM keeps the history, so only the new message goes. A go-ahead resumes the
   // paused run, streaming into the reply it paused (chatRoute's resumeData).

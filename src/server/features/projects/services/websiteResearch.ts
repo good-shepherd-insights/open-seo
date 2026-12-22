@@ -1,16 +1,9 @@
-import {
-  generateText,
-  NoObjectGeneratedError,
-  Output,
-  stepCountIs,
-  tool,
-} from "ai";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { chargeResearch } from "@/server/billing/researchSpend";
 import { prices } from "@/shared/prices";
-import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
-import { fetchLiveSerp } from "@/server/lib/dataforseo/serp";
+import { LOCATIONS } from "@/shared/keyword-locations";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { AppError } from "@/server/lib/errors";
 import {
@@ -18,6 +11,7 @@ import {
   requireOpenRouterAccess,
 } from "@/server/lib/openrouter";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { spendSteps } from "@/server/lib/modelSpend";
 import { explainUnreadableSite, readSite } from "@/server/lib/scrape";
 import {
   MAX_SUGGESTED_KEYWORDS,
@@ -32,25 +26,21 @@ import {
   draftOutputSchema,
   researchInstructions,
 } from "./websiteResearchDraft";
+import { dropRepeatedTopics } from "./websiteResearchSuggestions";
 import {
-  dropRepeatedTopics,
-  keepVerifiedCompetitors,
-} from "./websiteResearchSuggestions";
+  classifyCompetitors,
+  competitorSearchSchema,
+  findCandidates,
+} from "./competitorResearch";
 import { ownBrandName } from "@/shared/ai-visibility";
+import { COMPETITOR_RESEARCH } from "@/shared/competitor-research";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { AiVisibilityRepository } from "@/server/features/ai-visibility/repositories/AiVisibilityRepository";
 
-const SEARCH_RETRIES = 3;
 const OUTPUT_RETRIES = 2;
 
-// DataForSEO's own search backend failing (e.g. 40101), not a problem with our
-// request or account.
-function isSearchOutage(error: unknown): error is AppError {
-  return error instanceof AppError && error.code === "UPSTREAM_UNAVAILABLE";
-}
-
 // The model occasionally ends with text that isn't valid JSON. One deadline
-// covers every attempt so retries stay inside the research-setup step.
+// covers every attempt of a call, so its retries stay inside the setup step.
 async function retryInvalidOutput<T>(
   generate: (abortSignal: AbortSignal) => Promise<T>,
 ) {
@@ -84,7 +74,6 @@ type ResearchedProject = {
 };
 
 /** Internal research for callers that have already checked admission credits. */
-// oxlint-disable-next-line max-lines-per-function -- the tools share per-attempt research state
 export async function researchWebsite(
   website: string,
   project: ResearchedProject,
@@ -125,6 +114,12 @@ export async function researchWebsite(
   // The site is read once, for any field it can fill.
   const readsSite = missingOverview || missingPositioning || missingWriting;
   const missingCompetitors = !skipCompetitors && !competitors.length;
+  // The searches run in the project's country; never guess one.
+  if (missingCompetitors && !LOCATIONS[market.locationCode])
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Choose your project's country before researching competitors.",
+    );
   const missingTopics = !keywords.length;
   const savedTopics = promptSavedTopics
     ? keywords.slice(0, SEEDED_TRACKING_TOPICS)
@@ -142,10 +137,7 @@ export async function researchWebsite(
   if (!readsSite && !missingCompetitors && !needsTopics)
     return websiteResearchSchema.parse(preserved);
   // Each field is independent: saved context supplies the evidence, and the
-  // model only receives output fields and tools for the missing information.
-  const sources = new Set<string>();
-  let searchSucceeded = false;
-  let searchOutage = false;
+  // model only receives output fields for the missing information.
   const outputSchema = draftOutputSchema({
     askName: !project.brandName,
     missingOverview,
@@ -170,163 +162,51 @@ export async function researchWebsite(
         "VALIDATION_ERROR",
         await explainUnreadableSite(siteUrl),
       );
-    const result = await retryInvalidOutput(async (abortSignal) => {
-      // Each attempt is a new conversation: fresh tool budgets and evidence.
-      let searched = false;
-      let sitesRead = 0;
-      searchSucceeded = false;
-      searchOutage = false;
-      sources.clear();
-      return generateText({
-        model: buildChatAgentModel(
-          await requireOpenRouterAccess(),
-          await getOptionalEnvValue("OPENROUTER_MODEL"),
-          "low",
-        ),
-        output: Output.object({
-          schema: outputSchema,
-        }),
-        stopWhen: stepCountIs(7),
-        maxOutputTokens: 6000,
-        abortSignal,
-        system: researchInstructions({
-          missingOverview,
-          missingPositioning,
-          missingWriting,
-          missingCompetitors,
-          missingTopics,
-          savedTopics: savedTopics.length > 0,
-        }),
-        prompt: JSON.stringify({
-          domain,
-          market,
-          name: preserved.name,
-          sections: sections.map(({ key, content }) => ({
-            key,
-            content: content.slice(0, 3500),
-          })),
-          competitors: competitors.map(
-            ({ name, domain: competitorDomain, notes }) => ({
-              name,
-              domain: competitorDomain,
-              notes,
-            }),
-          ),
-          websitePages: site?.pages,
-          savedTopics: savedTopics.length ? savedTopics : undefined,
-        }),
-        tools: missingCompetitors
-          ? {
-              search_competitors: tool({
-                description:
-                  "Search live Google results for competing businesses. Call once with one or two targeted queries based on the business offering.",
-                inputSchema: z.object({
-                  queries: z.array(z.string().min(1).max(200)).min(1).max(2),
-                }),
-                execute: async ({ queries }) => {
-                  if (searched)
-                    throw new Error(
-                      "The search budget is exhausted. Use the existing results.",
-                    );
-                  searched = true;
-                  const results = await Promise.allSettled(
-                    queries.map(async (keyword) => {
-                      // The search's cost counts toward the research charge, once
-                      // for the attempt that succeeds.
-                      let response;
-                      for (let attempt = 0; ; attempt++) {
-                        try {
-                          response = await fetchLiveSerp({
-                            keyword,
-                            ...market,
-                            depth: 10,
-                          });
-                          break;
-                        } catch (error) {
-                          // DataForSEO's search engine errors (40101) usually clear
-                          // within seconds. Timeouts already used their whole budget.
-                          if (
-                            attempt === SEARCH_RETRIES ||
-                            !isSearchOutage(error) ||
-                            error.name === "DataForSEOTimeoutError"
-                          )
-                            throw error;
-                        }
-                        await new Promise((resolve) =>
-                          setTimeout(resolve, 1000 * 2 ** attempt),
-                        );
-                      }
-                      spend(response.billing.costUsd);
-                      return {
-                        keyword,
-                        items: response.data
-                          .filter((item) => item.type === "organic")
-                          .map((item) => ({
-                            title: item.title,
-                            url: item.url,
-                            description: item.description,
-                          })),
-                      };
-                    }),
-                  );
-                  searchSucceeded = results.some(
-                    (searchResult) => searchResult.status === "fulfilled",
-                  );
-                  searchOutage = results.every(
-                    (searchResult) =>
-                      searchResult.status === "rejected" &&
-                      isSearchOutage(searchResult.reason),
-                  );
-                  if (searchOutage)
-                    return {
-                      error:
-                        "Live search is unavailable. Skip competitor research and return no competitors.",
-                    };
-                  return results.map((searchResult, index) =>
-                    searchResult.status === "fulfilled"
-                      ? searchResult.value
-                      : {
-                          keyword: queries[index],
-                          error:
-                            "Live search failed for this query. Use other successful results.",
-                        },
-                  );
-                },
+    const model = buildChatAgentModel(
+      await requireOpenRouterAccess(),
+      await getOptionalEnvValue("OPENROUTER_MODEL"),
+      "low",
+    );
+    const result = await retryInvalidOutput((abortSignal) =>
+      spendSteps(spend, (onStepFinish) =>
+        generateText({
+          model,
+          output: Output.object({
+            schema: outputSchema,
+          }),
+          maxOutputTokens: 6000,
+          seed: COMPETITOR_RESEARCH.seed,
+          abortSignal,
+          system: researchInstructions({
+            missingOverview,
+            missingPositioning,
+            missingWriting,
+            missingCompetitors,
+            missingTopics,
+            savedTopics: savedTopics.length > 0,
+          }),
+          prompt: JSON.stringify({
+            domain,
+            market,
+            name: preserved.name,
+            sections: sections.map(({ key, content }) => ({
+              key,
+              content: content.slice(0, 3500),
+            })),
+            competitors: competitors.map(
+              ({ name, domain: competitorDomain, notes }) => ({
+                name,
+                domain: competitorDomain,
+                notes,
               }),
-              read_business_sites: tool({
-                description:
-                  "Read candidate competitors' websites to verify their offering. Read at most five businesses in total.",
-                inputSchema: z.object({
-                  domains: z.array(z.string().min(1).max(255)).min(1).max(5),
-                }),
-                execute: async ({ domains }) => {
-                  sitesRead += domains.length;
-                  if (sitesRead > 5)
-                    throw new Error(
-                      "The website research budget is exhausted.",
-                    );
-                  return Promise.all(
-                    domains.map(async (candidate) => {
-                      const competitorDomain = normalizeBacklinksTarget(
-                        candidate,
-                        {
-                          scope: "domain",
-                        },
-                      ).apiTarget;
-                      const pages = (await readSite(candidate, 2)).pages;
-                      for (const page of pages) sources.add(page.url);
-                      return { domain: competitorDomain, pages };
-                    }),
-                  );
-                },
-              }),
-            }
-          : undefined,
-        onStepFinish: async (step) => {
-          spend(await requireOpenRouterCostUsd(step.providerMetadata));
-        },
-      });
-    });
+            ),
+            websitePages: site?.pages,
+            savedTopics: savedTopics.length ? savedTopics : undefined,
+          }),
+          onStepFinish,
+        }),
+      ),
+    );
     // Strict providers always send these drafts (null when there is nothing
     // to draft); others may leave them out.
     const output = outputSchema.parse({
@@ -354,9 +234,6 @@ export async function researchWebsite(
           // Saved topics keep their names, whatever the model wrote.
           name: savedTopics[index] ?? toTopicName(topic.name),
         })),
-      // Without live search, competitors can't be verified. The review starts
-      // with none so the user can add them instead of losing a paid run.
-      ...(searchOutage ? { competitors: [] } : {}),
       suggestedKeywords: suggestedKeywords
         .filter(
           (keyword) =>
@@ -367,27 +244,41 @@ export async function researchWebsite(
         .slice(0, MAX_SUGGESTED_KEYWORDS),
     });
     // Recover from a weak suggestion instead of failing a run that is already
-    // billed: drop a topic that repeats a name or prompt, and a competitor that
-    // the pages read during this run don't verify.
+    // billed: drop a topic that repeats a name or prompt.
     research.suggestedTopics = dropRepeatedTopics(research.suggestedTopics);
     // Never keep a voice or positioning the model wrote without the pages.
     if (!site?.pages.length) {
       delete research.positioning;
       delete research.writingPreferences;
     }
-    if (missingCompetitors && !searchSucceeded && !searchOutage)
-      throw new AppError(
-        "INTERNAL_ERROR",
-        "Website research was incomplete. Please try again.",
+    if (missingCompetitors) {
+      // Queries come from config, filled with what the business sells and
+      // where. Without search the review starts empty for the user to fill.
+      const search = competitorSearchSchema.parse(output.competitorSearch);
+      const { area, candidates } = await findCandidates(
+        search,
+        domain,
+        market,
+        spend,
       );
-    research.competitors = keepVerifiedCompetitors(
-      research.competitors,
-      sources,
-      domain,
-    );
+      research.competitors = await retryInvalidOutput((abortSignal) =>
+        classifyCompetitors(
+          candidates,
+          { ...search, area, domain, overview: research.overview },
+          model,
+          abortSignal,
+          spend,
+        ),
+      );
+    }
     return research;
   };
   return billed
-    ? chargeResearch(customer, prices.research, { detail: domain }, run)
+    ? chargeResearch(
+        customer,
+        missingCompetitors ? prices.competitorResearch : prices.research,
+        { detail: domain },
+        run,
+      )
     : run(() => {});
 }

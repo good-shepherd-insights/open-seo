@@ -30,7 +30,8 @@ async function call(token: string, method: string, query: object = {}) {
     });
   }
   // Errors are rebuilt without the request URL or token.
-  if (response.status === 401 || response.status === 403) {
+  // Only a 401 is the grant: a 403 is this site's access, not the sign-in.
+  if (response.status === 401) {
     throw new BingReconnectError(`Bing refused ${method} (${response.status})`);
   }
   if (response.status === 429) throw new AppError("RATE_LIMITED");

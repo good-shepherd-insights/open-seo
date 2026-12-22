@@ -6,15 +6,15 @@ import {
   autumnSeoDataCreditsToUsd,
   type PlanStatus,
   AUTUMN_SAM_ADDON_PLAN_ID,
+  AUTUMN_STARTER_OFFER_PLAN_ID,
 } from "@/shared/billing";
-import { autumn } from "@/server/billing/autumn";
+import { billing } from "@/server/billing-management/client";
 import {
   primesAutoReloadOnEnable,
   readAutoReload,
   type AutoReloadStatus,
 } from "@/server/billing/auto-reload-status";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import { AppError } from "@/server/lib/errors";
 
 /** The organization's plan and credits, as the billing screens show them. */
 type BillingAccount = {
@@ -22,8 +22,8 @@ type BillingAccount = {
   /** The plan that granted the paid entitlement. Null on the free plan and
    *  for paid access granted by hand. */
   paidPlanId: string | null;
-  /** The paid plan's display name from Autumn; its ID when Autumn has no
-   *  subscription to name it from. */
+  /** The paid plan's display name; its ID when billing has no subscription
+   *  to name it from. */
   paidPlanName: string | null;
   /** What the paid plan grants each month, in USD. 0 on the free plan. */
   monthlyCreditsUsd: number;
@@ -44,65 +44,46 @@ type BillingAccount = {
   autoReloadPrimesOnEnable: boolean;
   /** Subscribes to the SAM add-on. */
   hasSamAddon: boolean;
+  /** May still buy the one-time starting credits. */
+  starterOfferOpen: boolean;
 };
+
+/** The starting credits are for new accounts, once, and never on a paid plan. */
+export const starterOfferOpen = (
+  account: Awaited<ReturnType<typeof billing.account>>,
+) =>
+  !account.purchases.includes(AUTUMN_STARTER_OFFER_PLAN_ID) &&
+  !(AUTUMN_PAID_PLAN_FEATURE_ID in account.flags);
 
 export async function getOrganizationBillingAccount(
   context: BillingCustomerContext,
 ): Promise<BillingAccount> {
-  // Every field read below, the auto-reload controls and the budget's spend
-  // included, is on the bare customer except the plan's name.
-  const customer = await autumn.customers.getOrCreate({
-    customerId: context.organizationId,
-    email: context.userEmail,
-    expand: ["subscriptions.plan"],
-  });
-
-  // The SDK fails open on Autumn 5xx and network errors with an empty customer
-  // that has no id. Showing it would tell a paying customer they are on the
-  // free plan with $0, so surface the outage instead.
-  if (!customer.id) {
-    console.warn("billing.account: Autumn returned no customer", {
-      organizationId: context.organizationId,
-    });
-    throw new AppError(
-      "UPSTREAM_UNAVAILABLE",
-      "Autumn returned no billing customer",
-    );
-  }
-
-  const paidFlag = customer.flags[AUTUMN_PAID_PLAN_FEATURE_ID];
-  const paidSubscription = customer.subscriptions.find(
-    (s) => s.planId === paidFlag?.planId,
-  );
-  const monthly = customer.balances[AUTUMN_SEO_DATA_BALANCE_FEATURE_ID];
-  // The plan's own grant: after an upgrade the balance also holds the credits
-  // left from the old plan until the next refill.
-  const planCredits = monthly?.breakdown?.find(
-    (part) => part.planId === paidFlag?.planId,
-  );
-  const topUp = customer.balances[AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID];
+  const account = await billing.account(context.organizationId);
+  const paidPlanId = account.flags[AUTUMN_PAID_PLAN_FEATURE_ID]?.plan ?? null;
+  const paidPlan = account.plans.find((p) => p.id === paidPlanId);
+  const monthly = account.balances[AUTUMN_SEO_DATA_BALANCE_FEATURE_ID];
+  const topUp = account.balances[AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID];
 
   return {
-    // Autumn names the plan that granted `paid_plan`, so every plan configured
-    // to grant it counts as paid without listing plan IDs here.
-    planStatus: paidFlag ? "paid" : "free",
-    paidPlanId: paidFlag?.planId ?? null,
-    paidPlanName: paidSubscription?.plan?.name ?? paidFlag?.planId ?? null,
+    // Billing names the plan that granted `paid_plan`, so every plan
+    // configured to grant it counts as paid without listing plan IDs here.
+    planStatus: AUTUMN_PAID_PLAN_FEATURE_ID in account.flags ? "paid" : "free",
+    paidPlanId,
+    paidPlanName: paidPlan?.name ?? paidPlanId,
+    // The plan's own grant: after an upgrade the balance also holds the
+    // credits left from the old plan until the next refill.
     monthlyCreditsUsd: autumnSeoDataCreditsToUsd(
-      planCredits?.includedGrant ?? 0,
+      (paidPlanId && monthly?.grants[paidPlanId]) || 0,
     ),
     monthlyRemainingUsd: autumnSeoDataCreditsToUsd(monthly?.remaining ?? 0),
     topUpRemainingUsd: autumnSeoDataCreditsToUsd(topUp?.remaining ?? 0),
-    hasManagedAccess: Boolean(customer.flags[AUTUMN_MANAGED_ACCESS_FEATURE_ID]),
-    isPastDue: customer.subscriptions.some((s) => s.pastDue),
-    monthlyRefillsAt: paidSubscription?.canceledAt
-      ? null
-      : (monthly?.nextResetAt ?? null),
-    invoiceEmailsEnabled: customer.sendEmailReceipts,
-    autoReload: readAutoReload(customer),
-    autoReloadPrimesOnEnable: primesAutoReloadOnEnable(customer),
-    hasSamAddon: customer.subscriptions.some(
-      (s) => s.planId === AUTUMN_SAM_ADDON_PLAN_ID,
-    ),
+    hasManagedAccess: AUTUMN_MANAGED_ACCESS_FEATURE_ID in account.flags,
+    isPastDue: account.plans.some((p) => p.pastDue),
+    monthlyRefillsAt: paidPlan?.canceledAt ? null : (monthly?.resetsAt ?? null),
+    invoiceEmailsEnabled: account.receipts,
+    autoReload: readAutoReload(account),
+    autoReloadPrimesOnEnable: primesAutoReloadOnEnable(account),
+    hasSamAddon: account.plans.some((p) => p.id === AUTUMN_SAM_ADDON_PLAN_ID),
+    starterOfferOpen: starterOfferOpen(account),
   };
 }

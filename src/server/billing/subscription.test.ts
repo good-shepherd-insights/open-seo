@@ -1,198 +1,103 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AUTUMN_PAID_PLAN_FEATURE_ID,
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
 } from "@/shared/billing";
+import { balance, billingAccount } from "@/server/billing-management/testing";
 
-interface CheckCallArg {
-  featureId: string;
-  requiredBalance?: number;
-  sendEvent?: boolean;
-  lock?: { lockId: string; enabled: true; expiresAt?: number };
-}
+const { accountMock } = vi.hoisted(() => ({ accountMock: vi.fn() }));
 
-interface FinalizeCallArg {
-  lockId: string;
-  action: "confirm" | "release";
-  overrideValue?: number;
-}
-
-const { checkMock, finalizeMock, getOrCreateMock, kvGetMock, kvPutMock } =
-  vi.hoisted(() => ({
-    checkMock:
-      vi.fn<(arg: CheckCallArg, options?: unknown) => Promise<unknown>>(),
-    finalizeMock:
-      vi.fn<
-        (
-          arg: FinalizeCallArg,
-          options?: unknown,
-        ) => Promise<{ success: boolean }>
-      >(),
-    getOrCreateMock: vi.fn(),
-    kvGetMock: vi.fn(),
-    kvPutMock: vi.fn(),
-  }));
-
-vi.mock("cloudflare:workers", () => ({
-  env: { KV: { get: kvGetMock, put: kvPutMock } },
-}));
-
-vi.mock("@/server/billing/autumn", () => ({
-  autumn: {
-    check: checkMock,
-    balances: { finalize: finalizeMock },
-    customers: {
-      getOrCreate: getOrCreateMock,
-    },
-  },
-  AUTUMN_TRACK_RETRY_OPTIONS: {},
-}));
-
-// subscription.ts now imports posthog (for trackUsageCreditSpend); stub it so
-// the test doesn't pull in the cloudflare:workers runtime it depends on.
-vi.mock("@/server/lib/posthog", () => ({
-  captureServerEvent: vi.fn(),
-}));
-
-vi.mock("@/server/email/onboarding-drip", () => ({
-  sendCreditsExhaustedEvent: vi.fn(),
+vi.mock("@/server/billing-management/client", () => ({
+  billing: { account: accountMock },
 }));
 
 import {
   customerHasPaidPlan,
   getOrCreateOrganizationCustomer,
+  getPaidPlanId,
   getUsageCreditsRemaining,
 } from "./subscription";
 
 describe("subscription billing", () => {
-  beforeEach(() => {
-    kvGetMock.mockResolvedValue(null);
-    kvPutMock.mockResolvedValue(undefined);
-    getOrCreateMock.mockResolvedValue({ id: "org_123" });
-  });
+  beforeEach(() => accountMock.mockReset());
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("recovers from a degraded negative read when retryDenied is set", async () => {
-    vi.useFakeTimers();
-    checkMock
-      .mockResolvedValueOnce({ allowed: false })
-      .mockResolvedValueOnce({ allowed: true });
-
-    const result = customerHasPaidPlan("org_123", { retryDenied: true });
-    await vi.runAllTimersAsync();
-
-    await expect(result).resolves.toBe(true);
-    expect(checkMock).toHaveBeenCalledTimes(2);
-    expect(checkMock).toHaveBeenCalledWith({
-      customerId: "org_123",
-      featureId: AUTUMN_PAID_PLAN_FEATURE_ID,
-    });
-  });
-
-  it("treats an org with no Autumn customer as not on a paid plan", async () => {
-    const notFound = { body: '{"code":"customer_not_found"}' };
-    checkMock.mockRejectedValueOnce(Object.assign(new Error(), notFound));
-
-    await expect(customerHasPaidPlan("org_123")).resolves.toBe(false);
-  });
-
-  it("retries a missing monthly balance once", async () => {
-    vi.useFakeTimers();
-    let monthlyChecks = 0;
-    checkMock.mockImplementation(
-      async ({ featureId }: { featureId: string }) => {
-        if (featureId === AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID) {
-          return { balance: null };
-        }
-        if (featureId === AUTUMN_SEO_DATA_BALANCE_FEATURE_ID) {
-          monthlyChecks += 1;
-          return monthlyChecks === 1
-            ? { balance: null }
-            : { balance: { remaining: 250 } };
-        }
-        throw new Error(`Unexpected feature ${featureId}`);
-      },
+  it("reads the paid plan from the account's flags", async () => {
+    accountMock.mockResolvedValue(
+      billingAccount({
+        flags: { [AUTUMN_PAID_PLAN_FEATURE_ID]: { plan: "base-plan" } },
+      }),
     );
 
-    const result = getUsageCreditsRemaining("org_123");
-    await vi.runAllTimersAsync();
+    await expect(customerHasPaidPlan("org_123")).resolves.toBe(true);
+    await expect(getPaidPlanId("org_123")).resolves.toBe("base-plan");
+    expect(accountMock).toHaveBeenCalledWith("org_123");
+  });
 
-    await expect(result).resolves.toEqual({
+  it("treats an account without the paid flag as free", async () => {
+    accountMock.mockResolvedValue(billingAccount());
+
+    await expect(customerHasPaidPlan("org_123")).resolves.toBe(false);
+    await expect(getPaidPlanId("org_123")).resolves.toBeNull();
+  });
+
+  it("adds a missing top-up balance as zero", async () => {
+    accountMock.mockResolvedValue(
+      billingAccount({
+        balances: { [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: balance(250) },
+      }),
+    );
+
+    await expect(getUsageCreditsRemaining("org_123")).resolves.toEqual({
       monthlyRemaining: 250,
       topupRemaining: 0,
       topupBudgetReached: false,
     });
-    expect(monthlyChecks).toBe(2);
   });
 
-  it("fails closed when the retry still has no monthly balance", async () => {
-    vi.useFakeTimers();
-    checkMock.mockResolvedValue({ balance: null });
+  it("fails closed when the account has no monthly balance", async () => {
+    accountMock.mockResolvedValue(billingAccount());
 
-    const result = getUsageCreditsRemaining("org_123");
-    const assertion = expect(result).rejects.toMatchObject({
+    await expect(getUsageCreditsRemaining("org_123")).rejects.toMatchObject({
       code: "INTERNAL_ERROR",
     });
-    await vi.runAllTimersAsync();
-
-    await assertion;
-    expect(checkMock).toHaveBeenCalledTimes(3);
   });
 
-  it("looks up the billing customer by organization id", async () => {
-    getOrCreateMock.mockResolvedValue({ id: "cust_123" });
+  it("holds top-up credits back once the auto-reload budget is spent", async () => {
+    accountMock.mockResolvedValue(
+      billingAccount({
+        balances: {
+          [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: balance(0),
+          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: balance(75),
+        },
+        autoTopUps: {
+          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: {
+            enabled: true,
+            threshold: 10,
+            quantity: 100,
+            maxPurchasesPerMonth: 3,
+            budget: { limit: 50, used: 50 },
+            failure: null,
+          },
+        },
+      }),
+    );
 
-    await getOrCreateOrganizationCustomer({
-      organizationId: "org_123",
-      userId: "user_123",
-      userEmail: "alice@example.com",
-    });
-
-    expect(getOrCreateMock).toHaveBeenCalledWith({
-      customerId: "org_123",
-      email: "alice@example.com",
+    await expect(getUsageCreditsRemaining("org_123")).resolves.toEqual({
+      monthlyRemaining: 0,
+      topupRemaining: 0,
+      topupBudgetReached: true,
     });
   });
 
-  it("skips the Autumn round trip when the customer was recently ensured", async () => {
-    kvGetMock.mockResolvedValue("1");
-
-    const result = await getOrCreateOrganizationCustomer({
-      organizationId: "org_123",
-      userId: "user_123",
-      userEmail: "alice@example.com",
-    });
-
-    expect(result).toEqual({ id: "org_123" });
-    expect(getOrCreateMock).not.toHaveBeenCalled();
+  it("names the organization as its billing customer without a call", async () => {
+    await expect(
+      getOrCreateOrganizationCustomer({
+        organizationId: "org_123",
+        userId: "user_123",
+        userEmail: "alice@example.com",
+      }),
+    ).resolves.toEqual({ id: "org_123" });
+    expect(accountMock).not.toHaveBeenCalled();
   });
-
-  // A KV outage must never block billing; the customer still resolves.
-  it.each([
-    ["read", () => kvGetMock.mockRejectedValue(new Error("KV unavailable"))],
-    ["write", () => kvPutMock.mockRejectedValue(new Error("KV unavailable"))],
-  ])(
-    "falls back to Autumn when the customer cache %s fails",
-    async (_op, breakCache) => {
-      vi.spyOn(console, "warn").mockImplementation(() => undefined);
-      breakCache();
-      getOrCreateMock.mockResolvedValue({ id: "cust_123" });
-
-      await expect(
-        getOrCreateOrganizationCustomer({
-          organizationId: "org_123",
-          userId: "user_123",
-          userEmail: "alice@example.com",
-        }),
-      ).resolves.toEqual({ id: "cust_123" });
-      expect(getOrCreateMock).toHaveBeenCalledWith({
-        customerId: "org_123",
-        email: "alice@example.com",
-      });
-    },
-  );
 });

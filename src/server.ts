@@ -24,9 +24,9 @@ import { withPgClient } from "@/db";
 import { ENFORCED_CSP, reportOnlyCsp } from "@/server/lib/csp";
 import { withDataforseoSlots } from "@/server/lib/dataforseo/request-slots";
 import {
-  AUTUMN_WEBHOOK_PATH,
-  handleAutumnWebhookRequest,
-} from "@/server/billing/autumn-webhook";
+  BILLING_EVENTS_PATH,
+  handleBillingEventRequest,
+} from "@/server/billing-management/events";
 import { sweepDubReferredOrganizations } from "@/server/referrals/dub";
 import { handleOperatorRequest } from "@/server/standalone/admin";
 import { handleImport, isLegacyImportActive } from "@/server/standalone/import";
@@ -169,8 +169,8 @@ async function handleAppRequest(
     );
   }
 
-  if (isHostedAuthMode(authMode) && pathname === AUTUMN_WEBHOOK_PATH) {
-    return handleAutumnWebhookRequest(publicRequest);
+  if (isHostedAuthMode(authMode) && pathname === BILLING_EVENTS_PATH) {
+    return handleBillingEventRequest(publicRequest);
   }
 
   if (usesBetterAuth(authMode)) {
@@ -231,8 +231,8 @@ export default {
         console.log("[mcp-oauth] purged expired OAuth data", result);
       }
       if (isHostedAuthMode(authMode)) {
-        // Daily referral-sale sweep: catches paid Autumn invoices the
-        // billing.updated webhook path misses (renewals, one-time top-ups).
+        // Daily referral-sale sweep: catches paid invoices the
+        // account.changed event path misses (renewals, one-time top-ups).
         try {
           await sweepDubReferredOrganizations();
         } catch (err) {

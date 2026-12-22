@@ -1,9 +1,14 @@
 import { Button } from "@/client/components/ui/button";
+import { ReconnectNotice } from "@/client/features/integrations/ReconnectNotice";
 
 export function GoogleConnectedState({
   property,
   detail,
   email,
+  name,
+  expired,
+  ownGrant,
+  onReconnect,
   onChange,
   onDisconnect,
   disconnecting,
@@ -14,6 +19,11 @@ export function GoogleConnectedState({
   property: string;
   detail?: string | null;
   email?: string | null;
+  name: string;
+  /** Google refused the grant: show it and offer a new sign-in. */
+  expired: boolean;
+  ownGrant: boolean;
+  onReconnect: () => void;
   onChange: () => void;
   onDisconnect: () => void;
   disconnecting: boolean;
@@ -23,6 +33,20 @@ export function GoogleConnectedState({
 }) {
   return (
     <div className="space-y-4">
+      {expired ? (
+        <ReconnectNotice
+          name={name}
+          help={
+            ownGrant && canManage
+              ? undefined
+              : `Ask ${email ?? "the person who connected it"} to reconnect it${canManage ? ", or use Change to connect your own account" : ""}.`
+          }
+        >
+          <Button size="sm" disabled={disabled} onClick={onReconnect}>
+            Reconnect
+          </Button>
+        </ReconnectNotice>
+      ) : null}
       <div className="min-w-0">
         <p className="break-words text-sm font-semibold">
           {property || detail}

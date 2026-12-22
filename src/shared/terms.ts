@@ -1,7 +1,10 @@
-// The Terms a user accepts today, and when they take effect for existing
-// users. Users on any other version see the accept banner, so the next Terms
-// update bumps both here in the change that ships on notice day.
+import { formatLongDate } from "./format";
+
+// The Terms a user accepts today, named by the date they take effect. Users
+// on any other version see the accept banner.
 export const CURRENT_TERMS_VERSION = "2026-11-24";
-export const CURRENT_TERMS_EFFECTIVE_DATE = "November 24, 2026";
+export const CURRENT_TERMS_EFFECTIVE_DATE = formatLongDate(
+  CURRENT_TERMS_VERSION,
+);
 
 export { PRIVACY_URL, TERMS_URL } from "./branding";

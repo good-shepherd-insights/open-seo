@@ -14,7 +14,9 @@ const {
   getTracker,
   listResearchKeywords,
   replaceResearchKeywords,
+  modelCost,
 } = vi.hoisted(() => ({
+  modelCost: vi.fn(async () => 0.003),
   assertPaidPlan: vi.fn(),
   mentionsSearch: vi.fn<(request: unknown) => Promise<unknown>>(),
   mentionsCost: vi.fn<() => number>(),
@@ -37,7 +39,7 @@ vi.mock("@/server/lib/openrouter", () => ({
   requireOpenRouterAccess: async () => ({ apiKey: "key" }),
 }));
 vi.mock("@/server/lib/chatAgent", () => ({
-  requireOpenRouterCostUsd: () => 0.003,
+  requireOpenRouterCostUsd: modelCost,
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getRequiredEnvValue: async () => "key",
@@ -137,7 +139,10 @@ describe("researchAiPrompts", () => {
     // phrase but means something else, so the model leaves it out.
     generateText.mockImplementation(
       async ({ onStepFinish }: { onStepFinish: (step: object) => unknown }) => {
-        await onStepFinish({});
+        // Like the AI SDK, which drops errors thrown in onStepFinish.
+        try {
+          await onStepFinish({});
+        } catch {}
         return { output: { relevant: [0, 1, 2] } };
       },
     );
@@ -187,6 +192,12 @@ describe("researchAiPrompts", () => {
       prices.promptResearch.credits(),
       expect.anything(),
     );
+  });
+
+  it("fails when the relevance check reports no model cost", async () => {
+    modelCost.mockRejectedValueOnce(new Error("no cost"));
+
+    await expect(researchAiPrompts(input, customer)).rejects.toThrow("no cost");
   });
 
   it("refuses research when hosted credits don't cover the quote, before buying any data", async () => {

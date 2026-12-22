@@ -124,15 +124,20 @@ export async function startAiResearchSetup(
 ) {
   const setup = await getAiResearchSetup(input.projectId);
   if (setup.status !== "none" && setup.status !== "failed") return setup;
-  // The research step holds the research quote, so a balance that can't
-  // cover it is refused here instead of failing the workflow midway.
+  // The research step holds its quote, so a balance that can't cover it is
+  // refused here instead of failing the workflow midway.
   if (await isHostedServerAuthMode()) {
+    const quote = (
+      await ProjectContextRepository.listCompetitors(input.projectId)
+    ).length
+      ? prices.research
+      : prices.competitorResearch;
     const { id } = await getOrCreateOrganizationCustomer(customer);
     const { monthlyRemaining, topupRemaining } =
       await getUsageCreditsRemaining(id);
     if (
       Math.max(monthlyRemaining, 0) + Math.max(topupRemaining, 0) <
-      prices.research.credits()
+      quote.credits()
     )
       throw new AppError(
         "INSUFFICIENT_CREDITS",

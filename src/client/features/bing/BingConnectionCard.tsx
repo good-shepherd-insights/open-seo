@@ -9,6 +9,7 @@ import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { GoogleLinkErrorAlert } from "@/client/features/integrations/GoogleLinkErrorAlert";
+import { ReconnectNotice } from "@/client/features/integrations/ReconnectNotice";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { disconnectBing, startBingLink } from "@/serverFunctions/bing";
@@ -61,36 +62,22 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
   // The browser stays on the page until Bing's sign-in loads.
   const linking = link.isPending || link.isSuccess;
   const connected = Boolean(connection?.siteUrl);
+  const expired = connection?.requiresReconnect === true;
   const canManage = connection?.canManage === true;
   const picking =
     canManage && Boolean(connection?.linked) && (changing ?? !connected);
-  const pill = !connection
-    ? null
-    : !connection.configured
-      ? "Not available"
-      : connected
-        ? "Connected"
-        : connection.linked
-          ? "Setup required"
-          : "Not connected";
 
   return (
     <CardShell
       title="Bing Webmaster Tools"
       action={
-        pill ? (
-          <Badge
-            variant={
-              pill === "Connected"
-                ? "success"
-                : pill === "Setup required"
-                  ? "warning"
-                  : "outline"
-            }
-          >
-            <span className="size-1.5 rounded-full bg-current" />
-            {pill}
-          </Badge>
+        connection ? (
+          <BingStatusPill
+            configured={connection.configured}
+            linked={connection.linked}
+            connected={connected}
+            expired={expired}
+          />
         ) : null
       }
     >
@@ -123,6 +110,24 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
         />
       ) : connected ? (
         <div className="space-y-4">
+          {expired ? (
+            <ReconnectNotice
+              name="Bing"
+              help={
+                canManage
+                  ? undefined
+                  : "Ask someone who manages this project to reconnect it."
+              }
+            >
+              <Button
+                size="sm"
+                disabled={linking}
+                onClick={() => link.mutate()}
+              >
+                {linking ? "Opening Bing…" : "Reconnect"}
+              </Button>
+            </ReconnectNotice>
+          ) : null}
           <div className="min-w-0 space-y-1">
             <p className="break-words text-sm font-semibold">
               {connection.siteUrl}
@@ -247,5 +252,41 @@ export function BingConnectionCard({ projectId }: { projectId: string }) {
         />
       ) : null}
     </CardShell>
+  );
+}
+
+function BingStatusPill({
+  configured,
+  linked,
+  connected,
+  expired,
+}: {
+  configured: boolean;
+  linked: boolean;
+  connected: boolean;
+  expired: boolean;
+}) {
+  const pill = !configured
+    ? "Not available"
+    : connected
+      ? expired
+        ? "Reconnect needed"
+        : "Connected"
+      : linked
+        ? "Setup required"
+        : "Not connected";
+  return (
+    <Badge
+      variant={
+        pill === "Connected"
+          ? "success"
+          : pill === "Not connected" || pill === "Not available"
+            ? "outline"
+            : "warning"
+      }
+    >
+      <span className="size-1.5 rounded-full bg-current" />
+      {pill}
+    </Badge>
   );
 }

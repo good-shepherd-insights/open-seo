@@ -87,6 +87,8 @@ describe("handleRestToolRequest", () => {
     const [args, context] = mocks.handler.mock.calls[0] ?? [];
     expect(args).toEqual({ projectId: "p" });
     expect(context?.auth.organizationId).toBe("org_1");
+    // Tools tell API calls apart from other MCP clients by this stamp.
+    expect(context?.auth.caller).toBe("api");
   });
 
   it("rejects input the tool's schema refuses", async () => {

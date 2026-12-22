@@ -1,4 +1,3 @@
-import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import type { WebsiteResearch } from "@/types/schemas/projectWebsite";
 
@@ -18,26 +17,5 @@ export function dropRepeatedTopics(topics: WebsiteResearch["suggestedTopics"]) {
     topicNames.add(name);
     for (const prompt of prompts) promptTexts.add(prompt);
     return true;
-  });
-}
-
-/** Keeps competitors that a page read during the research verifies. */
-export function keepVerifiedCompetitors(
-  competitors: WebsiteResearch["competitors"],
-  sources: Set<string>,
-  domain: string,
-) {
-  return competitors.filter((competitor) => {
-    competitor.domain = normalizeBacklinksTarget(competitor.domain, {
-      scope: "domain",
-    }).apiTarget;
-    const sourceDomain = normalizeBacklinksTarget(competitor.sourceUrl, {
-      scope: "domain",
-    }).apiTarget;
-    return (
-      sources.has(competitor.sourceUrl) &&
-      sourceDomain === competitor.domain &&
-      competitor.domain !== domain
-    );
   });
 }

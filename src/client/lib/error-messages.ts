@@ -36,7 +36,11 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   AUDIT_RENDERING_UNAVAILABLE: isEveryAppClientAuthMode()
     ? GATEWAY_RENDERING_NOT_SET_UP_MESSAGE
     : "JavaScript rendering isn't available right now. Run the audit without it.",
+  STARTER_OFFER_USED:
+    "The starting credits offer is only for new Free accounts, once. This account can't use it.",
   FORBIDDEN: "You do not have access to this resource.",
+  BILLING_NOT_LINKED:
+    "This workspace isn't linked to a company account, so it can't use credits. Sign out, then sign in again to reach your company's workspace.",
   NOT_FOUND: "The requested resource was not found.",
   NOT_SAVED: "Nothing saved yet. Run it to get the result.",
   AUDIT_CAPACITY_REACHED:

@@ -20,7 +20,10 @@ import {
   nameSchema,
 } from "@/client/features/settings/CreateApiKeyDialog";
 import { useSession } from "@/lib/auth-client";
-import { agentWalletApprovalMessage } from "@/shared/agent-wallets";
+import {
+  agentWalletApprovalMessage,
+  spendCapField,
+} from "@/shared/agent-wallets";
 import { createAgentWallet } from "@/serverFunctions/agentWallets";
 
 const ALL_PROJECTS = "all";
@@ -34,13 +37,7 @@ const sessionKeySchema = z.object({
       (value) => value >= localDate(1) && value <= localDate(364),
       "Pick a date within the next year",
     ),
-  spendCap: z
-    .string()
-    .trim()
-    .refine((value) => {
-      const cap = Number(value);
-      return value === "" || (cap > 0 && cap <= 10_000);
-    }, "Enter an amount up to $10,000"),
+  spendCap: spendCapField,
 });
 
 /**

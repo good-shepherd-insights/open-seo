@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { trackTokens, check } = vi.hoisted(() => ({
-  trackTokens: vi.fn<(args: object, options: object) => Promise<unknown>>(),
-  check: vi.fn(),
+const { trackTokens, account } = vi.hoisted(() => ({
+  trackTokens: vi.fn<(args: object) => Promise<unknown>>(),
+  account: vi.fn(),
 }));
-vi.mock("@/server/billing/autumn", () => ({ autumn: { trackTokens, check } }));
+vi.mock("@/server/billing-management/client", () => ({
+  billing: { trackTokens, account },
+}));
 
 import { chargeSamStep, hasSamCredits } from "@/server/billing/charge/sam";
+import { balance, billingAccount } from "@/server/billing-management/testing";
 
 const step = {
   organizationId: "org_1",
@@ -25,52 +28,59 @@ const step = {
 };
 
 beforeEach(() => {
-  trackTokens.mockResolvedValue({ balance: { remaining: 50 } });
+  trackTokens.mockResolvedValue({ state: "done", remaining: 50 });
 });
 
 describe("chargeSamStep", () => {
   it("charges each token pool once, idempotently, with the usage record", async () => {
     expect(await chargeSamStep(step)).toBe(true);
-    expect(trackTokens.mock.calls[0]).toMatchObject([
-      {
-        customerId: "org_1",
-        featureId: "sam_ai_credits",
-        inputTokens: 300,
-        cacheReadTokens: 600,
-        cacheWriteTokens: 100,
-        outputTokens: 100,
-        reasoningTokens: 200,
-        overageBehavior: "overflow",
-        properties: {
-          action: "samStep",
-          label: "SAM",
-          detail: "anthropic/claude",
-          creditFeature: "agent",
-          projectId: "proj_1",
-        },
+    expect(trackTokens.mock.calls[0]?.[0]).toMatchObject({
+      id: "step_1",
+      organizationId: "org_1",
+      feature: "sam_ai_credits",
+      model: "anthropic/claude",
+      tokens: {
+        input: 300,
+        cacheRead: 600,
+        cacheWrite: 100,
+        output: 100,
+        reasoning: 200,
       },
-      { headers: { "Idempotency-Key": "step_1" } },
-    ]);
+      properties: {
+        action: "samStep",
+        label: "SAM",
+        detail: "anthropic/claude",
+        creditFeature: "agent",
+        projectId: "proj_1",
+      },
+    });
   });
 
   it("reports no credits left once a step spends the balance", async () => {
-    trackTokens.mockResolvedValue({ balance: { remaining: -3 } });
+    trackTokens.mockResolvedValue({ state: "done", remaining: -3 });
     expect(await chargeSamStep(step)).toBe(false);
   });
 
-  it("treats a step Autumn already charged as charged", async () => {
-    trackTokens.mockRejectedValue(
-      Object.assign(new Error("conflict"), { statusCode: 409 }),
-    );
+  it("lets the next step ask when the outcome is unknown", async () => {
+    trackTokens.mockResolvedValue({ state: "uncertain" });
     expect(await chargeSamStep(step)).toBe(true);
+  });
+
+  it("fails when billing refuses the step", async () => {
+    trackTokens.mockResolvedValue({ state: "rejected" });
+    await expect(chargeSamStep(step)).rejects.toMatchObject({
+      code: "INTERNAL_ERROR",
+    });
   });
 });
 
 describe("hasSamCredits", () => {
-  it("refuses Autumn's fail-open answer, which has no balance", async () => {
-    check.mockResolvedValue({ allowed: true, balance: null });
+  it("needs a SAM balance of at least one credit", async () => {
+    account.mockResolvedValue(billingAccount());
     expect(await hasSamCredits("org_1")).toBe(false);
-    check.mockResolvedValue({ allowed: true, balance: { remaining: 5 } });
+    account.mockResolvedValue(
+      billingAccount({ balances: { sam_ai_credits: balance(5) } }),
+    );
     expect(await hasSamCredits("org_1")).toBe(true);
   });
 });

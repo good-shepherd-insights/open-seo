@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Blocks a push that CI would fail: the CI checks (typecheck with a 12 GB heap, lint, format, knip), the tests, and
+# a review trailer on every pushed commit. Limit: checks and tests run on the working tree, not the pushed commit.
+set -euo pipefail
+NODE_OPTIONS=--max-old-space-size=12288 pnpm -s ci:check
+pnpm -s test:ci
+while read -r _ local_sha _ _; do
+  [ "$local_sha" = 0000000000000000000000000000000000000000 ] || scripts/check-trailers.sh origin/main "$local_sha"
+done

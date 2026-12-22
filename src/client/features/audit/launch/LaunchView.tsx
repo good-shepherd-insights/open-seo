@@ -4,6 +4,7 @@ import { AuditHistorySection } from "@/client/features/audit/launch/AuditHistory
 import { LaunchFormCard } from "@/client/features/audit/launch/LaunchFormCard";
 import { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
+import { IndexNowSection } from "@/client/features/audit/IndexNowSection";
 import { SitemapsSection } from "@/client/features/audit/SitemapsSection";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import {
@@ -55,6 +56,8 @@ export function LaunchView({
         />
 
         <SitemapsSection projectId={projectId} />
+
+        <IndexNowSection projectId={projectId} />
 
         {controller.largeCrawlPages != null ? (
           <LargeCrawlDialog

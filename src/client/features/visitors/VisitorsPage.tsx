@@ -15,6 +15,7 @@ import { ReportBuilderCard } from "@/client/features/visitors/ReportBuilderCard"
 export function VisitorsPage({ projectId }: { projectId: string }) {
   const connectionQuery = useQuery(googleConnectionOptions("ga4", projectId));
   const connection = connectionQuery.data;
+  const readable = connection?.connected && !connection.requiresReconnect;
 
   return (
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
@@ -23,7 +24,7 @@ export function VisitorsPage({ projectId }: { projectId: string }) {
           title="Visitors"
           description="Who comes to your site and what they do there, from Google Analytics."
           actions={
-            connection?.connected ? (
+            readable ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <Badge variant="success">
                   <Check data-icon="inline-start" />
@@ -52,7 +53,7 @@ export function VisitorsPage({ projectId }: { projectId: string }) {
             onRetry={() => void connectionQuery.refetch()}
             isRetrying={connectionQuery.isFetching}
           />
-        ) : !connection.connected ? (
+        ) : !readable ? (
           <div className="max-w-2xl">
             <GoogleConnectionCard
               provider="ga4"

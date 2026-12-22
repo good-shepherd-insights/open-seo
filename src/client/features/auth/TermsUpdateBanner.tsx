@@ -4,15 +4,10 @@ import { Button } from "@/client/components/ui/button";
 import { AppBanner } from "@/client/layout/AppBanner";
 import { useSession } from "@/lib/auth-client";
 import { acceptTermsUpdate } from "@/serverFunctions/terms";
-import {
-  CURRENT_TERMS_EFFECTIVE_DATE,
-  CURRENT_TERMS_VERSION,
-  PRIVACY_URL,
-  TERMS_URL,
-} from "@/shared/terms";
+import { CURRENT_TERMS_VERSION, PRIVACY_URL, TERMS_URL } from "@/shared/terms";
 
-// Asks existing users to affirmatively accept updated Terms. It never blocks
-// the app: a user who doesn't accept stays on their prior agreement.
+// Asks a user who hasn't accepted the current Terms to affirmatively accept
+// them. It never blocks the app.
 export function TermsUpdateBanner() {
   const { data: session, refetch } = useSession();
   const acceptMutation = useMutation({
@@ -31,15 +26,15 @@ export function TermsUpdateBanner() {
     <AppBanner variant="info">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span>
-          We&rsquo;ve updated our{" "}
+          Please review and accept our{" "}
           <a href={TERMS_URL} target="_blank" rel="noreferrer">
             Terms
           </a>{" "}
           and{" "}
           <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
             Privacy Policy
-          </a>{" "}
-          (effective {CURRENT_TERMS_EFFECTIVE_DATE}). Please review and accept.
+          </a>
+          .
         </span>
         <Button
           size="sm"

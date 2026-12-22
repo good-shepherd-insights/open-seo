@@ -64,13 +64,20 @@ export const serpSnapshotItemSchema = z
  * DataForSEO reports them with domain "google.com" and an encoded URL. The
  * real site is only in the breadcrumb ("https://www.runnersworld.com › gear").
  * When the breadcrumb isn't a URL (Reddit's "230+ comments") the domain is
- * unknown, which beats crediting google.com with the result.
+ * unknown, which beats crediting google.com with the result. The redirect is
+ * never the page's `url`: it moves to `redirectUrl`, for a caller that pays the
+ * goto converter for the page (rank tracking).
  */
 function unwrapGoogleRedirect<
   T extends { url?: string | null; breadcrumb?: string | null },
->(item: T): T & { domain?: string | null } {
+>(item: T): T & { domain?: string | null; redirectUrl?: string } {
   if (!item.url || !isGoogleRedirect(item.url)) return item;
-  return { ...item, domain: breadcrumbHost(item.breadcrumb) };
+  return {
+    ...item,
+    url: null,
+    redirectUrl: item.url,
+    domain: breadcrumbHost(item.breadcrumb),
+  };
 }
 
 function breadcrumbHost(breadcrumb: string | null | undefined): string | null {
@@ -160,7 +167,8 @@ function buildRankCheckResult(
     position: organicMatch
       ? (organicMatch.rank_group ?? organicMatch.rank_absolute ?? null)
       : null,
-    url: organicMatch?.url ?? null,
+    // A redirect is kept here so the run's goto pass resolves it to the page.
+    url: organicMatch?.url ?? organicMatch?.redirectUrl ?? null,
     serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
   };
 }

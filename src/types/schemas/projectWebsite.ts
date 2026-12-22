@@ -1,3 +1,4 @@
+import { COMPETITOR_RESEARCH } from "@/shared/competitor-research";
 import { z } from "zod";
 import { suggestedAiTopicSchema } from "./aiPromptSuggestions";
 import { PROSE_MAX_CHARS } from "./projectContext";
@@ -58,7 +59,6 @@ const websiteCompetitorSchema = z.object({
   name: z.string().trim().min(1).max(120),
   domain,
   notes: z.string().trim().min(1).max(500),
-  sourceUrl: z.string().url(),
 });
 export const websiteResearchSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -83,7 +83,9 @@ export const websiteResearchSchema = z.object({
     .describe(
       "Our voice guide, written as the business (We write ...): tone, formality, words we use",
     ),
-  competitors: z.array(websiteCompetitorSchema).max(5),
+  competitors: z
+    .array(websiteCompetitorSchema)
+    .max(COMPETITOR_RESEARCH.maxCompetitors),
   preserveCompetitors: z.boolean(),
   // The first three topics seed tracking. All topic names and the suggested
   // keywords become Prompt Research keywords.
@@ -110,7 +112,7 @@ export const saveProjectWebsiteSetupSchema = websiteResearchSchema
     suggestedKeywords: websiteResearchSchema.shape.suggestedKeywords.optional(),
     competitors: z
       .array(
-        websiteCompetitorSchema.omit({ sourceUrl: true }).extend({
+        websiteCompetitorSchema.extend({
           notes: z.string().trim().max(500).default(""),
         }),
       )

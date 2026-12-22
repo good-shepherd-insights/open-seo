@@ -1,5 +1,6 @@
 import { BrandIcon } from "@/client/components/BrandIdentity";
 import { Markdown } from "@/client/components/Markdown";
+import { CURRENT_TERMS_EFFECTIVE_DATE } from "@/shared/terms";
 
 export function LegalPage({ title, text }: { title: string; text: string }) {
   return (
@@ -10,7 +11,7 @@ export function LegalPage({ title, text }: { title: string; text: string }) {
       <h1 className="mt-8 mb-6 text-2xl font-semibold tracking-tight">
         {title}
       </h1>
-      <Markdown>{text}</Markdown>
+      <Markdown>{`Last updated and effective: ${CURRENT_TERMS_EFFECTIVE_DATE}\n\n${text}`}</Markdown>
     </main>
   );
 }

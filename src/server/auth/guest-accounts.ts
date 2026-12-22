@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { isHostedAuthMode } from "@/lib/auth-mode";
+import { zitadelOn } from "@/server/zitadel/sign-in";
 import { getHostedTurnstileSecretKey } from "@/lib/auth-turnstile";
 import { guestEmail } from "@/shared/guest-account";
 import { requestPrivacyChoices } from "@/shared/privacy-choices";
@@ -14,7 +15,6 @@ import {
   readCookie,
   RETURNING_BROWSER_COOKIE,
 } from "@/server/auth/guest-cookies";
-import { autumn } from "@/server/billing/autumn";
 import { FeatureFlag, isFeatureFlagOn } from "@/server/lib/featureFlags";
 
 // Someone connecting an AI agent over MCP without an OpenSEO session gets a
@@ -70,6 +70,8 @@ export async function checkGuestEligibility(
   if (!isHostedAuthMode(env.AUTH_MODE)) {
     return { eligible: false, reason: "not_hosted" };
   }
+  // Every account starts in Zitadel.
+  if (zitadelOn(env)) return { eligible: false, reason: "zitadel" };
   if (!sendsCodeToAgent(redirectUri)) {
     return { eligible: false, reason: "redirect_uri" };
   }
@@ -248,16 +250,6 @@ async function claimGuestAccount(claimToken: string, userId: string) {
       userId,
       guest.organizationId,
     );
-  }
-  // The billing customer was created with the guest's placeholder email, so
-  // receipts for the credits they buy next would go nowhere.
-  const owner = await AuthRepository.getOrganizationOwner(guest.organizationId);
-  if (owner) {
-    await autumn.customers
-      .update({ customerId: guest.organizationId, email: owner.email })
-      .catch((error: unknown) =>
-        console.error("guest.claim billing email update failed", error),
-      );
   }
 }
 

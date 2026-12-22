@@ -258,13 +258,17 @@ const hostOf = (address: string) => {
  * breadcrumb ("https://www.runnersworld.com › gear"). When the breadcrumb
  * isn't an address the domain is unknown, which beats crediting google.com.
  */
-function siteOf(item: SerpItem): string | null {
+export function siteOf(item: SerpItem): { site: string | null; url: string | null } {
   const host = item.url ? hostOf(item.url) : null;
   const redirect = host?.endsWith("google.com") && item.url?.includes("/goto");
   if (!redirect)
-    return item.domain?.toLowerCase().replace(/^www\./, "") ?? null;
+    return {
+      site: item.domain?.toLowerCase().replace(/^www\./, "") ?? null,
+      url: item.url ?? null,
+    };
+  // The redirect is never shown as the page's address.
   const first = item.breadcrumb?.split("›")[0]?.trim() ?? "";
-  return /^https?:\/\//i.test(first) ? hostOf(first) : null;
+  return { site: /^https?:\/\//i.test(first) ? hostOf(first) : null, url: null };
 }
 
 async function resultsFor(lookup: Lookup, keyword: string) {
@@ -288,13 +292,13 @@ async function resultsFor(lookup: Lookup, keyword: string) {
       return item.success ? [item.data] : [];
     })
     .slice(0, SERP_ROWS)
-    .map((item) => ({ item, site: siteOf(item) }));
-  const rows = items.map(({ item, site }) => [
+    .map((item) => ({ item, ...siteOf(item) }));
+  const rows = items.map(({ item, site, url }) => [
     item.type === "organic" ? item.rank_group : null,
     item.type,
     site,
     item.title,
-    item.url,
+    url,
     item.description?.slice(0, 120),
   ]);
   return {

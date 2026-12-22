@@ -14,6 +14,7 @@ import {
   vi,
 } from "vitest";
 import type * as OAuthModule from "./googleOAuth";
+import type * as ReconnectModule from "./googleGrantReconnect";
 
 const mocks = vi.hoisted(() => ({
   getGoogleOAuthClientConfig: vi.fn(),
@@ -42,6 +43,7 @@ vi.mock("@/server/features/google/oauth-config", () => ({
 // delete ... returning), so the module runs against a libsql file.
 let client: Client;
 let oauth: typeof OAuthModule;
+let reconnect: typeof ReconnectModule;
 const directory = mkdtempSync(join(tmpdir(), "google-oauth-"));
 
 function migrationStatements(file: string, include: (sql: string) => boolean) {
@@ -71,7 +73,13 @@ beforeAll(async () => {
       sql.includes("CREATE UNIQUE INDEX"),
     ),
   );
+  await client.executeMultiple(
+    migrationStatements("drizzle/sqlite/0095_rare_wendell_rand.sql", (sql) =>
+      sql.includes("CREATE TABLE `google_grant_reconnects`"),
+    ),
+  );
   oauth = await import("./googleOAuth");
+  reconnect = await import("./googleGrantReconnect");
 });
 
 afterAll(() => {
@@ -146,7 +154,7 @@ async function grants() {
 describe("Google OAuth grants", () => {
   beforeEach(async () => {
     await client.executeMultiple(
-      "DELETE FROM account; DELETE FROM verification;",
+      "DELETE FROM account; DELETE FROM verification; DELETE FROM google_grant_reconnects;",
     );
     mocks.getGoogleOAuthClientConfig.mockResolvedValue({
       clientId: "google-client-id",
@@ -318,6 +326,28 @@ describe("Google OAuth grants", () => {
       expect(await grants()).toEqual([]);
     },
   );
+
+  it("marks a refused grant until a new consent saves it", async () => {
+    const gsc = { userId, providerId: "google-search-console" };
+    const other = { ...gsc, accountId: "google-account-2" };
+    await client.execute(
+      "INSERT INTO account (id, account_id, provider_id, user_id, created_at, updated_at) VALUES ('a1', 'google-account-1', 'google-search-console', 'user-1', 0, 0)",
+    );
+    // A legacy connection has no account id; it uses the user's first grant.
+    await reconnect.markGoogleGrantReconnect(gsc);
+    await reconnect.markGoogleGrantReconnect(other);
+    expect(await reconnect.googleGrantNeedsReconnect(gsc)).toBe(true);
+
+    mocks.fetch.mockResolvedValue(
+      tokenResponse({ access_token: "new", id_token: idToken }),
+    );
+    const state = await authorizationState(oauth.GSC_INTEGRATION);
+    await callback(oauth.GSC_INTEGRATION, state, { code: "code-1" });
+
+    expect(await reconnect.googleGrantNeedsReconnect(gsc)).toBe(false);
+    // Only the grant the consent saved is cleared.
+    expect(await reconnect.googleGrantNeedsReconnect(other)).toBe(true);
+  });
 
   it("returns a consent without the data scope to the connect page without storing a grant", async () => {
     const state = await authorizationState(oauth.GSC_INTEGRATION);

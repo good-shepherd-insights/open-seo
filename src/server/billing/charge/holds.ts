@@ -2,11 +2,9 @@ import {
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
 } from "@/shared/billing";
-import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
+import { billing } from "@/server/billing-management/client";
 import {
-  errorBodyIncludes,
   getOrCreateOrganizationCustomer,
-  sleep,
   type BillingCustomerContext,
 } from "@/server/billing/subscription";
 import { sendCreditsExhaustedEvent } from "@/server/email/onboarding-drip";
@@ -14,7 +12,7 @@ import { runAfterResponse } from "@/server/lib/background";
 import { AppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 
-// Autumn credit holds behind charge(): where a quote is held, and how a hold
+// Credit holds behind charge(): where a quote is held, and how a hold
 // is confirmed or released. Only charge/index.ts uses this file.
 
 // A hold outlives the work it covers; an orphaned hold (isolate death between
@@ -30,17 +28,10 @@ export type UsageCreditHold = {
 };
 
 /**
- * Atomically holds `credits` on one balance. Autumn refuses the hold
+ * Atomically holds `credits` on one balance. Billing refuses the hold
  * (allowed: false) when the balance is short, so concurrent charges cannot
- * all pass on the same reading.
- *
- * The SDK fails open on a failed request (timeout, 5xx) with `allowed: true,
- * balance: null`, including one Autumn actually processed; that is a broken
- * read, so retry it once and then fail closed. The retry reuses the lockId: a
- * 409 `lock_already_exists` means the first hold landed (a refusal creates no
- * lock). The SDK's own 5xx retry is off (AUTUMN_TRACK_RETRY_OPTIONS): it
- * would replay a lock Autumn already took and throw that 409 where nothing
- * catches it.
+ * all pass on the same reading. Billing retries a broken read with the same
+ * lock and answers a repeat of a hold that landed as allowed.
  */
 async function holdCredits(
   customerId: string,
@@ -50,58 +41,40 @@ async function holdCredits(
   ttlMs: number,
 ) {
   const hold: UsageCreditHold = {
-    lockId: `charge_${customerId}_${crypto.randomUUID()}`,
+    lockId: `charge_${crypto.randomUUID()}`,
     featureId,
     credits,
   };
-  const attempt = () =>
-    autumn.check(
-      {
-        customerId,
-        featureId,
-        requiredBalance: credits,
-        sendEvent: true,
-        // Billing > Usage joins a hold's event to its finalize on lockId.
-        properties: { ...properties, lockId: hold.lockId },
-        lock: {
-          lockId: hold.lockId,
-          enabled: true,
-          expiresAt: Date.now() + ttlMs,
-        },
-      },
-      AUTUMN_TRACK_RETRY_OPTIONS,
-    );
-
-  let result = await attempt();
-  if (result.allowed && !result.balance) {
-    await sleep(300);
-    try {
-      result = await attempt();
-    } catch (error) {
-      if (!errorBodyIncludes(error, "lock_already_exists")) throw error;
-      return { hold, allowed: true, remaining: 0 };
-    }
-  }
-  if (result.allowed && !result.balance) {
-    // INTERNAL_ERROR, not UPSTREAM_UNAVAILABLE: this must stay reportable.
-    throw new AppError(
-      "INTERNAL_ERROR",
-      `Autumn check returned no ${featureId} balance for customer ${customerId}`,
-    );
-  }
+  const result = await billing.hold({
+    id: hold.lockId,
+    organizationId: customerId,
+    feature: featureId,
+    amount: credits,
+    ttlSeconds: Math.ceil(ttlMs / 1000),
+    properties: usageProperties(properties),
+  });
   return {
     hold,
     allowed: result.allowed,
-    remaining: Math.max(0, result.balance?.remaining ?? 0),
+    remaining: Math.max(0, result.remaining ?? 0),
   };
 }
+
+/** The usage record's fields, as billing stores them: strings and numbers. */
+const usageProperties = (properties: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(properties).filter(
+      (entry): entry is [string, string | number] =>
+        typeof entry[1] === "string" || typeof entry[1] === "number",
+    ),
+  );
 
 /**
  * Holds `credits` on monthly `usage_credits`, else what monthly has and the
  * rest on `topup_credits`. Refused, it releases any partial hold, sends the
  * refusal event and the credits-exhausted email, and throws
  * INSUFFICIENT_CREDITS. A top-up balance that covers its part and still
- * refuses is the monthly auto-reload budget (Autumn's usage limit), so the
+ * refuses is the monthly auto-reload budget (the billing budget), so the
  * error says so and no email goes: the credits are there, only held back.
  */
 export async function holdQuote(args: {
@@ -184,42 +157,23 @@ async function releaseHolds(
 }
 
 /**
- * Confirms `credits` against a hold (Autumn deducts that and returns the
- * rest), or releases it when `credits` is 0. Retries once. `landed: false`
- * means the deduction may be lost; the hold then expires at its TTL.
+ * Confirms `credits` against a hold (billing deducts that and returns the
+ * rest), or releases it when `credits` is 0. `landed: false` means the deduction
+ * may be lost: the hold had expired, or billing could not be reached.
  */
 export async function finalizeHold(
   hold: UsageCreditHold,
   credits: number,
   properties: Record<string, unknown>,
 ): Promise<{ landed: boolean; error?: unknown }> {
-  // No SDK-level 5xx retry (AUTUMN_TRACK_RETRY_OPTIONS): this loop owns the
-  // retry, so a "Lock not found" can only be seen on our second attempt.
-  const finalize = () =>
-    autumn.balances.finalize(
-      {
-        lockId: hold.lockId,
-        ...(credits > 0
-          ? { action: "confirm", overrideValue: credits }
-          : { action: "release" }),
-        properties: { ...properties, lockId: hold.lockId },
-      },
-      AUTUMN_TRACK_RETRY_OPTIONS,
-    );
-
-  let lastError: unknown;
-  for (const attempt of [1, 2]) {
-    if (attempt === 2) await sleep(250);
-    try {
-      if ((await finalize()).success) return { landed: true };
-    } catch (error) {
-      lastError = error;
-      if (errorBodyIncludes(error, "Lock not found")) {
-        // On the retry this means the first attempt landed; on the first
-        // attempt the hold has already expired and the deduction is lost.
-        return attempt === 2 ? { landed: true } : { landed: false, error };
-      }
-    }
+  const settle = () =>
+    billing.settle(hold.lockId, credits, usageProperties(properties));
+  try {
+    // Once more on a failure: billing settles a hold once however often it
+    // is asked, and an unsettled hold expires with nothing deducted.
+    const { settled } = await settle().catch(settle);
+    return { landed: settled };
+  } catch (error) {
+    return { landed: false, error };
   }
-  return { landed: false, error: lastError };
 }

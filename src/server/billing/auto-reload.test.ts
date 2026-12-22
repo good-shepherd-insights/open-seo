@@ -4,25 +4,30 @@ import {
   AUTUMN_PLAN_TOP_UP_PLAN_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
 } from "@/shared/billing";
-import type * as AutumnModule from "@/server/billing/autumn";
+import type { BillingAccount } from "@/server/billing-management/schema";
+import { balance, billingAccount } from "@/server/billing-management/testing";
 
-const { attachMock, getMock, updateMock, sendLoopsEventMock, contactsMock } =
-  vi.hoisted(() => ({
-    attachMock: vi.fn(),
-    getMock: vi.fn(),
-    updateMock: vi.fn(),
-    sendLoopsEventMock: vi.fn(),
-    contactsMock: vi.fn(),
-  }));
-
-vi.mock("@/server/billing/autumn", async (importOriginal) => ({
-  ...(await importOriginal<typeof AutumnModule>()),
-  autumn: {
-    billing: { attach: attachMock },
-    customers: { get: getMock, update: updateMock },
+const { billing, sendLoopsEventMock, contactsMock } = vi.hoisted(() => ({
+  billing: {
+    account: vi.fn(),
+    purchase: vi.fn<
+      (
+        userId: string,
+        body: {
+          id: string;
+          plan: string;
+          quantities: Record<string, number>;
+        },
+      ) => Promise<unknown>
+    >(),
+    setAutoTopUp: vi.fn(),
+    autoTopUpOff: vi.fn(),
   },
-  AUTUMN_TRACK_RETRY_OPTIONS: { retryCodes: ["429"] },
+  sendLoopsEventMock: vi.fn(),
+  contactsMock: vi.fn(),
 }));
+
+vi.mock("@/server/billing-management/client", () => ({ billing }));
 vi.mock("@/server/lib/posthog", () => ({ captureServerEvent: vi.fn() }));
 // No request context here, so runAfterResponse awaits the capture.
 vi.mock("cloudflare:workers", () => ({
@@ -42,248 +47,206 @@ vi.mock("@/server/lib/runtime-env", () => ({
 
 import {
   disableAutoReloadIfUnpaid,
-  handleAutoReloadWebhook,
+  handleAutoReloadEvent,
   setOrganizationAutoReload,
 } from "./auto-reload";
 
 const owner = { organizationId: "org_1", role: "owner", userId: "user_1" };
 const settings = { amountUsd: 20, monthlyLimitUsd: 100 };
+const feature = AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID;
 
 /** Saved before: $30 reloads within a $120 budget. */
-const savedControls = (enabled: boolean) => ({
-  autoTopups: [
-    {
-      featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-      enabled,
-      threshold: 5000,
-      quantity: 30000,
-      purchaseLimit: { interval: "month", intervalCount: 1, limit: 9 },
-    },
-  ],
-  usageLimits: [
-    {
-      featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-      enabled,
-      limit: 120000,
-      interval: "month",
-      anchor: "billing_cycle",
-      usage: 0,
-    },
-  ],
+const saved = (
+  enabled: boolean,
+  extra: Partial<BillingAccount["autoTopUps"][string]> = {},
+) => ({
+  [feature]: {
+    enabled,
+    threshold: 5000,
+    quantity: 30000,
+    maxPurchasesPerMonth: 9,
+    budget: { limit: 120000, used: 0 },
+    failure: null,
+    ...extra,
+  },
 });
 
 /** A paying customer with a card who bought a top-up before. */
-const customer = (overrides: Record<string, unknown> = {}) => ({
-  id: "org_1",
-  flags: { [AUTUMN_PAID_PLAN_FEATURE_ID]: { planId: "base-plan" } },
-  paymentMethod: { type: "card" },
-  purchases: [{ planId: AUTUMN_PLAN_TOP_UP_PLAN_ID }],
-  balances: {
-    [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: { remaining: 9000 },
-  },
-  billingControls: {},
-  metadata: {},
-  ...overrides,
-});
-
-/** What `settings` writes: the reload control with its backstop, and the
- *  budget as a usage limit on the same balance. */
-const expectedControls = (enabled: boolean) => ({
-  autoTopups: [
-    {
-      featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-      enabled,
-      threshold: 5000,
-      quantity: 20000,
-      purchaseLimit: { interval: "month", limit: 11 },
-    },
-  ],
-  usageLimits: [
-    {
-      featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-      enabled,
-      limit: 100000,
-      interval: "month",
-      anchor: "billing_cycle",
-    },
-  ],
-});
+const customer = (over: Partial<BillingAccount> = {}) =>
+  billingAccount({
+    flags: { [AUTUMN_PAID_PLAN_FEATURE_ID]: { plan: "base-plan" } },
+    hasPaymentMethod: true,
+    purchases: [AUTUMN_PLAN_TOP_UP_PLAN_ID],
+    balances: { [feature]: balance(9000) },
+    ...over,
+  });
 
 beforeEach(() => {
-  getMock.mockResolvedValue(customer());
-  attachMock.mockResolvedValue({ paymentUrl: null });
-  updateMock.mockResolvedValue({});
+  for (const mock of Object.values(billing)) mock.mockReset();
+  billing.account.mockResolvedValue(customer());
+  billing.purchase.mockResolvedValue({ state: "charged" });
   contactsMock.mockResolvedValue([
     { userId: "user_1", email: "owner@example.com", role: "owner" },
     { userId: "user_2", email: "member@example.com", role: "member" },
   ]);
+  sendLoopsEventMock.mockReset();
   sendLoopsEventMock.mockResolvedValue({ duplicate: false });
 });
 
 describe("setOrganizationAutoReload", () => {
-  it("turns auto-reload on with the fixed threshold and the budget as a usage limit", async () => {
+  it("turns auto-reload on with the fixed threshold, its backstop and the budget", async () => {
     await setOrganizationAutoReload(owner, { enabled: true, ...settings });
 
-    // Credits above the threshold and a purchase to price from: Autumn can
+    // Credits above the threshold and a purchase to price from: billing can
     // take it from here without a charge now.
-    expect(attachMock).not.toHaveBeenCalled();
-    expect(updateMock).toHaveBeenCalledWith({
-      customerId: "org_1",
-      billingControls: expectedControls(true),
-      metadata: { autoReloadFailure: null },
+    expect(billing.purchase).not.toHaveBeenCalled();
+    expect(billing.setAutoTopUp).toHaveBeenCalledWith(owner, {
+      feature,
+      enabled: true,
+      threshold: 5000,
+      quantity: 20000,
+      maxPurchasesPerMonth: 11,
+      budget: 100000,
     });
   });
 
   it.each([
     [
       "the balance is at the threshold",
-      {
-        balances: {
-          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: { remaining: 5000 },
-        },
-      },
+      { balances: { [feature]: balance(5000) } },
     ],
     ["the organization never bought a top-up", { purchases: [] }],
     [
       "the last reload failed and the balance is still low",
       {
-        balances: {
-          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: { remaining: 0 },
-        },
-        billingControls: savedControls(true),
-        metadata: { autoReloadFailure: { reason: "charge_failed", at: 1 } },
+        balances: { [feature]: balance(0) },
+        autoTopUps: saved(true, {
+          failure: { reason: "charge_failed", at: 1 },
+        }),
       },
     ],
   ])(
     "buys the first reload with the saved card before turning on when %s",
-    async (_, overrides) => {
-      getMock.mockResolvedValue(customer(overrides));
+    async (_, over) => {
+      billing.account.mockResolvedValue(customer(over));
 
       await setOrganizationAutoReload(owner, { enabled: true, ...settings });
 
-      expect(attachMock).toHaveBeenCalledWith(
-        {
-          customerId: "org_1",
-          planId: AUTUMN_PLAN_TOP_UP_PLAN_ID,
-          featureQuantities: [
-            {
-              featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-              quantity: 20000,
-            },
-          ],
-          redirectMode: "never",
-        },
-        // A replayed charge would be a second charge.
-        { retryCodes: ["429"] },
-      );
-      // The purchase lands before the control, so Autumn's own enable-time
+      const [caller, body] = billing.purchase.mock.calls[0] ?? [];
+      expect(caller).toBe(owner);
+      expect(body).toMatchObject({
+        plan: AUTUMN_PLAN_TOP_UP_PLAN_ID,
+        quantities: { [feature]: 20000 },
+      });
+      // Keyed, so a double click or retry within the hour charges once.
+      expect(body?.id).toMatch(/^reload_[0-9a-f]{64}$/);
+      // The purchase lands before the control, so billing's own enable-time
       // purchase sees a balance above the threshold and does not double up.
-      expect(attachMock.mock.invocationCallOrder[0]).toBeLessThan(
-        updateMock.mock.invocationCallOrder[0],
+      expect(billing.purchase.mock.invocationCallOrder[0]).toBeLessThan(
+        billing.setAutoTopUp.mock.invocationCallOrder[0] ?? 0,
       );
     },
   );
 
+  it("keys a repeated first reload the same, so billing charges it once", async () => {
+    billing.account.mockResolvedValue(customer({ purchases: [] }));
+    await setOrganizationAutoReload(owner, { enabled: true, ...settings });
+    await setOrganizationAutoReload(owner, { enabled: true, ...settings });
+
+    const [first, second] = billing.purchase.mock.calls.map(([, b]) => b.id);
+    expect(first).toBe(second);
+  });
+
   it("does not buy again when a retry's purchase already landed", async () => {
     // The failed-reload notice is still up (the control write failed after
     // the charge), but the credits are there.
-    getMock.mockResolvedValue(
+    billing.account.mockResolvedValue(
       customer({
-        billingControls: savedControls(true),
-        metadata: { autoReloadFailure: { reason: "charge_failed", at: 1 } },
+        autoTopUps: saved(true, {
+          failure: { reason: "charge_failed", at: 1 },
+        }),
       }),
     );
 
     await setOrganizationAutoReload(owner, { enabled: true, ...settings });
 
-    expect(attachMock).not.toHaveBeenCalled();
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: { autoReloadFailure: null } }),
-    );
+    expect(billing.purchase).not.toHaveBeenCalled();
+    expect(billing.setAutoTopUp).toHaveBeenCalledOnce();
   });
 
   it("sends a charge that got no answer to the balance, not to a retry", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    getMock.mockResolvedValue(customer({ purchases: [] }));
-    const timeout = new Error("timed out");
-    timeout.name = "RequestTimeoutError";
-    attachMock.mockRejectedValueOnce(timeout);
+    billing.account.mockResolvedValue(customer({ purchases: [] }));
+    billing.purchase.mockResolvedValueOnce({ state: "uncertain" });
 
     await expect(
       setOrganizationAutoReload(owner, { enabled: true, ...settings }),
     ).rejects.toMatchObject({ code: "PAYMENT_ACTION_REQUIRED" });
-    expect(updateMock).not.toHaveBeenCalled();
+    expect(billing.setAutoTopUp).not.toHaveBeenCalled();
   });
 
   it("tells the bank's confirmation apart from a card that cannot be charged", async () => {
-    getMock.mockResolvedValue(customer({ purchases: [] }));
-    attachMock.mockResolvedValueOnce({
-      paymentUrl: null,
-      requiredAction: { code: "3ds_required", reason: "SCA" },
+    billing.account.mockResolvedValue(customer({ purchases: [] }));
+    billing.purchase.mockResolvedValueOnce({
+      state: "action_required",
+      code: "3ds_required",
+      reason: "SCA",
     });
     await expect(
       setOrganizationAutoReload(owner, { enabled: true, ...settings }),
     ).rejects.toMatchObject({ code: "PAYMENT_ACTION_REQUIRED" });
 
-    attachMock.mockResolvedValueOnce({
-      paymentUrl: null,
-      requiredAction: { code: "payment_failed", reason: "declined" },
+    billing.purchase.mockResolvedValueOnce({
+      state: "action_required",
+      code: "payment_failed",
+      reason: "declined",
     });
     await expect(
       setOrganizationAutoReload(owner, { enabled: true, ...settings }),
     ).rejects.toMatchObject({ code: "PAYMENT_METHOD_REQUIRED" });
-    expect(updateMock).not.toHaveBeenCalled();
+    expect(billing.setAutoTopUp).not.toHaveBeenCalled();
   });
 
   it("needs a card, on any plan, to turn on, but not to turn off", async () => {
-    getMock.mockResolvedValueOnce(customer({ paymentMethod: null }));
+    billing.account.mockResolvedValueOnce(
+      customer({ hasPaymentMethod: false }),
+    );
     await expect(
       setOrganizationAutoReload(owner, { enabled: true, ...settings }),
     ).rejects.toMatchObject({ code: "PAYMENT_METHOD_REQUIRED" });
-    expect(attachMock).not.toHaveBeenCalled();
-    expect(updateMock).not.toHaveBeenCalled();
+    expect(billing.purchase).not.toHaveBeenCalled();
+    expect(billing.setAutoTopUp).not.toHaveBeenCalled();
 
-    getMock.mockResolvedValueOnce(
-      customer({ flags: {}, billingControls: savedControls(true) }),
+    billing.account.mockResolvedValueOnce(
+      customer({ flags: {}, hasPaymentMethod: false, autoTopUps: saved(true) }),
     );
     await setOrganizationAutoReload(owner, { enabled: false });
-    // The saved amounts stay for turning it back on; the failure notice too.
-    // The budget goes off with it: nothing is budgeted while nothing is
-    // bought automatically.
-    const off = savedControls(false);
-    expect(updateMock).toHaveBeenCalledWith({
-      customerId: "org_1",
-      billingControls: {
-        autoTopups: [
-          {
-            ...off.autoTopups[0],
-            purchaseLimit: { interval: "month", limit: 9 },
-          },
-        ],
-        usageLimits: [{ ...off.usageLimits[0], usage: undefined }],
-      },
-    });
+    // The saved amounts stay for turning it back on.
+    expect(billing.setAutoTopUp).toHaveBeenCalledWith(
+      owner,
+      expect.objectContaining({
+        enabled: false,
+        quantity: 30000,
+        budget: 120000,
+      }),
+    );
   });
 
   it("refuses a budget the cycle's spend has as good as reached, charging nothing", async () => {
     // $96.40 spent under the saved $120 budget, balance at the threshold:
     // turning on with a $100 budget would buy a reload that cannot be used.
-    const controls = savedControls(false);
-    controls.usageLimits[0].usage = 96400;
-    getMock.mockResolvedValue(
+    billing.account.mockResolvedValue(
       customer({
-        billingControls: controls,
-        balances: {
-          [AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID]: { remaining: 2000 },
-        },
+        autoTopUps: saved(false, { budget: { limit: 120000, used: 96400 } }),
+        balances: { [feature]: balance(2000) },
       }),
     );
 
     await expect(
       setOrganizationAutoReload(owner, { enabled: true, ...settings }),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
-    expect(attachMock).not.toHaveBeenCalled();
-    expect(updateMock).not.toHaveBeenCalled();
+    expect(billing.purchase).not.toHaveBeenCalled();
+    expect(billing.setAutoTopUp).not.toHaveBeenCalled();
   });
 
   it("only lets the owner change auto-reload", async () => {
@@ -293,54 +256,37 @@ describe("setOrganizationAutoReload", () => {
         { enabled: true, ...settings },
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    expect(getMock).not.toHaveBeenCalled();
+    expect(billing.account).not.toHaveBeenCalled();
   });
 });
 
 describe("disableAutoReloadIfUnpaid", () => {
   it("turns auto-reload off when the paid plan is gone, and leaves a paying customer alone", async () => {
-    getMock.mockResolvedValueOnce(
-      customer({ flags: {}, billingControls: savedControls(true) }),
+    billing.account.mockResolvedValueOnce(
+      customer({ flags: {}, autoTopUps: saved(true) }),
     );
     await disableAutoReloadIfUnpaid("org_1");
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        billingControls: {
-          autoTopups: [expect.objectContaining({ enabled: false })],
-          usageLimits: [expect.objectContaining({ enabled: false })],
-        },
-      }),
-    );
+    expect(billing.autoTopUpOff).toHaveBeenCalledWith("org_1", feature);
 
-    getMock.mockResolvedValueOnce(
-      customer({ billingControls: savedControls(true) }),
+    billing.account.mockResolvedValueOnce(
+      customer({ autoTopUps: saved(true) }),
     );
     await disableAutoReloadIfUnpaid("org_1");
-    expect(updateMock).toHaveBeenCalledTimes(1);
+    expect(billing.autoTopUpOff).toHaveBeenCalledOnce();
   });
 });
 
-describe("handleAutoReloadWebhook", () => {
-  const failed = (reason: string) => ({
-    type: "billing.auto_topup_failed",
-    occurred_at: 1_700_000_000_000,
-    data: {
-      customer_id: "org_1",
-      feature_id: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-      reason,
-    },
-  });
+const failed = (reason: string) => ({
+  organizationId: "org_1",
+  ok: false,
+  reason,
+});
 
-  it("flags a declined card for the billing page and emails whoever can fix it", async () => {
-    await handleAutoReloadWebhook(failed("charge_failed"));
+describe("handleAutoReloadEvent", () => {
+  it("emails whoever can fix a declined card", async () => {
+    await handleAutoReloadEvent(failed("charge_failed"));
 
-    expect(updateMock).toHaveBeenCalledWith({
-      customerId: "org_1",
-      metadata: {
-        autoReloadFailure: { reason: "charge_failed", at: 1_700_000_000_000 },
-      },
-    });
-    expect(sendLoopsEventMock).toHaveBeenCalledTimes(1);
+    expect(sendLoopsEventMock).toHaveBeenCalledOnce();
     expect(sendLoopsEventMock.mock.calls[0]?.[0]).toMatchObject({
       payload: {
         email: "owner@example.com",
@@ -350,33 +296,22 @@ describe("handleAutoReloadWebhook", () => {
     });
   });
 
-  it("flags a failure on our side without blaming the card", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    await handleAutoReloadWebhook(failed("configuration_unavailable"));
+  it("logs a failure on our side or the purchase backstop without blaming the card", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await handleAutoReloadEvent(failed("configuration_unavailable"));
+    await handleAutoReloadEvent(failed("purchase_limit_reached"));
 
-    expect(updateMock).toHaveBeenCalledTimes(1);
     expect(sendLoopsEventMock).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(2);
   });
 
-  it("treats Autumn's own windows as waits and the purchase backstop as ours, not failures", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    await handleAutoReloadWebhook(failed("failed_attempt_limit_reached"));
-    await handleAutoReloadWebhook(failed("purchase_limit_reached"));
+  it("emails no one when a reload goes through", async () => {
+    await handleAutoReloadEvent({
+      organizationId: "org_1",
+      ok: true,
+      reason: null,
+    });
 
-    expect(updateMock).not.toHaveBeenCalled();
     expect(sendLoopsEventMock).not.toHaveBeenCalled();
-    expect(console.error).toHaveBeenCalledTimes(1);
-  });
-
-  it("clears the flag once a reload goes through", async () => {
-    await handleAutoReloadWebhook({
-      type: "billing.auto_topup_succeeded",
-      data: { customer_id: "org_1", quantity_granted: 20000 },
-    });
-
-    expect(updateMock).toHaveBeenCalledWith({
-      customerId: "org_1",
-      metadata: { autoReloadFailure: null },
-    });
   });
 });

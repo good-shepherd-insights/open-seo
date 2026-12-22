@@ -7,10 +7,11 @@ import { shiftGa4Date } from "@/server/features/ga4/services/Ga4Dates";
 import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4OrganicOverviewService";
 import { Ga4Service } from "@/server/features/ga4/services/Ga4Service";
 import { Ga4VisitorsService } from "@/server/features/ga4/services/Ga4VisitorsService";
-import { ga4BuilderReportSchema } from "@/shared/ga4";
+import { ga4BuilderReportSchema, GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
 import { AppError } from "@/server/lib/errors";
 import { Ga4ReportError } from "@/server/lib/ga4Errors";
 import { hasGoogleOAuthConfig } from "@/server/features/google/oauth-config";
+import { googleGrantNeedsReconnect } from "@/server/features/google/googleGrantReconnect";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleConnectUrl } from "@/server/features/google/gatewayGoogle";
 import {
@@ -49,6 +50,14 @@ export const getGa4Connection = createServerFn({ method: "POST" })
       ]);
     return {
       connected: Boolean(connection),
+      requiresReconnect: connection
+        ? await googleGrantNeedsReconnect({
+            userId: connection.connectedByUserId,
+            providerId: GA4_OAUTH_PROVIDER_ID,
+            accountId: connection.ga4AccountId,
+          })
+        : false,
+      connectedByCurrentUser: connection?.connectedByUserId === context.userId,
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
       currentUserHasGrant,
       googleOAuthConfigured,

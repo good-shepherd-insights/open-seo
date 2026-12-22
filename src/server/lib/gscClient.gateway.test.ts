@@ -86,6 +86,22 @@ describe("Google clients behind the Every App gateway", () => {
     expect(new Headers(init?.headers).has("authorization")).toBe(false);
   });
 
+  it("leaves a 401 behind the gateway to the gateway's own reconnect", async () => {
+    mocks.gatewayFetch.mockImplementation(
+      async () => new Response("unauthorized", { status: 401 }),
+    );
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).rejects.toMatchObject({ status: 401 });
+    await expect(
+      createGa4AdminClient({
+        userId: "u1",
+        ga4AccountId: "everyapp",
+      }).listProperties(),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(mocks.getAccessToken).not.toHaveBeenCalled();
+  });
+
   it("says Google isn't reachable when the gateway fetch is missing", async () => {
     mocks.getGatewayGoogleFetch.mockResolvedValue(null);
 

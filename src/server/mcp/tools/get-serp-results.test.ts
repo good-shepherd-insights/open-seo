@@ -161,6 +161,33 @@ describe("get_serp_results", () => {
     expect(textContent(result)).toContain("Jaka jest cena tony węgla?");
   });
 
+  it("never returns a People Also Ask answer's Google redirect as its url", async () => {
+    mockSearch(
+      completed({
+        type: "people_also_ask",
+        items: [
+          {
+            title: "Hidden answer?",
+            expanded_element: [
+              {
+                type: "people_also_ask_expanded_element",
+                url: "https://google.com/goto?url=CAES",
+                domain: "google.com",
+                description: "Answer.",
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const result = await getSerpResultsTool.handler(args, toolContext);
+
+    expect(itemsOf(result)).toEqual([
+      expect.objectContaining({ url: null, domain: null }),
+    ]);
+  });
+
   it("searches to the requested depth", async () => {
     const { post } = mockSearch(completed(organic(1, "a.com")));
 

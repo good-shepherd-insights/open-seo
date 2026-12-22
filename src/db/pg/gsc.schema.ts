@@ -9,7 +9,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { organization } from "./better-auth-schema";
+import { organization, user } from "./better-auth-schema";
 import { projects } from "./app.schema";
 
 // See src/db/pg/app.schema.ts for why timestamps are ISO-8601 UTC text.
@@ -109,6 +109,8 @@ export const bingConnections = pgTable(
     accessToken: text("access_token").notNull(),
     refreshToken: text("refresh_token"),
     accessTokenExpiresAt: text("access_token_expires_at").notNull(),
+    // Set when Bing refuses the grant, cleared by the next consent.
+    reconnectRequiredAt: text("reconnect_required_at"),
     createdAt: text("created_at").notNull().default(isoNow),
     updatedAt: text("updated_at").notNull().default(isoNow),
   },
@@ -129,7 +131,9 @@ export const googleWriteAttempts = pgTable(
     projectId: text("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
-    userId: text("user_id").notNull(),
+    // Not "user_id": drizzle/pg-rls.sql limits a user_id table to that one
+    // user, and the project's members share the 24-hour window.
+    sentBy: text("sent_by").notNull(),
     // "sitemap" or "indexing" (GoogleWriteKind).
     kind: text("kind").notNull(),
     // The Search Console property, verbatim.
@@ -157,9 +161,23 @@ export const googleWriteAttempts = pgTable(
   ],
 );
 
-// One row per write window (project + sitemap property or Indexing page).
-// Taken with a single conditional upsert so two requests cannot both send.
-export const googleWriteLocks = pgTable("google_write_locks", {
-  key: text("key").primaryKey(),
-  lockedUntil: text("locked_until").notNull(),
-});
+// Google grants Google refused (revoked or expired), keyed like the Better Auth
+// `account` row they mark, whose schema is generated and can't hold the flag.
+// Set when Google refuses a refresh or answers 401, deleted when a new consent
+// saves the grant.
+export const googleGrantReconnects = pgTable(
+  "google_grant_reconnects",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    providerId: text("provider_id").notNull(),
+    accountId: text("account_id").notNull(),
+    reconnectRequiredAt: text("reconnect_required_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.userId, table.providerId, table.accountId],
+    }),
+  ],
+);

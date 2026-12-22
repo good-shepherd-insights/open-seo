@@ -379,6 +379,7 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
 
       {confirming ? (
         <AttestationDialog
+          sendLabel="Send to Google"
           title="Send this sitemap to Google?"
           warning={`Only send sitemaps for sites you own or manage, listing only that site's pages. Sending sitemaps you don't have the right to submit breaks Google's rules and can get your account removed from ${PRODUCT_NAME}.`}
           attestation={GOOGLE_WRITE_ATTESTATIONS.sitemap.text.replace(

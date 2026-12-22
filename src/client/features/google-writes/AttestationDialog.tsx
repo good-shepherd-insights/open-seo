@@ -13,13 +13,14 @@ import { Checkbox } from "@/client/components/ui/checkbox";
 import { PRODUCT_NAME } from "@/shared/branding";
 
 /**
- * The confirm popup before anything is sent to Google. Render it only while
- * open: the box starts unticked every time, and Send to Google stays off
- * until it is ticked. `onSend` receives nothing to forge: the server refuses
+ * The confirm popup before anything is sent to a search engine. Render it
+ * only while open: the box starts unticked every time, and the send button
+ * stays off until it is ticked. `onSend` receives nothing to forge: the server refuses
  * a send without `attested: true` and the current attestation version.
  */
 export function AttestationDialog({
   title,
+  sendLabel,
   warning,
   attestation,
   pending,
@@ -28,6 +29,8 @@ export function AttestationDialog({
   children,
 }: {
   title: string;
+  /** The send button's words, such as "Send to Google". */
+  sendLabel: string;
   warning: string;
   attestation: string;
   pending: boolean;
@@ -74,14 +77,14 @@ export function AttestationDialog({
               aria-live="polite"
               className="text-xs text-amber-700 dark:text-warning"
             >
-              Tick the box to turn on Send to Google.
+              Tick the box to turn on {sendLabel}.
             </p>
           )}
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <Button disabled={!agreed} pending={pending} onClick={onSend}>
-            Send to Google
+            {sendLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
