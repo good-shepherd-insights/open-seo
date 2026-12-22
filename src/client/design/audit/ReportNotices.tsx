@@ -6,7 +6,12 @@ import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { BotProtectionAdvice } from "@/client/features/audit/shared";
 import { AuditStatus } from "@/shared/audit-status";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
-import { parseDetails, plural, type ReportOverview } from "./auditReportFormat";
+import {
+  crawlLimitText,
+  parseDetails,
+  plural,
+  type ReportOverview,
+} from "./auditReportFormat";
 
 /** What the reader must know about this crawl before reading its results. */
 export function ReportNotices({
@@ -173,7 +178,7 @@ function CrawlStopNotice({
         : stop.issueType === "crawl-credits-exhausted"
           ? "The audit reached its cost limit before reading every page."
           : details?.pagesCrawled != null && details.urlsNotCrawled != null
-            ? `It stopped at the ${details.pagesCrawled}-page limit with ${plural(details.urlsNotCrawled, "more page")} found. Run it again with a higher limit to cover them.`
+            ? crawlLimitText(details.pagesCrawled, details.urlsNotCrawled)
             : "It stopped at the page limit. Run it again with a higher limit to cover the rest."}
     </Notice>
   );

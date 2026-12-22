@@ -121,6 +121,11 @@ export function parseDetails(detailsJson: string | null) {
   return detailsSchema.safeParse(JSON.parse(detailsJson)).data ?? null;
 }
 
+/** Why a crawl stopped at its page limit, for the page's notice and the report's issue log. */
+export function crawlLimitText(pagesCrawled: number, urlsNotCrawled: number) {
+  return `It stopped at the ${pagesCrawled}-page limit with ${plural(urlsNotCrawled, "more page")} found. Run it again with a higher limit to cover them.`;
+}
+
 const SAME: Record<string, string> = {
   "duplicate-title": "title",
   "duplicate-meta-description": "description",
@@ -171,6 +176,9 @@ export function describeIssue(
   if (d.wordCount != null) return plural(d.wordCount, "word");
   if (d.responseTimeMs != null) return `${d.responseTimeMs}ms to answer`;
   if (d.statusCode) return `Status ${d.statusCode}`;
+  if (d.pagesCrawled != null && d.urlsNotCrawled != null) {
+    return crawlLimitText(d.pagesCrawled, d.urlsNotCrawled);
+  }
   return "";
 }
 
