@@ -12,6 +12,7 @@ import { ReportTemplateRepository } from "@/server/features/reports/repositories
 import { ReportService } from "@/server/features/reports/services/ReportService";
 import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
 import { AppError } from "@/server/lib/errors";
+import { REPORT_MAX_DOCUMENT_HTML_BYTES } from "@/types/schemas/reports";
 import {
   REPORT_BLOCKS,
   reportBlockListSchema,
@@ -256,6 +257,8 @@ async function makeReport(input: {
     templateId: template.id,
     createdBy: input.createdBy,
     createdByUserId: input.createdByUserId,
+    // Rendered here from blocks; slot text is escaped plain text, never HTML.
+    maxHtmlBytes: REPORT_MAX_DOCUMENT_HTML_BYTES,
   });
   return {
     ...saved,

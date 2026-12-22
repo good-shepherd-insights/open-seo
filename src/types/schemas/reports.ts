@@ -13,8 +13,9 @@
 export const REPORT_MAX_HTML_BYTES = 500_000;
 /**
  * The cap for a document the app renders itself (renderDocumentHtml: the Site
- * audit report, the Action plan, the Domain overview). It never passes through
- * JSON-RPC, so the heap reason above does not apply; what bounds it is D1's
+ * audit report, the Action plan, the Domain overview; renderReportHtml: block
+ * reports). It never passes through JSON-RPC, so the heap reason above does
+ * not apply; what bounds it is D1's
  * 2,000,000-byte row limit (https://developers.cloudflare.com/d1/platform/limits/),
  * with room left for the row's other columns.
  */

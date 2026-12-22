@@ -142,6 +142,13 @@ export const makeBlockReport = createServerFn({ method: "POST" })
       if (error instanceof AppError && error.code === "VALIDATION_ERROR") {
         return { ok: false as const, message: error.message };
       }
+      if (error instanceof AppError && error.code === "REPORT_TOO_LARGE") {
+        return {
+          ok: false as const,
+          message:
+            "This report is too large to save. Remove a block and try again.",
+        };
+      }
       throw error;
     }
   });
