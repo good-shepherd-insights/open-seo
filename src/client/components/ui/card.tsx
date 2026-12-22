@@ -23,9 +23,10 @@ function Card({
 // left edge when the title would get under 10rem beside it, so a title never
 // stacks a word per line.
 // --card-action-ink is the tallest visible control in the action: 44px for a
-// filled or bordered button, 32px for an icon link, 24px for a pill, else 20px.
+// filled or bordered button, 34px for another control (a segmented toggle is
+// 34px; an icon link is less and centres in it), 24px for a pill, else 20px.
 // Ghost and link buttons are made 44px and pulled in to their 20px label.
-// Ask's own height gets fixed at its source next; then this is a no-op for it.
+// (Ask is 44px on touch at its source, so there this only pulls it in.)
 // CardAction centres on the title's 24px first line with the variable, and the
 // row gap puts a wrapped action's ink 12px under the title's, the same as
 // between wrapped rows. The description stays 4px under the title. A ghost or
@@ -35,7 +36,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "group/card-header @container/card-header flex flex-wrap items-start gap-x-3 gap-y-1 rounded-t-xl border-border px-(--card-spacing) [.border-b]:pb-(--card-spacing) [--card-action-ink:max(20px,var(--card-ink-pill,0px),var(--card-ink-link,0px),var(--card-ink-box,0px))] [&:has(>[data-slot=card-action]>[data-slot=badge])]:[--card-ink-pill:24px] [&:has(>[data-slot=card-action]>:not([data-variant],[data-slot=badge]))]:[--card-ink-link:32px] [&:has(>[data-slot=card-action]>[data-button]:is([data-variant=default],[data-variant=ink],[data-variant=outline],[data-variant=secondary],[data-variant=destructive]))]:[--card-ink-box:44px] has-[>[data-slot=card-action]:not(:empty)]:gap-y-[calc(12px-(1.5rem-var(--card-action-ink))/2)] [&:has(>[data-slot=card-action]:not(:empty))>[data-slot=card-description]]:mt-[calc((1.5rem-var(--card-action-ink))/2-8px)] [&>[data-slot=card-action]]:self-start [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link])]:-my-3 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link])]:h-11 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link]).px-3:last-child]:-mr-3 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link]).px-5:last-child]:-mr-5",
+        "group/card-header @container/card-header flex flex-wrap items-start gap-x-3 gap-y-1 rounded-t-xl border-border px-(--card-spacing) [.border-b]:pb-(--card-spacing) [--card-action-ink:max(20px,var(--card-ink-pill,0px),var(--card-ink-link,0px),var(--card-ink-box,0px))] [&:has(>[data-slot=card-action]>[data-slot=badge])]:[--card-ink-pill:24px] [&:has(>[data-slot=card-action]>:not([data-variant],[data-slot=badge]))]:[--card-ink-link:34px] [&:has(>[data-slot=card-action]>[data-button]:is([data-variant=default],[data-variant=ink],[data-variant=outline],[data-variant=secondary],[data-variant=destructive]))]:[--card-ink-box:44px] has-[>[data-slot=card-action]:not(:empty)]:gap-y-[calc(12px-(1.5rem-var(--card-action-ink))/2)] [&:has(>[data-slot=card-action]:not(:empty))>[data-slot=card-description]]:mt-[calc((1.5rem-var(--card-action-ink))/2-8px)] [&>[data-slot=card-action]]:self-start [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link])]:-my-3 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link])]:h-11 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link]).px-3:last-child]:-mr-3 [&>[data-slot=card-action]>:is([data-variant=ghost],[data-variant=link]).px-5:last-child]:-mr-5",
         className,
       )}
       {...props}
