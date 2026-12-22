@@ -57,7 +57,7 @@ export function SavedKeywordsTagFilter({
   );
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex max-w-full min-w-0 items-center gap-1">
       <Combobox
         multiple
         items={availableTags}
@@ -109,6 +109,8 @@ export function SavedKeywordsTagFilter({
       <Button
         variant="ghost"
         size="icon-sm"
+        // The icon's edge, not the 36px (44px on touch) tap box, meets the card's content edge.
+        className="-mr-2.5 pointer-coarse:-mr-3.5"
         aria-label="Manage tags"
         title="Manage tags"
         disabled={availableTags.length === 0}

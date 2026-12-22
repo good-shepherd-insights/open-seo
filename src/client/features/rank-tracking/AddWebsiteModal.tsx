@@ -354,7 +354,7 @@ function AddWebsiteForm({
               >
                 Cancel
               </Button>
-              <form.SubmitButton className="h-11">
+              <form.SubmitButton className="h-11" disabled={count === 0}>
                 Track {count} {count === 1 ? "keyword" : "keywords"}
                 {/* Self-hosted has no credits, so it shows no estimate. */}
                 {isHostedClientAuthMode() && (

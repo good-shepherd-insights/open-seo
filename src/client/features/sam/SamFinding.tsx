@@ -23,7 +23,7 @@ export type SamFindingProp = {
 };
 
 export const LINK =
-  "h-[34px] gap-1.5 rounded-md px-1 text-sm font-semibold text-foreground hover:bg-transparent hover:underline";
+  "h-[34px] gap-1.5 rounded-md border-0 px-0 text-sm font-semibold text-foreground hover:bg-transparent hover:underline";
 
 /**
  * SAM's one line on a card or page, worked out free from saved results, with

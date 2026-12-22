@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { ChartLine } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { WebsiteResearchProgress } from "./WebsiteResearchProgress";
@@ -123,7 +123,7 @@ export function ProjectWebsiteSetup({
         >
           <div>
             <div className="mb-4 flex size-10 items-center justify-center rounded-lg border border-border bg-muted">
-              <Sparkles className="size-5" />
+              <ChartLine className="size-5" />
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">
               {copy.title}

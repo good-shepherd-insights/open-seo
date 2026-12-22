@@ -149,7 +149,9 @@ async function suggest(
       key: "plan",
       at: plan.savedAt,
       title: "Action plan check-in",
-      reason: `${doneCount} of your ${plural(plan.steps, "action plan step")} done, and what moved in your numbers since ${day(plan.savedAt)}.`,
+      reason: plan.steps
+        ? `${doneCount} of your ${plural(plan.steps, "action plan step")} done, and what moved in your numbers since ${day(plan.savedAt)}.`
+        : `What moved in your numbers since ${day(plan.savedAt)}.`,
       prompt: report
         ? "Make an action plan check-in report: which steps are done, what moved in my numbers since the plan was made, and the next step. Use a block template (list_report_templates, or save one with save_report_template), then get_block_report_data and make_block_report."
         : "Make a report template for an action plan check-in: steps done, what moved in the numbers since, and the next step. Lay it out as report blocks (list_report_blocks) and save it with save_report_template.",

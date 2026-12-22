@@ -71,7 +71,7 @@ function ProjectsPage() {
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className="flex items-center gap-2">
-                        <span className="truncate font-medium">
+                        <span className="font-medium wrap-anywhere">
                           {project.name}
                         </span>
                         {project.id === currentProjectId ? (
@@ -80,7 +80,7 @@ function ProjectsPage() {
                           </Badge>
                         ) : null}
                       </span>
-                      <span className="truncate text-[13px] text-muted-foreground">
+                      <span className="text-[13px] text-muted-foreground wrap-anywhere">
                         {project.domain ?? "No domain set"}
                       </span>
                     </span>
@@ -150,10 +150,10 @@ function ArchivedProjects() {
             className="flex items-center justify-between gap-3 p-7"
           >
             <span className="flex min-w-0 flex-col">
-              <span className="truncate font-medium text-muted-foreground">
+              <span className="font-medium text-muted-foreground wrap-anywhere">
                 {project.name}
               </span>
-              <span className="truncate text-[13px] text-muted-foreground">
+              <span className="text-[13px] text-muted-foreground wrap-anywhere">
                 {project.domain ?? "No domain set"}
               </span>
             </span>

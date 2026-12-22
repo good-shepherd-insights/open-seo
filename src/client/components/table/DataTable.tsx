@@ -213,7 +213,7 @@ export function DataTable<TData>({
       {error ? <div className="p-4">{error}</div> : null}
       {error && !isLoading && rows.length === 0 ? null : (
         <Table
-          containerClassName={scrollClassName}
+          containerClassName={cn("@container", scrollClassName)}
           aria-busy={isLoading || isRefreshing || undefined}
         >
           <TableHeader
@@ -259,27 +259,30 @@ export function DataTable<TData>({
             ) : rows.length === 0 ? (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={columns.length}>
-                  {isFiltered ? (
-                    <EmptyState
-                      kind="filtered"
-                      variant="plain"
-                      title="No rows match these filters"
-                      description="Change or clear the filters to see more rows."
-                      action={
-                        onClearFilters ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={onClearFilters}
-                          >
-                            Clear filters
-                          </Button>
-                        ) : undefined
-                      }
-                    />
-                  ) : (
-                    <EmptyState variant="plain" {...empty} />
-                  )}
+                  {/* Stays in view at the box's width when wide columns scroll sideways; 2rem is the cell's padding. */}
+                  <div className="sticky left-4 w-[calc(100cqw-2rem)]">
+                    {isFiltered ? (
+                      <EmptyState
+                        kind="filtered"
+                        variant="plain"
+                        title="No rows match these filters"
+                        description="Change or clear the filters to see more rows."
+                        action={
+                          onClearFilters ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={onClearFilters}
+                            >
+                              Clear filters
+                            </Button>
+                          ) : undefined
+                        }
+                      />
+                    ) : (
+                      <EmptyState variant="plain" {...empty} />
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ) : (

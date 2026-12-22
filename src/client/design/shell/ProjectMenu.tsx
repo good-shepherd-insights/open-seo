@@ -43,6 +43,8 @@ export function ProjectMenu({
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const searchable = menu.projects.length >= SEARCH_THRESHOLD;
+  // Phones wrap long names: a title tooltip never shows on touch.
+  const fit = boxed ? "wrap-anywhere" : "truncate";
   const leave = () => {
     setOpen(false);
     onNavigate?.();
@@ -82,11 +84,16 @@ export function ProjectMenu({
           )}
         >
           <span className="min-w-0">
-            <span className="block truncate">
+            <span
+              className={cn("block", fit)}
+              title={boxed ? undefined : menu.active?.name}
+            >
               {menu.active?.name ?? "Select project"}
             </span>
             {boxed && menu.active?.domain ? (
-              <span className="block truncate text-[13px] text-muted-foreground">
+              <span
+                className={cn("block text-[13px] text-muted-foreground", fit)}
+              >
                 {menu.active.domain}
               </span>
             ) : null}
@@ -108,9 +115,17 @@ export function ProjectMenu({
             {(project: ProjectSummary) => (
               <ComboboxItem key={project.id} value={project}>
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate">{project.name}</span>
+                  <span
+                    className={fit}
+                    title={boxed ? undefined : project.name}
+                  >
+                    {project.name}
+                  </span>
                   {project.domain ? (
-                    <span className="truncate text-[13px] text-muted-foreground">
+                    <span
+                      className={cn("text-[13px] text-muted-foreground", fit)}
+                      title={boxed ? undefined : project.domain}
+                    >
                       {project.domain}
                     </span>
                   ) : null}

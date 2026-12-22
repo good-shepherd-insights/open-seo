@@ -102,7 +102,7 @@ export function PhoneMenu({
             ))}
           </>
         )}
-        <div className={cn(headingClass, "truncate")} data-ph-mask>
+        <div className={cn(headingClass, "wrap-anywhere")} data-ph-mask>
           {account.email ?? "Account"}
         </div>
         <AccountLinks account={account} onNavigate={onClose} />

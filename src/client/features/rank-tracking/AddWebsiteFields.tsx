@@ -363,8 +363,8 @@ export function MoreOptions({
   const [editLanguage, setEditLanguage] = useState(false);
   return (
     <Collapsible className="flex flex-col gap-3.5 border-t pt-4">
-      <CollapsibleTrigger className="group flex min-h-11 cursor-pointer items-center justify-between gap-3 text-left">
-        <span className="flex items-center gap-1.5 font-medium">
+      <CollapsibleTrigger className="group flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 text-left">
+        <span className="flex shrink-0 items-center gap-1.5 font-medium">
           <ChevronRight
             aria-hidden
             className="size-4 transition-transform group-data-panel-open:rotate-90"

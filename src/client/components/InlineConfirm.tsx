@@ -25,7 +25,7 @@ export function InlineConfirm({
   onConfirm: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const size = triggerLabel ? "sm" : "xs";
+  const size = triggerLabel ? "default" : "xs";
 
   if (confirming) {
     return (

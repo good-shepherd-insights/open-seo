@@ -24,11 +24,13 @@ export function DomainOverviewReportPage({
     staleTime: 10 * 60_000,
   });
 
+  const shownDomain = reportQuery.data?.domain ?? domain;
+
   return (
     <DocumentReportPage
       projectId={projectId}
       title="Domain Overview report"
-      description={`Pages to share or print, from this saved Domain Overview of ${reportQuery.data?.domain ?? domain}.`}
+      description={`Pages to share or print, from this saved Domain Overview${shownDomain ? ` of ${shownDomain}` : ""}.`}
       backLink={
         <BackLink
           to="/p/$projectId/domain"

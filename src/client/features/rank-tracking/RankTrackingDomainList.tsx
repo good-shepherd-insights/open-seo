@@ -159,7 +159,7 @@ export function RankTrackingDomainList({
         )}
       />
       <Card className="gap-0 py-0">
-        <CardHeader className="px-5 pt-4 pb-3">
+        <CardHeader className="px-5 py-4">
           <CardTitle>
             <h2 className="text-[17px] font-semibold">Tracked Domains</h2>
           </CardTitle>

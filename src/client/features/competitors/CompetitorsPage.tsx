@@ -649,20 +649,23 @@ function OverTime({
           Each point is a day you checked that site
         </span>
       </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {sites.map((site) => (
-          <li key={site.domain} className="flex items-center gap-2">
-            <Dot color={color(site)} />
-            {site.domain}
-            {withChecks.includes(site) ? "" : ": no checks yet"}
-          </li>
-        ))}
-        {rivalsWithoutChecks.map((site) => (
-          <li key={site.domain} className="text-muted-foreground">
-            {site.domain}: no checks yet
-          </li>
-        ))}
-      </ul>
+      {/* An empty list would still take a gap in the column. */}
+      {sites.length || rivalsWithoutChecks.length ? (
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          {sites.map((site) => (
+            <li key={site.domain} className="flex items-center gap-2">
+              <Dot color={color(site)} />
+              {site.domain}
+              {withChecks.includes(site) ? "" : ": no checks yet"}
+            </li>
+          ))}
+          {rivalsWithoutChecks.map((site) => (
+            <li key={site.domain} className="text-muted-foreground">
+              {site.domain}: no checks yet
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {withChecks.length ? (
         <ChartContainer
           config={config}

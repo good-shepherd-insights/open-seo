@@ -77,10 +77,7 @@ function SortableCard({
     refocus.current = false;
   }, [index]);
   return (
-    <div
-      ref={ref}
-      className="relative min-w-0 [&_[data-slot=card-header]]:pl-12 max-sm:[&_[data-slot=card-title]]:flex-nowrap"
-    >
+    <div ref={ref} className="relative min-w-0">
       {card.node}
       <button
         ref={(element) => {
@@ -90,7 +87,9 @@ function SortableCard({
         type="button"
         aria-label={`Move ${CARD_NAMES[card.key]}`}
         title="Drag the card, or use the arrow keys"
-        className="absolute top-3.5 left-1.5 flex size-11 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
+        // In the card's left padding, level with the title row, so the title
+        // keeps the content's left edge.
+        className="absolute top-[23px] left-0 flex h-11 w-7 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
         onKeyDown={(event) => {
           const step = ARROW_STEPS[event.key];
           if (!step || isDragging) return;

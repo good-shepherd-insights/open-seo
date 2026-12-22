@@ -11,6 +11,7 @@ function useTableSam(sam: string | undefined, actions: ReactNode) {
   const analyze = useAnalyzeWithSam(sam ?? "");
   const button = sam ? analyze.button : null;
   return {
+    button,
     actions:
       button || actions ? (
         <>
@@ -86,20 +87,22 @@ export function DataTableToolbar({
 }: {
   children?: ReactNode;
   actions?: ReactNode;
-  /** The card's name for Analyze with SAM, shown top right with the actions. */
+  /** The card's name for Analyze with SAM, shown at the end of the filter row. */
   sam?: string;
 }) {
-  const { actions, insight } = useTableSam(sam, ownActions);
+  const { button, insight } = useTableSam(sam, null);
   return (
     <>
-      {/* The title keeps room to read; actions wrap, then drop below it. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
-        <div className="flex min-w-[min(100%,14rem)] flex-1 flex-wrap items-center gap-2">
+      {/* Ask about this ends the filter row, so on a phone it shares the row
+          with Filters; the actions wrap, then drop below. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
+        <div className="flex min-w-[min(100%,14rem)] flex-1 flex-wrap items-center gap-2 [&>[data-sam-card]]:ml-auto">
           {children}
+          {button}
         </div>
-        {actions ? (
-          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-            {actions}
+        {ownActions ? (
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end-safe gap-2">
+            {ownActions}
           </div>
         ) : null}
       </div>

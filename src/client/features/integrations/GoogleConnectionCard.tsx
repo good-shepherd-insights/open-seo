@@ -317,7 +317,7 @@ function ConnectionStatusPill({
         label === "Connected"
           ? "success"
           : label === "Not connected"
-            ? "outline"
+            ? "secondary"
             : "warning"
       }
     >
