@@ -22,6 +22,8 @@ import {
 import {
   cardMetaClass,
   CardTable,
+  STACKED,
+  WIDE_ONLY,
 } from "@/client/features/dashboard/cardParts";
 import {
   changeClass,
@@ -80,12 +82,16 @@ function ChangeTable({
             <TableRow>
               <TableHead>{keyLabel}</TableHead>
               {showPosition ? (
-                <TableHead className="hidden text-right sm:table-cell">
+                <TableHead className={`${WIDE_ONLY} text-right`}>
                   Position
                 </TableHead>
               ) : null}
-              <TableHead className="text-right">Clicks</TableHead>
-              <TableHead className="text-right">Change</TableHead>
+              <TableHead className={`${WIDE_ONLY} text-right`}>
+                Clicks
+              </TableHead>
+              <TableHead className={`${WIDE_ONLY} text-right`}>
+                Change
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -93,18 +99,33 @@ function ChangeTable({
               const change = row.clicks - row.prevClicks;
               return (
                 <TableRow key={row.key}>
-                  <TableCell className="w-full max-w-0">
+                  <TableCell className="w-full">
                     <button
                       type="button"
                       onClick={() => onSelect(row.key)}
-                      className="block max-w-full truncate rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="block max-w-full rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                       title={row.key}
                     >
                       {displayKey(row.key)}
                     </button>
+                    {/* Phones: the numbers stack under the name instead of squeezing it. */}
+                    <dl className={STACKED}>
+                      <dt>Clicks</dt>
+                      <dd className="tabular-nums">
+                        {formatCount(row.clicks)}
+                      </dd>
+                      <dt>Change</dt>
+                      <dd
+                        className={cn("tabular-nums", changeClass(change > 0))}
+                      >
+                        {formatClickChange(change)}
+                      </dd>
+                    </dl>
                   </TableCell>
                   {showPosition ? (
-                    <TableCell className="hidden text-right whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
+                    <TableCell
+                      className={`${WIDE_ONLY} text-right whitespace-nowrap text-muted-foreground tabular-nums`}
+                    >
                       {row.prevPosition === null
                         ? "—"
                         : formatPosition(row.prevPosition)}
@@ -119,11 +140,12 @@ function ChangeTable({
                       </span>
                     </TableCell>
                   ) : null}
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className={`${WIDE_ONLY} text-right tabular-nums`}>
                     {formatCount(row.clicks)}
                   </TableCell>
                   <TableCell
                     className={cn(
+                      WIDE_ONLY,
                       "text-right tabular-nums",
                       changeClass(change > 0),
                     )}
