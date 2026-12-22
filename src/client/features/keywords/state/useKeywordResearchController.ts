@@ -160,6 +160,7 @@ export function useKeywordResearchController(
     uiState.setSelectedKeyword(null);
     setSerpKeyword(null);
     setSerpPage(0);
+    uiState.setMobileTab("keywords");
   }, [setSerpKeyword, setSerpPage, uiState]);
 
   const onFormSubmit = input.onFormSubmit;
@@ -242,6 +243,7 @@ export function useKeywordResearchController(
     uiState.setSelectedKeyword(row);
     setSerpKeyword(row.keyword);
     setSerpPage(0);
+    uiState.setMobileTab("serp");
   };
 
   return {

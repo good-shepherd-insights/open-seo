@@ -121,10 +121,13 @@ function BrandHeader({ result }: { result: BrandLookupResult }) {
         <h2 className="text-lg font-semibold break-all">
           {result.resolvedTarget}
         </h2>
-        <Badge variant="secondary">{result.detectedTargetType}</Badge>
         {result.scope ? (
           <Badge variant="outline">{RESEARCH_SCOPE_LABELS[result.scope]}</Badge>
-        ) : null}
+        ) : (
+          <Badge variant="secondary">
+            {result.detectedTargetType === "keyword" ? "Keyword" : "Domain"}
+          </Badge>
+        )}
       </div>
       <span className="ml-auto">
         <SavedStamp savedAt={result.fetchedAt} queryKeys={[["brand-lookup"]]} />

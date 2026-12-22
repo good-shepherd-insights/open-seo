@@ -147,7 +147,7 @@ export function ReportBuilderCard({
                 ),
               )
             }
-            className="grid w-full grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-2.5"
+            className="grid w-full grid-cols-[repeat(auto-fill,minmax(190px,1fr))] items-stretch gap-2.5"
           >
             {GA4_BUILDER_METRICS.map((metric) => {
               const Icon = METRIC_ICONS[metric];
