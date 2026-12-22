@@ -9,7 +9,8 @@ import {
   User,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
+import { cn } from "cn";
 import { CardShell } from "@/client/components/CardShell";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
@@ -32,6 +33,7 @@ import {
   METRIC_LABELS,
   SPLIT_LABELS,
 } from "@/client/features/visitors/visitorsLabels";
+import { STACKED } from "@/client/features/dashboard/cardParts";
 import { runGa4BuilderReport } from "@/serverFunctions/ga4";
 import {
   GA4_BUILDER_DAYS,
@@ -73,6 +75,11 @@ function cellValue(splitBy: Ga4BuilderReport["splitBy"], value: string) {
   }
   return value || "(not set)";
 }
+
+// Up to five counts beside a page address don't fit at sm (640px), so this
+// table stacks up to md instead of sm.
+const WIDE_FROM_MD = "hidden md:table-cell";
+const STACKED_TO_MD = "sm:grid md:hidden";
 
 /** Pick metrics, a split and dates; nothing is read until Run. */
 export function ReportBuilderCard({
@@ -295,7 +302,10 @@ export function ReportBuilderCard({
                         {SPLIT_LABELS[result.splitBy].label}
                       </TableHead>
                       {result.metrics.map((metric) => (
-                        <TableHead key={metric} className="text-right">
+                        <TableHead
+                          key={metric}
+                          className={cn("text-right", WIDE_FROM_MD)}
+                        >
                           {METRIC_LABELS[metric].label}
                         </TableHead>
                       ))}
@@ -306,11 +316,25 @@ export function ReportBuilderCard({
                       <TableRow key={row.value}>
                         <TableCell className="max-w-96 [overflow-wrap:anywhere]">
                           {cellValue(result.splitBy, row.value)}
+                          {/* Below md, the split value only, with its counts stacked under it. */}
+                          <dl className={cn(STACKED, STACKED_TO_MD)}>
+                            {result.metrics.map((metric) => (
+                              <Fragment key={metric}>
+                                <dt>{METRIC_LABELS[metric].label}</dt>
+                                <dd className="tabular-nums">
+                                  {row.metrics[metric]?.toLocaleString() ?? "–"}
+                                </dd>
+                              </Fragment>
+                            ))}
+                          </dl>
                         </TableCell>
                         {result.metrics.map((metric) => (
                           <TableCell
                             key={metric}
-                            className="text-right tabular-nums"
+                            className={cn(
+                              "text-right tabular-nums",
+                              WIDE_FROM_MD,
+                            )}
                           >
                             {row.metrics[metric]?.toLocaleString() ?? "–"}
                           </TableCell>
