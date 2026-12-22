@@ -22,8 +22,14 @@ export type SamFindingProp = {
   list?: (matched: number[]) => { label: string; value: string }[];
 };
 
+// 34px on desktop, a 44px tap area on touch.
 export const LINK =
-  "h-[34px] gap-1.5 rounded-md border-0 px-0 text-sm font-semibold text-foreground hover:bg-transparent hover:underline";
+  "h-[34px] gap-1.5 pointer-coarse:h-11 rounded-md border-0 px-0 text-sm font-semibold text-foreground hover:bg-transparent hover:underline";
+
+// The tray's links: the board's 4px side padding, pulled back on the left so
+// the ink lines up with the text; on touch the 44px tap height overhangs 5px
+// each way so the layout keeps the 34px ink box.
+const TRAY_LINK = cn(LINK, "-ml-1 px-1 pointer-coarse:-my-[5px]");
 
 /**
  * SAM's one line on a card or page, worked out free from saved results, with
@@ -53,7 +59,7 @@ export function SamFinding({
   const askLink = asking ? null : (
     <Button
       variant="ghost"
-      className={LINK}
+      className={TRAY_LINK}
       aria-label={`Ask about this: ${card}`}
       onClick={() => setAsking(true)}
     >
@@ -75,7 +81,9 @@ export function SamFinding({
         {asking ? (
           <AskPanel questions={questions} onAsk={ask} mark />
         ) : (
-          <div className="flex items-center gap-3">
+          // pb-px: Ask's letters sit 1px low in its 34px box, so this evens
+          // the painted space above and below them.
+          <div className="flex items-center gap-3 pb-px">
             <SamMark className="size-[22px]" />
             {askLink}
           </div>
@@ -86,11 +94,25 @@ export function SamFinding({
   // The quiet line: the rule ran on saved data and nothing needs you.
   if (result.kind !== "finding")
     return (
-      <div className="rounded-[16px] bg-muted px-4 py-3" data-sam-card={card}>
-        <div className="flex items-center gap-3">
-          <SamMark className="size-[22px]" />
-          <p className="m-0 flex-1 text-[15px] text-(--body)">{result.text}</p>
-          {askLink}
+      <div
+        className="@container rounded-[16px] bg-muted px-4 py-3"
+        data-sam-card={card}
+      >
+        {/* Mark, then a column like the finding's. Under 30rem the line takes
+            the column and Ask about this goes below it; Ask's 34px box holds
+            11px of letters, so the space above the line grows to match the
+            painted space under Ask. The mark sits in a line of the same text
+            and aligns to the line's first baseline. */}
+        <div className="flex items-baseline gap-3 @max-[30rem]:pt-[11px] @max-[30rem]:pb-[3px]">
+          <span className="shrink-0 text-[15px]">
+            <SamMark className="inline-block size-[22px] align-middle" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3">
+            <p className="m-0 min-w-0 flex-[1_1_16rem] text-[15px] text-(--body) @max-[30rem]:basis-full">
+              {result.text}
+            </p>
+            {askLink}
+          </div>
         </div>
         {opened}
       </div>
@@ -100,11 +122,14 @@ export function SamFinding({
     <div
       data-sam-card={card}
       className={cn(
-        "rounded-[16px] bg-muted",
+        "@container rounded-[16px] bg-muted",
         page ? "px-5 py-[18px]" : "px-4 py-3.5",
       )}
     >
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
+      {/* Under 30rem the actions stack. Ask's 34px box holds 11px of
+          letters, so the space above the text and above the actions grows
+          to match the painted space around Ask. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 @max-[30rem]:pt-[7px]">
         <SamMark className="size-[22px]" />
         <div className="min-w-0">
           <p
@@ -123,12 +148,12 @@ export function SamFinding({
               ),
             )}
           </p>
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 @max-[30rem]:mt-[15px] @max-[30rem]:flex-col @max-[30rem]:items-start">
             <AddToPlan card={card} text={findingText(result)} />
             {list && result.show && result.matched ? (
               <Button
                 variant="ghost"
-                className={LINK}
+                className={TRAY_LINK}
                 aria-expanded={listing}
                 onClick={() => setListing((open) => !open)}
               >
@@ -138,7 +163,7 @@ export function SamFinding({
             ) : show && result.show ? (
               <Button
                 variant="ghost"
-                className={LINK}
+                className={TRAY_LINK}
                 nativeButton={show.type === "button"}
                 render={show}
               >
@@ -197,7 +222,8 @@ function AddToPlan({ card, text }: { card: string; text: string }) {
   return (
     <Button
       variant="outline"
-      className="h-[34px] px-3.5 text-sm"
+      // A 44px tap area on touch, the 34px pill unchanged.
+      className="relative h-[34px] px-3.5 text-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[5px]"
       disabled={add.isPending || add.isSuccess}
       onClick={() => add.mutate({ card, text })}
     >
