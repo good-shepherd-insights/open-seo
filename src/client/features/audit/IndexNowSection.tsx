@@ -99,7 +99,13 @@ function BuilderAdvice({
         {canManage ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
             Prefer to send from {PRODUCT_NAME} instead?
-            <Button variant="outline" onClick={onUseKeyFile}>
+            {/* wrap drops h-10, which theme.css sizes to 44px: keep it. */}
+            <Button
+              variant="outline"
+              wrap
+              className="min-h-11"
+              onClick={onUseKeyFile}
+            >
               Add the {PRODUCT_NAME} key file
             </Button>
           </p>

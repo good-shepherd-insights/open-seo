@@ -4,13 +4,13 @@ import { QueryError } from "@/client/components/QueryState";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { Badge } from "@/client/components/ui/badge";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
+import { CardTable } from "@/client/features/dashboard/cardParts";
 import { formatWhen } from "@/client/features/google-writes/useWriteGrant";
 import { getIndexNowHistory } from "@/serverFunctions/indexnow";
 import { PRODUCT_NAME } from "@/shared/branding";
@@ -77,7 +77,7 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
       ) : null}
       {rows.length > 0 ? (
         <>
-          <Table className="min-w-[560px]">
+          <CardTable className="min-w-[560px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Sent</TableHead>
@@ -112,7 +112,7 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
                 );
               })}
             </TableBody>
-          </Table>
+          </CardTable>
           <p className="text-sm text-muted-foreground">
             IndexNow only says whether it got the list. To see which pages Bing
             visited and added, open IndexNow in{" "}

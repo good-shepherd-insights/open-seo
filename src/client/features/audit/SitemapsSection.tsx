@@ -195,7 +195,7 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
     <Card
       role="region"
       aria-labelledby="sitemaps-h"
-      className="gap-4 p-5 text-[15px]"
+      className="gap-4 px-(--card-spacing) py-5 text-[15px]"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
         <div className="min-w-0">

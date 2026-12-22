@@ -64,7 +64,7 @@ export function LocalTrackerList({
   const analyze = useAnalyzeWithSam("Tracked Businesses");
   return (
     <Card className="gap-0 py-0">
-      <CardHeader className="px-5 py-4">
+      <CardHeader className="px-(--card-spacing) py-4">
         <CardTitle>
           <h2 className="text-[17px] font-semibold">Tracked Businesses</h2>
         </CardTitle>
@@ -77,14 +77,14 @@ export function LocalTrackerList({
         </CardAction>
       </CardHeader>
       {analyze.insight ? (
-        <div className="px-5 pb-3">{analyze.insight}</div>
+        <div className="px-(--card-spacing) pb-3">{analyze.insight}</div>
       ) : null}
       <div className="divide-y divide-border border-t border-border">
         <QueryState
           query={query}
           errorFallback="Failed to load tracked businesses"
           loading={
-            <div className="space-y-3 p-5">
+            <div className="space-y-3 px-(--card-spacing) py-5">
               <Skeleton className="h-4 w-48" />
               <Skeleton className="h-3 w-64" />
             </div>
@@ -102,7 +102,7 @@ export function LocalTrackerList({
               trackers.map((tracker) => (
                 <div
                   key={tracker.id}
-                  className="relative flex w-full items-center gap-4 px-5 py-3.5 transition-colors hover:bg-foreground/[0.03]"
+                  className="relative flex w-full items-center gap-4 px-(--card-spacing) py-3.5 transition-colors hover:bg-foreground/[0.03]"
                 >
                   <Link
                     to="/p/$projectId/local-seo/$trackerId"

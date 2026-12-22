@@ -119,7 +119,7 @@ function KeywordList({ projectId }: { projectId: string }) {
   const analyze = useAnalyzeWithSam("Relevant keywords");
   return (
     <div className="overflow-hidden rounded-[20px] border bg-card border-border">
-      <div className="flex items-center justify-between gap-3 border-b p-4 border-border">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 border-border">
         <div>
           <h2 className="font-medium">Relevant keywords</h2>
           <p className="text-sm text-muted-foreground">

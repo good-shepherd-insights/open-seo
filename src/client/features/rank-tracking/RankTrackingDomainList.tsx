@@ -159,7 +159,7 @@ export function RankTrackingDomainList({
         )}
       />
       <Card className="gap-0 py-0">
-        <CardHeader className="px-5 py-4">
+        <CardHeader className="px-(--card-spacing) py-4">
           <CardTitle>
             <h2 className="text-[17px] font-semibold">Tracked Domains</h2>
           </CardTitle>
@@ -172,7 +172,7 @@ export function RankTrackingDomainList({
           </CardAction>
         </CardHeader>
         {analyze.insight ? (
-          <div className="px-5 pb-3">{analyze.insight}</div>
+          <div className="px-(--card-spacing) pb-3">{analyze.insight}</div>
         ) : null}
         {(allSummaries.length >= FILTER_BAR_MIN_DOMAINS ||
           activeFilterCount > 0) && (
@@ -186,7 +186,7 @@ export function RankTrackingDomainList({
         )}
         <div className="divide-y divide-border border-t border-border">
           {summariesQuery.isError && (
-            <div className="px-5 py-4">
+            <div className="px-(--card-spacing) py-4">
               <QueryError
                 error={summariesQuery.error}
                 fallback="Failed to load tracked domains"
@@ -196,7 +196,7 @@ export function RankTrackingDomainList({
             </div>
           )}
           {summariesQuery.isPending ? (
-            <div className="space-y-4 px-5 py-4" aria-busy>
+            <div className="space-y-4 px-(--card-spacing) py-4" aria-busy>
               {Array.from({ length: 3 }).map((_, index) => (
                 <div key={index} className="space-y-2">
                   <Skeleton className="h-4 w-48" />
@@ -292,7 +292,7 @@ function DomainRow({
   onArchive: () => void;
 }) {
   return (
-    <div className="relative flex w-full items-center gap-4 px-5 py-3.5 transition-colors hover:bg-foreground/[0.03]">
+    <div className="relative flex w-full items-center gap-4 px-(--card-spacing) py-3.5 transition-colors hover:bg-foreground/[0.03]">
       <Link
         to="/p/$projectId/rank-tracking/$configId"
         params={{ projectId, configId: summary.id }}
