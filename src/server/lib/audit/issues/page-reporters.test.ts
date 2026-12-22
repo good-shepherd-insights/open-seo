@@ -154,6 +154,21 @@ describe("runPageReporters", () => {
     ).toEqual({ length: 69, min: 70, description: "x".repeat(69) });
   });
 
+  it.each([
+    [
+      "at the last whole word",
+      `${"a".repeat(95)} bcdefghij`,
+      `${"a".repeat(95)}…`,
+    ],
+    ["an unbroken word at the limit", "x".repeat(101), `${"x".repeat(100)}…`],
+  ])("cuts a long title %s", (_case, title, stored) => {
+    expect(
+      runPageReporters(makePage({ title })).find(
+        (issue) => issue.issueType === "title-too-long",
+      )?.details?.title,
+    ).toBe(stored);
+  });
+
   // The same empty shell: a PDF gets no content checks, an HTML page all of them.
   it.each([
     [false, []],

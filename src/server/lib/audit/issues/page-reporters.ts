@@ -35,9 +35,10 @@ export const DEEP_PAGE_DEPTH = 5;
 const MAX_FLAGGED_TEXT_CHARS = 100;
 
 function truncateFlaggedText(text: string): string {
-  return text.length > MAX_FLAGGED_TEXT_CHARS
-    ? `${text.slice(0, MAX_FLAGGED_TEXT_CHARS)}…`
-    : text;
+  if (text.length <= MAX_FLAGGED_TEXT_CHARS) return text;
+  // Cut after the last whole word that fits; one longer unbroken word is cut at the limit.
+  const lastBreak = text.slice(0, MAX_FLAGGED_TEXT_CHARS + 1).search(/\s\S*$/);
+  return `${lastBreak > 0 ? text.slice(0, lastBreak).trimEnd() : text.slice(0, MAX_FLAGGED_TEXT_CHARS)}…`;
 }
 
 function hasHeadingLevelSkip(headingOrder: number[]): boolean {
