@@ -51,7 +51,7 @@ export const PRINT_DOCUMENT_CSS = `
 .wp-doc .sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
 .wp-doc .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444}.wp-doc .lg span{display:inline-flex;align-items:center;gap:5px}
 .wp-doc .bars{display:grid;grid-template-columns:var(--lw,220px) minmax(0,1fr) 44px;column-gap:10px;row-gap:5px;align-items:center;font-size:12.5px}
-.wp-doc .bars .n{color:#191919;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wp-doc .bars .n{color:#191919;min-width:0;overflow-wrap:anywhere}
 .wp-doc .trk{position:relative;height:14px;display:block}.wp-doc .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0}
 .wp-doc .bars .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
 .wp-doc .gh{grid-column:1/-1;font-size:11.5px;color:#666;padding-top:6px;border-bottom:1px solid #e7e7e7;padding-bottom:3px}

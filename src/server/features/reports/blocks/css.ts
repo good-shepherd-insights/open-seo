@@ -81,7 +81,7 @@ font:14px/var(--lh) Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:va
 .wr .ch{display:block;max-width:100%;height:auto}
 .wr .bars{display:grid;grid-template-columns:var(--lw,200px) minmax(0,1fr) 56px;gap:var(--u) var(--pad);align-items:center;font-size:12.5px}
 .wr .bars .br{display:contents}
-.wr .bars .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wr .bars .n{min-width:0;overflow-wrap:anywhere}
 .wr .trk{position:relative;height:16px;display:block;background:#f1f3f5;border-radius:0 4px 4px 0}.wr .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:#84b9f3}
 .wr .bars .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
 .wr .srow{display:flex;align-items:center;gap:var(--pad);font-size:12.5px}.wr .srow b{width:80px;font-weight:500;flex:none}
