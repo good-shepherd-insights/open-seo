@@ -112,8 +112,10 @@ export function LocalTrackerList({
                     aria-label={`Open ${tracker.title}`}
                   />
                   <div className="pointer-events-none min-w-0 flex-1">
-                    <p className="truncate font-medium">{tracker.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="font-medium [overflow-wrap:anywhere]">
+                      {tracker.title}
+                    </p>
+                    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                       {tracker.address}
                     </p>
                     <p className="text-xs text-muted-foreground">

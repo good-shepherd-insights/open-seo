@@ -300,7 +300,7 @@ function DomainRow({
         aria-label={`Open ${summary.domain}`}
       />
       <div className="min-w-0 flex-1 pointer-events-none">
-        <p className="font-medium truncate">{summary.domain}</p>
+        <p className="font-medium [overflow-wrap:anywhere]">{summary.domain}</p>
         <p className="text-xs text-muted-foreground">
           {summary.locationName
             ? formatLocationLabel(summary.locationName, 2)

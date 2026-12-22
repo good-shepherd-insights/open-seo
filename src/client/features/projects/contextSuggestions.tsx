@@ -51,11 +51,15 @@ export function SuggestionChips({
   return (
     <ul aria-label="Suggestions" className="flex flex-wrap gap-2">
       {items.map((item) => (
-        <li key={item}>
+        <li key={item} className="max-w-full">
           <Button
             type="button"
             variant="outline"
             size="sm"
+            wrap
+            // wrap drops h-7, which theme.css sizes to 36px (44px on touch):
+            // keep those as the least height.
+            className="min-h-9 pointer-coarse:min-h-11"
             disabled={disabled}
             onClick={() => onPick(item)}
           >
