@@ -151,7 +151,10 @@ export function DomainOverviewReportDocument({
                 <tbody>
                   {keywords.map((row) => (
                     <tr key={row.keyword}>
-                      <td>{row.keyword}</td>
+                      {/* A keyword with one very long word breaks inside it, so Page keeps its width. */}
+                      <td style={{ overflowWrap: "anywhere" }}>
+                        {row.keyword}
+                      </td>
                       <td className="r">{num(row.position)}</td>
                       <td className="r">{num(row.searchVolume)}</td>
                       <td className="r">{num(row.traffic)}</td>

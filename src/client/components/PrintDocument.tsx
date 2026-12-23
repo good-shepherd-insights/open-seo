@@ -52,7 +52,7 @@ export const PRINT_DOCUMENT_CSS = `
 .wp-doc .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
 .wp-doc .sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
 .wp-doc .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444}.wp-doc .lg span{display:inline-flex;align-items:center;gap:5px}
-.wp-doc .bars{display:grid;grid-template-columns:var(--lw,220px) minmax(0,1fr) 44px;column-gap:10px;row-gap:5px;align-items:center;font-size:12.5px}
+.wp-doc .bars{display:grid;grid-template-columns:var(--lw,220px) minmax(0,1fr) minmax(44px,max-content);column-gap:10px;row-gap:5px;align-items:center;font-size:12.5px}
 .wp-doc .bars .n{color:#191919;min-width:0;overflow-wrap:anywhere}
 .wp-doc .trk{position:relative;height:14px;display:block}.wp-doc .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0}
 .wp-doc .bars .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
@@ -95,7 +95,7 @@ export const phoneCss = (cells: string) => `@media screen and (max-width:639px){
 .wp-doc .wp-sheet{width:auto;min-height:0;padding:20px 16px 18px;margin:0 0 8px;border-radius:0;box-shadow:none}
 .wp-doc .hd,.wp-doc .sh,.wp-doc .ft{flex-wrap:wrap}.wp-doc .sh{gap:4px 12px}.wp-doc .hd>span{text-align:left}
 .wp-doc :is(.tile .s:has(>.dot),.tile .s em,.fx td>span:has(>.dot)){display:block!important}.wp-doc .kp,.wp-doc .kp.k4{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-doc .fa{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-.wp-doc .tile .v{font-variant-numeric:proportional-nums}.wp-doc .bars{grid-template-columns:minmax(0,1fr) 44px!important;row-gap:4px;font-size:13px}
+.wp-doc .tile .v{font-variant-numeric:proportional-nums}.wp-doc .bars{grid-template-columns:minmax(0,1fr) minmax(44px,max-content)!important;row-gap:4px;font-size:13px}
 .wp-doc .bars .n,.wp-doc .bars>.mut{grid-column:1/-1!important;grid-row:auto!important;padding-top:4px}
 .wp-doc .tb,.wp-doc .tb tbody{display:block}.wp-doc .tb thead{display:none}
 .wp-doc .tb tr{display:flex;flex-wrap:wrap;gap:10px 12px;padding:14px 0 16px;border-bottom:1px solid #ececec;font-size:14px;line-height:1.3}
