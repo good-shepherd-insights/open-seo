@@ -39,8 +39,8 @@ type Props = {
   controller: KeywordResearchControllerState;
 };
 
-// Below md the page shows one panel at a time behind tabs, and hides the
-// keyword overview. From xl the table is the list and the panel beside it
+// Below md the page shows one panel at a time behind tabs; the SERP tab
+// adds the overview. From xl the table is the list and the panel beside it
 // follows the selected row. The table sets the height of both, so their edges
 // line up, and the panel stays in view while a table taller than the screen
 // scrolls.
@@ -341,7 +341,7 @@ function KeywordDetailPanel({ controller }: Props) {
     >
       <div className="flex flex-col gap-2 xl:sticky xl:top-4 xl:h-full xl:max-h-[calc(100dvh-2.5rem)]">
         {overviewKeyword ? (
-          <div className="hidden shrink-0 md:block">
+          <div className="shrink-0">
             <KeywordOverviewCard keyword={overviewKeyword} />
           </div>
         ) : null}
