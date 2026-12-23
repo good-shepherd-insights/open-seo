@@ -6,6 +6,7 @@ import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import { SkeletonTableRows } from "@/client/components/SkeletonPresets";
 import { DataTableToolbar } from "@/client/components/table/DataTableToolbar";
+import { STACK } from "@/client/components/table/stacked";
 import { Button } from "@/client/components/ui/button";
 import {
   Select,
@@ -23,6 +24,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { getAiVisibilitySources } from "@/serverFunctions/ai-visibility";
+import { formatCount } from "@/shared/format";
 import {
   AI_ENGINE_LABELS,
   type AiEngine,
@@ -197,6 +199,45 @@ const OWNERSHIP_ITEMS = [
   { value: "other", label: "Third-party domains" },
 ] as const;
 
+// Below lg the counts stack under the cited page instead of a sideways scroll.
+const WIDE = STACK.lg.column;
+
+function OwnershipLabel({ row }: { row: AiSourceRow }) {
+  return row.ownership === "own"
+    ? "Your domain"
+    : row.ownership === "competitor"
+      ? "Competitor"
+      : "Third party";
+}
+
+function EngineCounts({
+  row,
+  engines,
+}: {
+  row: AiSourceRow;
+  engines: AiEngine[];
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {engines.map((tracked) => {
+        const count = row.engines.find(
+          (item) => item.engine === tracked,
+        )?.answerCount;
+        return (
+          <span
+            key={tracked}
+            title={AI_ENGINE_LABELS[tracked]}
+            className={`flex flex-wrap items-center gap-1 text-xs tabular-nums ${count ? "" : "text-muted-foreground/60"}`}
+          >
+            <EngineLabel engine={tracked} />
+            {count == null ? "–" : formatCount(count)}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 function SourcesTable({
   projectId,
   prompts,
@@ -215,14 +256,14 @@ function SourcesTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>
+          <TableHead className={STACK.lg.inset}>
             {groupBy === "domain" ? "Domain" : "Cited page"}
           </TableHead>
-          <TableHead>Ownership</TableHead>
-          <TableHead>Answers</TableHead>
-          <TableHead>Prompts</TableHead>
-          <TableHead>Engines</TableHead>
-          <TableHead />
+          <TableHead className={WIDE}>Ownership</TableHead>
+          <TableHead className={WIDE}>Answers</TableHead>
+          <TableHead className={WIDE}>Prompts</TableHead>
+          <TableHead className={WIDE}>Engines</TableHead>
+          <TableHead className={WIDE} />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -259,6 +300,17 @@ function SourceRow({
   expanded: boolean;
   onExpand: () => void;
 }) {
+  // The click bubbles to the row, which does the toggling.
+  const toggle = (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-expanded={expanded}
+      aria-label={`Show prompts that cited ${row.title || row.url || row.domain}`}
+    >
+      {expanded ? <ChevronDown /> : <ChevronRight />}
+    </Button>
+  );
   return (
     <>
       <TableRow
@@ -269,53 +321,49 @@ function SourceRow({
             onExpand();
         }}
       >
-        <TableCell className="min-w-60 max-w-lg whitespace-normal">
-          <SafeExternalLink
-            url={row.url || `https://${row.domain}`}
-            label={row.title || row.url || row.domain}
-            className="flex items-start gap-1.5 break-all text-sm text-foreground underline underline-offset-4 hover:decoration-2"
-          />
-          <p className="mt-1 text-xs text-muted-foreground">{row.domain}</p>
-        </TableCell>
-        <TableCell className="whitespace-nowrap text-xs">
-          {row.ownership === "own"
-            ? "Your domain"
-            : row.ownership === "competitor"
-              ? "Competitor"
-              : "Third party"}
-        </TableCell>
-        <TableCell>{row.answerCount}</TableCell>
-        <TableCell>{row.promptCount}</TableCell>
-        <TableCell>
-          <div className="flex flex-wrap items-center gap-3">
-            {engines.map((tracked) => {
-              const count = row.engines.find(
-                (item) => item.engine === tracked,
-              )?.answerCount;
-              return (
-                <span
-                  key={tracked}
-                  title={AI_ENGINE_LABELS[tracked]}
-                  className={`flex items-center gap-1 text-xs tabular-nums ${count ? "" : "text-muted-foreground/60"}`}
-                >
-                  <EngineLabel engine={tracked} />
-                  {count ?? "–"}
-                </span>
-              );
-            })}
+        <TableCell
+          className={`max-w-lg whitespace-normal lg:min-w-60 ${STACK.lg.inset}`}
+        >
+          {/* Below lg the toggle sits beside the title and address, so no arrow column eats the width
+              and the button's height does not push the address down. */}
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <SafeExternalLink
+                url={row.url || `https://${row.domain}`}
+                label={row.title || row.url || row.domain}
+                className="flex items-start gap-1.5 text-sm text-foreground underline underline-offset-4 wrap-anywhere hover:decoration-2"
+              />
+              <p className="mt-1 text-xs text-muted-foreground wrap-anywhere">
+                {row.domain}
+              </p>
+            </div>
+            <span className="lg:hidden">{toggle}</span>
           </div>
+          <dl className={STACK.lg.list}>
+            <dt>Ownership</dt>
+            <dd>
+              <OwnershipLabel row={row} />
+            </dd>
+            <dt>Answers</dt>
+            <dd className="tabular-nums">{formatCount(row.answerCount)}</dd>
+            <dt>Prompts</dt>
+            <dd className="tabular-nums">{formatCount(row.promptCount)}</dd>
+            {/* self-start: the icons give the dd a low baseline, which drags the dt down. */}
+            <dt className="self-start">Engines</dt>
+            <dd className="self-start">
+              <EngineCounts row={row} engines={engines} />
+            </dd>
+          </dl>
         </TableCell>
-        <TableCell className="w-10">
-          {/* The click bubbles to the row, which does the toggling. */}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-expanded={expanded}
-            aria-label={`Show prompts that cited ${row.title || row.url || row.domain}`}
-          >
-            {expanded ? <ChevronDown /> : <ChevronRight />}
-          </Button>
+        <TableCell className={`whitespace-nowrap text-xs ${WIDE}`}>
+          <OwnershipLabel row={row} />
         </TableCell>
+        <TableCell className={WIDE}>{formatCount(row.answerCount)}</TableCell>
+        <TableCell className={WIDE}>{formatCount(row.promptCount)}</TableCell>
+        <TableCell className={WIDE}>
+          <EngineCounts row={row} engines={engines} />
+        </TableCell>
+        <TableCell className={`w-10 ${WIDE}`}>{toggle}</TableCell>
       </TableRow>
       {expanded &&
         prompts.map((prompt) => (
