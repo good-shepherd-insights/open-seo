@@ -227,6 +227,7 @@ export function CitationTabsCard({
   return pagesActive ? (
     <DataTable
       table={pagesTable}
+      stackAt="lg"
       empty={{
         title: isUrlScoped
           ? `None of this domain's top cited pages fall under ${result.resolvedTarget}.`

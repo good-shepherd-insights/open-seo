@@ -12,6 +12,7 @@ import {
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
 import { numericNullsLast } from "@/client/components/table/nullSafeSort";
+import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
 import {
   formatCount,
   PLATFORM_DOT_CLASS,
@@ -83,7 +84,7 @@ function isTargetDomain(domain: string, targetDomain: string): boolean {
   return candidate === target || candidate.endsWith(`.${target}`);
 }
 
-/** Domain-led cited page: bold domain + truncated path, links out. */
+/** Domain-led cited page: bold domain + wrapping path, links out. */
 function PageUrlCell({
   row,
   targetDomain,
@@ -112,7 +113,7 @@ function PageUrlCell({
         <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
       </span>
       {path ? (
-        <span className="block truncate text-xs text-muted-foreground">
+        <span className="block text-xs text-muted-foreground wrap-anywhere">
           {path}
         </span>
       ) : null}
@@ -151,7 +152,7 @@ function KeywordsCell({
             className="group/kw inline-flex items-baseline gap-2 text-xs"
             title="Run this prompt in Prompt Explorer"
           >
-            <span className="text-foreground/80 group-hover/kw:underline">
+            <span className="min-w-0 text-foreground/80 wrap-anywhere group-hover/kw:underline">
               {keyword.question}
             </span>
             <span
@@ -170,6 +171,9 @@ function KeywordsCell({
 const TEXT_CELL = "min-w-80 max-w-2xl align-top";
 const NUMBER_CELL = "whitespace-nowrap text-right align-top";
 
+// Cited sources stack below lg: beside "Cited for" the source column squeezes from 640 to 1023.
+const PAGE_SOURCE_CELL = "max-w-2xl align-top lg:min-w-80";
+
 const pagesHelper = createColumnHelper<TopPageRow>();
 const queriesHelper = createColumnHelper<TopQueryRow>();
 
@@ -187,7 +191,7 @@ export function buildTopPagesColumns({
   return [
     pagesHelper.accessor("url", {
       id: "url",
-      meta: { cellClassName: TEXT_CELL },
+      meta: { cellClassName: PAGE_SOURCE_CELL },
       header: () => (
         <HeaderWithHelp
           label="Source"
@@ -196,14 +200,41 @@ export function buildTopPagesColumns({
       ),
       enableSorting: false,
       cell: ({ row }) => (
-        <PageUrlCell row={row.original} targetDomain={targetDomain} />
+        <>
+          <PageUrlCell row={row.original} targetDomain={targetDomain} />
+          <dl className={STACK.lg.list}>
+            {showPlatform ? (
+              <>
+                <dt>Platform</dt>
+                <dd>
+                  <PlatformCell platform={row.original.platform} />
+                </dd>
+              </>
+            ) : null}
+            <dt>Source vol.</dt>
+            <dd className="tabular-nums">
+              {formatCount(row.original.capturedVolume)}
+            </dd>
+            <dt>Cited for</dt>
+            <dd className={STACKED_FULL}>
+              <KeywordsCell
+                keywords={row.original.keywords}
+                projectId={projectId}
+                brand={brand}
+              />
+            </dd>
+          </dl>
+        </>
       ),
     }),
     ...(showPlatform
       ? [
           pagesHelper.accessor("platform", {
             id: "platform",
-            meta: { cellClassName: "whitespace-nowrap align-top" },
+            meta: {
+              hiddenWhenStacked: true,
+              cellClassName: "whitespace-nowrap align-top",
+            },
             header: () => (
               <HeaderWithHelp label="Platform" helpText={PLATFORM_HELP} />
             ),
@@ -214,7 +245,7 @@ export function buildTopPagesColumns({
       : []),
     pagesHelper.display({
       id: "keywords",
-      meta: { cellClassName: "max-w-lg align-top" },
+      meta: { hiddenWhenStacked: true, cellClassName: "max-w-lg align-top" },
       header: () => (
         <HeaderWithHelp
           label="Cited for"
@@ -231,7 +262,7 @@ export function buildTopPagesColumns({
     }),
     pagesHelper.accessor("capturedVolume", {
       id: "capturedVolume",
-      meta: { cellClassName: NUMBER_CELL },
+      meta: { hiddenWhenStacked: true, cellClassName: NUMBER_CELL },
       header: ({ column }) => (
         <SortableHeader
           column={column}
