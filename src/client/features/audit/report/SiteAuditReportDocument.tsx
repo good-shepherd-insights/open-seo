@@ -4,6 +4,8 @@ import { sort } from "remeda";
 import {
   Bar,
   Facts,
+  phoneCells,
+  phoneCss,
   Sheet,
   SheetBrand,
 } from "@/client/components/PrintDocument";
@@ -203,43 +205,10 @@ const LOG_HEADS: [string, string][] = [
   ["Detail", "46%"],
 ];
 
-// Phones (screen only, so the PDF is unchanged): each sheet fills the width,
-// tiles and charts take two columns, and every table row becomes a block. The
-// row's name comes first, then its cells, each labelled with its column head,
-// three to a line; values marked amber or red come before the rest, and long
-// text takes a whole line. !important only where the desktop layout is an
-// inline style (a chart's columns, a label spanning two rows, Facts columns,
-// the severity chip). ".r" in the cell reset outranks the desktop right-align.
-// A dot and its label flow as text, as on the board: the dot on the baseline,
-// then a real space (desktop's flex drops it, so wide screens are unchanged).
-// Cells are thirds of a wrapping row; an address (.u) stays in its third when
-// its one-line width fits the rest of the line, else it takes the next line.
-const phoneCells = (table: string, heads: string[][], wide: string[]) =>
-  heads
-    .map(([head], index) => {
-      const label = head.replace(/^~/, "");
-      const cell = `.wp-doc .${table} td:nth-child(${index + 1})`;
-      return `${cell}::before{content:"${label}"}${wide.includes(label) ? `${cell}{flex-basis:100%}` : ""}`;
-    })
-    .join("");
-const PHONE_CSS = `@media screen and (max-width:639px){
-.wp-doc .wp-sheet{width:auto;min-height:0;padding:20px 16px 18px;margin:0 0 8px;border-radius:0;box-shadow:none}
-.wp-doc .hd,.wp-doc .sh,.wp-doc .ft{flex-wrap:wrap}.wp-doc .sh{gap:4px 12px}.wp-doc .hd>span{text-align:left}
-.wp-doc :is(.tile .s:has(>.dot),.tile .s em,.fx td>span:has(>.dot)){display:block!important}.wp-doc .kp,.wp-doc .kp.k4{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-doc .fa{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-.wp-doc .tile .v{font-variant-numeric:proportional-nums}.wp-doc .bars{grid-template-columns:minmax(0,1fr) 44px!important;row-gap:4px;font-size:13px}
-.wp-doc .bars .n,.wp-doc .bars>.mut{grid-column:1/-1!important;grid-row:auto!important;padding-top:4px}
-.wp-doc .tb,.wp-doc .tb tbody{display:block}.wp-doc .tb thead{display:none}
-.wp-doc .tb tr{display:flex;flex-wrap:wrap;gap:10px 12px;padding:14px 0 16px;border-bottom:1px solid #ececec;font-size:14px;line-height:1.3}
-.wp-doc .tb tr:first-child{border-top:1px solid #9a9a9a}.wp-doc .tb tr:last-child{border-bottom:0}
-.wp-doc .tb tbody :is(td,th,.r){display:block;min-width:0;padding:0!important;border:0;text-align:left;overflow-wrap:anywhere;font-variant-numeric:proportional-nums}
-.wp-doc .tb td{flex:0 0 calc((100% - 24px)/3)}.wp-doc .tb td:has(>.u){flex:1 1 auto}
-.wp-doc .tb tbody th{flex-basis:100%;order:-2;font-size:15px;line-height:1.35}
-.wp-doc .tb td:has(.bad,.wrn){order:-1}
-.wp-doc .tb td::before{display:block;margin-bottom:2px;font-size:12px;font-weight:400;color:#666}
-.wp-doc .fx .mut{color:#666}.wp-doc .fx tbody{counter-reset:n}.wp-doc .fx tr{counter-increment:n}.wp-doc .fx td:first-child{display:none}.wp-doc .fx tbody th::before{content:counter(n) " · "}
-${phoneCells("fx", [["#"], ["Issue"], ["Severity"], ["Pages"], ["Example page"]], [])}
-${phoneCells("ps", SEARCH_HEADS, [])}${phoneCells("pc", CONTENT_HEADS, [])}${phoneCells("il", LOG_HEADS, ["Issue", "Detail"])}
-}`;
+const PHONE_CSS = phoneCss(
+  `${phoneCells("fx", [["#"], ["Issue"], ["Severity"], ["Pages"], ["Example page"]], [])}
+${phoneCells("ps", SEARCH_HEADS, [])}${phoneCells("pc", CONTENT_HEADS, [])}${phoneCells("il", LOG_HEADS, ["Issue", "Detail"])}`,
+);
 
 const dash = <span className="mut">–</span>;
 
