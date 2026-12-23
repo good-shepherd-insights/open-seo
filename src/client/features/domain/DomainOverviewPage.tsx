@@ -706,7 +706,7 @@ export function DomainOverviewPage({
                 <Badge variant="outline">
                   {RESEARCH_SCOPE_LABELS[state.overview.scope]}
                 </Badge>
-                <div className="ml-auto flex items-center gap-1">
+                <div className="ml-auto flex flex-wrap items-center gap-2">
                   <SavedStamp
                     savedAt={state.overview.fetchedAt}
                     // Labs data is per country: name it, so a state picked
