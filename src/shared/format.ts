@@ -1,6 +1,12 @@
 /** Thousands separators for a count, in server copy and on screen: "500,000". */
 export const formatCount = (n: number) => n.toLocaleString("en-US");
 
+/** A date or time that may wrap, but never between the time and its AM/PM:
+ * the space after the last digit, before the final word, becomes a no-break
+ * space ("Dec 28, 10:00\u00a0AM"). Text without one is returned as it is. */
+export const keepTimeWithAmPm = (text: string) =>
+  text.replace(/(\d)\s(?=\S+$)/, "$1\u00a0");
+
 /** A short date without the year, in UTC: "Nov 22". */
 export const day = (iso: string | null | undefined) =>
   iso

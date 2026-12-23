@@ -40,6 +40,9 @@ it("gives phones the sort buttons the hidden header row holds", async () => {
     "Sort by Score, sorted descending",
   );
   expect(button?.getAttribute("aria-pressed"), "phone sort state").toBe("true");
+  expect(button?.textContent, "sort arrow stays with its label").toBe(
+    "Score\u00a0↓",
+  );
   // The column sorts highest first now, so a press flips it.
   await act(async () => button?.click());
   expect(onSort, "phone sort press").toHaveBeenCalledWith({

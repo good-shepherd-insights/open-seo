@@ -39,7 +39,7 @@ it("puts the keyword count in a row's subtitle on phones", () => {
         languageCode: "en",
         devices: "desktop",
         scheduleInterval: "weekly",
-        nextCheckAt: null,
+        nextCheckAt: "2026-12-28 15:00:00",
         lastRunCompletedAt: null,
         lastRunIncomplete: false,
         lastSkipReason: null,
@@ -72,4 +72,8 @@ it("puts the keyword count in a row's subtitle on phones", () => {
     (p) => p.textContent === "Keywords",
   )?.nextElementSibling;
   expect(column?.textContent?.trim(), "column count text").toBe("1,234");
+  // The subtitle wraps, but never between the next check's time and its AM/PM.
+  const next = count?.parentElement?.textContent?.split("Next: ")[1];
+  expect(next, "next check time").toMatch(/\d/);
+  expect(next, "next check time keeps its AM/PM").not.toMatch(/\d (?=\S+$)/);
 });

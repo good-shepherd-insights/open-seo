@@ -61,7 +61,8 @@ export function ReportTable<TRow, TSort extends string>({
         onClick={() => onSort({ sort: column.sort, order })}
       >
         {column.label}
-        {active ? (sorting.order === "asc" ? " ↑" : " ↓") : ""}
+        {/* A no-break space: the arrow never wraps alone. */}
+        {active ? (sorting.order === "asc" ? "\u00a0↑" : "\u00a0↓") : ""}
       </button>
     );
   });

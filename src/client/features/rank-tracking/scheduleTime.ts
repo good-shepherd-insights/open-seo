@@ -1,4 +1,5 @@
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
+import { keepTimeWithAmPm } from "@/shared/format";
 import type {
   RankCheckScheduleTime,
   RankTrackingConfig,
@@ -97,11 +98,13 @@ export function describeSchedule(
 }
 
 export function formatNextCheck(nextCheckAt: string): string {
-  return parseDbTimestamp(nextCheckAt).toLocaleString([], {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return keepTimeWithAmPm(
+    parseDbTimestamp(nextCheckAt).toLocaleString([], {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+  );
 }
