@@ -233,7 +233,7 @@ function makeKeywordColumn(
             />
             <button
               type="button"
-              className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
+              className="min-w-0 text-left font-medium wrap-anywhere decoration-dotted underline-offset-2 hover:underline"
               onClick={() => actions.onKeywordClick(row.original)}
               title="View position history"
             >
@@ -250,7 +250,7 @@ function makeKeywordColumn(
         </>
       ) : (
         <>
-          <span className="block font-medium sm:min-w-60">
+          <span className="block font-medium wrap-anywhere sm:min-w-60">
             {row.original.keyword}
             {badge}
           </span>

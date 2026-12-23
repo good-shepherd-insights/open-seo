@@ -75,7 +75,7 @@ export function LocalKeywordsTable({
     const keywordButton = (id: string, keyword: string) => (
       <button
         type="button"
-        className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
+        className="text-left font-medium wrap-anywhere decoration-dotted underline-offset-2 hover:underline"
         aria-pressed={id === selectedKeywordId}
         title="View ranking map"
         onClick={(event) => {

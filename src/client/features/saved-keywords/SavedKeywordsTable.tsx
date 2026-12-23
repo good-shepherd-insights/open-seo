@@ -71,9 +71,7 @@ export function SavedKeywordsTable({
         ),
         cell: ({ getValue, row }) => (
           <>
-            <span className="font-medium max-sm:[overflow-wrap:anywhere]">
-              {getValue()}
-            </span>
+            <span className="font-medium wrap-anywhere">{getValue()}</span>
             {/* Phones: the values stack under the keyword instead of scrolling sideways. */}
             <dl className={STACK.sm.list}>
               <dt>Volume</dt>

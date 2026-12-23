@@ -54,7 +54,7 @@ const baseColumns: ColumnDef<SuggestedKeyword>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <span className="font-medium">{getValue<string>()}</span>
+      <span className="font-medium wrap-anywhere">{getValue<string>()}</span>
     ),
     sortingFn: "alphanumeric",
   },

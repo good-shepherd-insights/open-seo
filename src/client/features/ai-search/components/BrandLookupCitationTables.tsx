@@ -106,7 +106,7 @@ function PageUrlCell({
       className="group block max-w-xl"
     >
       <span className="inline-flex items-center gap-1.5">
-        <span className="font-medium text-foreground group-hover:underline">
+        <span className="min-w-0 font-medium text-foreground wrap-anywhere group-hover:underline">
           {row.domain ?? formatUrlForDisplay(row.url)}
         </span>
         {isOwn ? <Badge size="sm">You</Badge> : null}

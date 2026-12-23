@@ -24,7 +24,7 @@ const promptColumns: ColumnDef<AiResearchedPrompt>[] = [
     header: "Prompt",
     cell: ({ row: { original: prompt } }) => (
       <>
-        <span>{prompt.text}</span>
+        <span className="wrap-anywhere">{prompt.text}</span>
         {prompt.tracked && (
           <Badge variant="secondary" className="ml-2">
             Tracked
