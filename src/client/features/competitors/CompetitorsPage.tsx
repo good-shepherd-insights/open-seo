@@ -1,5 +1,5 @@
 /* eslint-disable max-lines, max-lines-per-function -- page-only orchestration stays colocated, as in DomainOverviewPage */
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { sort, sortBy } from "remeda";
 import { areaLabel } from "@/client/features/keywords/page/KeywordAreaField";
 import { PageHeader } from "@/client/components/PageHeader";
@@ -909,6 +909,18 @@ function KeywordGaps({
       row.yours == null || (row.position != null && row.yours > row.position),
   );
   const shown = show === "gaps" ? gaps : shared;
+  const columns: {
+    title: string;
+    value: (row: (typeof rows)[number]) => ReactNode;
+  }[] = [
+    {
+      title: "Searches a month",
+      value: (row) =>
+        row.searchVolume == null ? "–" : formatNumber(row.searchVolume),
+    },
+    { title: rival.domain, value: (row) => row.position ?? "–" },
+    { title: you.domain, value: (row) => row.yours ?? "–" },
+  ];
 
   return (
     <div className="flex flex-col gap-3">
@@ -998,30 +1010,53 @@ function KeywordGaps({
             ))}
           </div>
           {shown.length ? (
-            <CardTable>
+            // Phones show only the first cell: drop its px-2 right padding so the numbers end on the content edge.
+            <CardTable className="max-sm:[&_td:first-child]:pr-0">
               <TableHeader>
                 <TableRow>
                   <TableHead>Keyword</TableHead>
-                  <TableHead className="text-right">Searches a month</TableHead>
-                  <TableHead className="text-right">{rival.domain}</TableHead>
-                  <TableHead className="text-right">{you.domain}</TableHead>
+                  {columns.map((column) => (
+                    <TableHead
+                      key={column.title}
+                      className={cn(STACK.sm.column, "text-right")}
+                    >
+                      {column.title}
+                    </TableHead>
+                  ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {shown.map((row) => (
                   <TableRow key={row.keyword}>
-                    <TableCell>{row.keyword}</TableCell>
-                    <TableCell className={numberCell}>
-                      {row.searchVolume == null
-                        ? "–"
-                        : formatNumber(row.searchVolume)}
+                    <TableCell>
+                      {row.keyword}
+                      {/* Phones: the numbers stack under the keyword instead of scrolling sideways; domains get the width to wrap in full. */}
+                      <dl
+                        className={cn(
+                          STACK.sm.list,
+                          "grid-cols-[minmax(0,1fr)_auto]",
+                        )}
+                      >
+                        {columns.map((column) => (
+                          <Fragment key={column.title}>
+                            <dt className="[overflow-wrap:anywhere]">
+                              {column.title}
+                            </dt>
+                            <dd className="text-right tabular-nums">
+                              {column.value(row)}
+                            </dd>
+                          </Fragment>
+                        ))}
+                      </dl>
                     </TableCell>
-                    <TableCell className={numberCell}>
-                      {row.position ?? "–"}
-                    </TableCell>
-                    <TableCell className={numberCell}>
-                      {row.yours ?? "–"}
-                    </TableCell>
+                    {columns.map((column) => (
+                      <TableCell
+                        key={column.title}
+                        className={cn(STACK.sm.column, numberCell)}
+                      >
+                        {column.value(row)}
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))}
               </TableBody>
