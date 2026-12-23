@@ -14,6 +14,7 @@ import {
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
 import {
   domainSortColumn,
   formatNumber,
@@ -37,6 +38,14 @@ type Props = DataTableFrameProps & {
 };
 
 const keywordColumnHelper = createColumnHelper<KeywordRow>();
+// Below lg the numbers and URL stack under the keyword instead of squeezing the URL beside six columns.
+const stacked = { hiddenWhenStacked: true } as const;
+const cpcText = (value: number | null) =>
+  value == null ? "-" : `$${value.toFixed(2)}`;
+const urlProps = (row: KeywordRow) => ({
+  value: row.url || row.relativeUrl,
+  label: row.relativeUrl ?? row.url ?? "",
+});
 
 export function DomainKeywordsTable({
   domain,
@@ -62,8 +71,35 @@ export function DomainKeywordsTable({
       makeSelectionColumn<KeywordRow>(selectAnchorRef),
       keywordColumnHelper.accessor("keyword", {
         header: () => "Keyword",
-        cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
+        cell: ({ getValue, row }) => (
+          <>
+            <span className="font-medium wrap-anywhere">{getValue()}</span>
+            <dl className={STACK.lg.list}>
+              <dt>Rank</dt>
+              <dd className="tabular-nums">{row.original.position ?? "-"}</dd>
+              <dt>Volume</dt>
+              <dd className="tabular-nums">
+                {formatNumber(row.original.searchVolume)}
+              </dd>
+              <dt>Traffic</dt>
+              <dd className="tabular-nums">
+                {formatRounded(row.original.traffic)}
+              </dd>
+              <dt>CPC</dt>
+              <dd className="tabular-nums">{cpcText(row.original.cpc)}</dd>
+              <dt>Score</dt>
+              <dd>
+                <ScoreBadge value={row.original.keywordDifficulty} />
+              </dd>
+              <dt>URL</dt>
+              <dd className={STACKED_FULL}>
+                <ExternalUrlCell
+                  {...urlProps(row.original)}
+                  baseDomain={domain}
+                />
+              </dd>
+            </dl>
+          </>
         ),
       }),
       keywordColumnHelper.accessor("position", {
@@ -78,6 +114,7 @@ export function DomainKeywordsTable({
           />
         ),
         cell: ({ getValue }) => getValue() ?? "-",
+        meta: stacked,
       }),
       keywordColumnHelper.accessor("searchVolume", {
         header: () => (
@@ -91,6 +128,7 @@ export function DomainKeywordsTable({
           />
         ),
         cell: ({ getValue }) => formatNumber(getValue()),
+        meta: stacked,
       }),
       keywordColumnHelper.accessor("traffic", {
         header: () => (
@@ -104,6 +142,7 @@ export function DomainKeywordsTable({
           />
         ),
         cell: ({ getValue }) => formatRounded(getValue()),
+        meta: stacked,
       }),
       keywordColumnHelper.accessor("cpc", {
         header: () => (
@@ -115,24 +154,16 @@ export function DomainKeywordsTable({
             )}
           />
         ),
-        cell: ({ getValue }) => {
-          const value = getValue();
-          return value == null ? "-" : `$${value.toFixed(2)}`;
-        },
+        cell: ({ getValue }) => cpcText(getValue()),
+        meta: stacked,
       }),
       keywordColumnHelper.display({
         id: "url",
         header: () => "URL",
         cell: ({ row }) => (
-          <ExternalUrlCell
-            value={row.original.url || row.original.relativeUrl}
-            label={row.original.relativeUrl ?? row.original.url ?? ""}
-            baseDomain={domain}
-          />
+          <ExternalUrlCell {...urlProps(row.original)} baseDomain={domain} />
         ),
-        meta: {
-          cellClassName: "max-w-[260px] truncate",
-        },
+        meta: { ...stacked, cellClassName: "max-w-[260px] wrap-anywhere" },
       }),
       keywordColumnHelper.accessor("keywordDifficulty", {
         header: () => (
@@ -147,6 +178,7 @@ export function DomainKeywordsTable({
           />
         ),
         cell: ({ getValue }) => <ScoreBadge value={getValue()} />,
+        meta: stacked,
       }),
     ],
     [currentSortOrder, domain, onSortClick, selectAnchorRef, sortMode],
@@ -175,6 +207,7 @@ export function DomainKeywordsTable({
     <DataTable
       table={table}
       empty={{ title: "No keywords match this search." }}
+      stackAt="lg"
       {...frame}
     />
   );

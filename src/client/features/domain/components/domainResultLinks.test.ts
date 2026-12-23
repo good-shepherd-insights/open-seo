@@ -69,7 +69,13 @@ describe("domain result links", () => {
       ),
     );
 
-    expect($("tbody a").attr("href")).toBe(expectedHref);
-    expect($("tbody a").text()).toBe("/pounds-to-ounces/");
+    // Two links per row: the URL column and the stacked list under the keyword (below lg).
+    const links = $("tbody a")
+      .toArray()
+      .map((a) => [$(a).attr("href"), $(a).text()]);
+    expect(links).toEqual([
+      [expectedHref, "/pounds-to-ounces/"],
+      [expectedHref, "/pounds-to-ounces/"],
+    ]);
   });
 });
