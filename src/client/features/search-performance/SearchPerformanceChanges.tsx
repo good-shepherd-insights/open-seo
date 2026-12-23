@@ -96,6 +96,21 @@ function ChangeTable({
           <TableBody>
             {rows.map((row) => {
               const change = row.clicks - row.prevClicks;
+              // One markup for the Position column and its phone entry.
+              const position = (
+                <>
+                  {row.prevPosition === null
+                    ? "—"
+                    : formatPosition(row.prevPosition)}
+                  <span aria-hidden className="px-1">
+                    →
+                  </span>
+                  <span className="sr-only">to</span>
+                  <span className="text-foreground">
+                    {row.position === null ? "—" : formatPosition(row.position)}
+                  </span>
+                </>
+              );
               return (
                 <TableRow key={row.key}>
                   <TableCell className="w-full">
@@ -109,6 +124,14 @@ function ChangeTable({
                     </button>
                     {/* Phones: the numbers stack under the name instead of squeezing it. */}
                     <dl className={STACK.sm.list}>
+                      {showPosition ? (
+                        <>
+                          <dt>Position</dt>
+                          <dd className="text-muted-foreground tabular-nums">
+                            {position}
+                          </dd>
+                        </>
+                      ) : null}
                       <dt>Clicks</dt>
                       <dd className="tabular-nums">
                         {formatCount(row.clicks)}
@@ -125,18 +148,7 @@ function ChangeTable({
                     <TableCell
                       className={`${STACK.sm.column} text-right whitespace-nowrap text-muted-foreground tabular-nums`}
                     >
-                      {row.prevPosition === null
-                        ? "—"
-                        : formatPosition(row.prevPosition)}
-                      <span aria-hidden className="px-1">
-                        →
-                      </span>
-                      <span className="sr-only">to</span>
-                      <span className="text-foreground">
-                        {row.position === null
-                          ? "—"
-                          : formatPosition(row.position)}
-                      </span>
+                      {position}
                     </TableCell>
                   ) : null}
                   <TableCell

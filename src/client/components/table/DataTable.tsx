@@ -54,10 +54,16 @@ declare module "@tanstack/react-table" {
 /** A column hidden while the table stacks gets the stack's hide class first. */
 function stackClass(
   meta: { hiddenWhenStacked?: boolean } | undefined,
-  className?: string,
+  className: string | undefined,
+  stackAt: StackAt,
 ) {
-  return meta?.hiddenWhenStacked ? cn(STACK.sm.column, className) : className;
+  return meta?.hiddenWhenStacked
+    ? cn(STACK[stackAt].column, className)
+    : className;
 }
+
+/** Below this width the table stacks: sm (640px) unless its columns don't fit there. */
+type StackAt = keyof typeof STACK;
 
 type UseDataTableOptions<TData> = Omit<
   TableOptions<TData>,
@@ -178,7 +184,13 @@ export type DataTableFrameProps = {
  * header buttons wrap in a row above the stacked rows. Nothing shows when no
  * sortable column is hidden.
  */
-function StackedSortRow<TData>({ table }: { table: TanStackTable<TData> }) {
+function StackedSortRow<TData>({
+  table,
+  stackAt,
+}: {
+  table: TanStackTable<TData>;
+  stackAt: StackAt;
+}) {
   const headers = table
     .getFlatHeaders()
     .filter(
@@ -191,7 +203,7 @@ function StackedSortRow<TData>({ table }: { table: TanStackTable<TData> }) {
     <div
       role="group"
       aria-label="Sort"
-      className={`flex flex-wrap items-center gap-x-5 px-4 text-xs font-medium text-muted-foreground ${STACK.sm.sortRow} [&_.w-full]:w-auto [&_button]:min-h-11`}
+      className={`flex flex-wrap items-center gap-x-5 px-4 text-xs font-medium text-muted-foreground ${STACK[stackAt].sortRow} [&_.w-full]:w-auto [&_button]:min-h-11`}
     >
       {headers.map((header) => (
         <span key={header.id}>
@@ -225,6 +237,7 @@ export function DataTable<TData>({
   activeRowId,
   scrollClassName,
   renderExpandedRow,
+  stackAt = "sm",
 }: DataTableFrameProps & {
   table: TanStackTable<TData>;
   /** Shown when there are no rows and no filters. */
@@ -243,6 +256,8 @@ export function DataTable<TData>({
   scrollClassName?: string;
   /** Details shown in a full-width row under an expanded row. */
   renderExpandedRow?: (row: Row<TData>) => ReactNode;
+  /** Where columns with meta.hiddenWhenStacked hide and the sort row shows. */
+  stackAt?: StackAt;
 }) {
   const columns = table.getVisibleLeafColumns();
   const rows = table.getRowModel().rows;
@@ -250,7 +265,7 @@ export function DataTable<TData>({
   return (
     <TableCard className={className}>
       {toolbar}
-      <StackedSortRow table={table} />
+      <StackedSortRow table={table} stackAt={stackAt} />
       {error ? <div className="p-4">{error}</div> : null}
       {error && !isLoading && rows.length === 0 ? null : (
         <Table
@@ -270,6 +285,7 @@ export function DataTable<TData>({
                     className={stackClass(
                       header.column.columnDef.meta,
                       header.column.columnDef.meta?.headerClassName,
+                      stackAt,
                     )}
                   >
                     {header.isPlaceholder
@@ -299,6 +315,7 @@ export function DataTable<TData>({
                       className={stackClass(
                         column.columnDef.meta,
                         column.id === "select" ? "pr-0 max-sm:w-px" : undefined,
+                        stackAt,
                       )}
                     >
                       <Skeleton
@@ -363,6 +380,7 @@ export function DataTable<TData>({
                           className={stackClass(
                             cell.column.columnDef.meta,
                             typeof meta === "function" ? meta(row) : meta,
+                            stackAt,
                           )}
                         >
                           {flexRender(

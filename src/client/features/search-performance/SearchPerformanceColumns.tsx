@@ -48,11 +48,7 @@ export function formatClickChange(change: number): string {
   return `${change >= 0 ? "+" : "−"}${formatCount(Math.abs(change))}`;
 }
 
-const rightAligned = {
-  headerClassName: "text-right",
-  cellClassName: "text-right tabular-nums",
-} as const;
-// Striking-distance numbers stack under the query on phones.
+// Numbers stack under the row's first column while the table stacks.
 const wideRightAligned = {
   hiddenWhenStacked: true,
   headerClassName: "text-right",
@@ -60,6 +56,18 @@ const wideRightAligned = {
 };
 
 const dimensionHelper = createColumnHelper<DimensionRow>();
+
+// Against the previous period; unknown when the row was outside that period's top rows.
+function ClickChange({ row }: { row: DimensionRow }) {
+  if (row.prevClicks === null)
+    return <span className="text-muted-foreground">—</span>;
+  const change = row.clicks - row.prevClicks;
+  return (
+    <span className={change === 0 ? undefined : changeClass(change > 0)}>
+      {formatClickChange(change)}
+    </span>
+  );
+}
 
 export function buildDimensionColumns(
   keyLabel: string,
@@ -71,22 +79,49 @@ export function buildDimensionColumns(
       header: () => keyLabel,
       // A button, so the keyboard can open the row's details too. Its click
       // bubbles to the row, which is what opens them.
-      cell: ({ getValue }) => (
-        <button
-          type="button"
-          className="block max-w-xl cursor-pointer truncate rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          title={getValue()}
-        >
-          {getValue()}
-        </button>
+      cell: ({ getValue, row }) => (
+        <>
+          <button
+            type="button"
+            className="block max-w-xl cursor-pointer rounded-sm text-left [overflow-wrap:anywhere] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            title={getValue()}
+          >
+            {getValue()}
+          </button>
+          {/* Below md the values stack under the key instead of squeezing it beside five number columns. */}
+          <dl className={STACK.md.list}>
+            <dt>Clicks</dt>
+            <dd className="tabular-nums">{formatCount(row.original.clicks)}</dd>
+            <dt>Change</dt>
+            <dd className="tabular-nums">
+              <ClickChange row={row.original} />
+            </dd>
+            <dt>Impressions</dt>
+            <dd className="tabular-nums">
+              {formatCount(row.original.impressions)}
+            </dd>
+            <dt>CTR</dt>
+            <dd className="tabular-nums">{formatCtr(row.original.ctr)}</dd>
+            {showPosition && (
+              <>
+                <dt>Position</dt>
+                <dd className="tabular-nums">
+                  {formatPosition(row.original.position)}
+                </dd>
+              </>
+            )}
+          </dl>
+        </>
       ),
+      // While stacked only this column shows, so it takes the table's right inset.
+      meta: { headerClassName: "max-md:pr-4", cellClassName: "max-md:pr-4" },
     }),
     dimensionHelper.accessor("clicks", {
       header: ({ column }) => (
         <SortableHeader column={column} label="Clicks" align="right" />
       ),
       cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
+      meta: wideRightAligned,
     }),
     // Against the previous period. Unknown when the row was outside that
     // period's top rows, so it sorts last.
@@ -99,19 +134,8 @@ export function buildDimensionColumns(
         header: ({ column }) => (
           <SortableHeader column={column} label="Change" align="right" />
         ),
-        cell: ({ getValue }) => {
-          const change = getValue();
-          if (change === undefined)
-            return <span className="text-muted-foreground">—</span>;
-          return (
-            <span
-              className={change === 0 ? undefined : changeClass(change > 0)}
-            >
-              {formatClickChange(change)}
-            </span>
-          );
-        },
-        meta: rightAligned,
+        cell: ({ row }) => <ClickChange row={row.original} />,
+        meta: wideRightAligned,
       },
     ),
     dimensionHelper.accessor("impressions", {
@@ -119,14 +143,14 @@ export function buildDimensionColumns(
         <SortableHeader column={column} label="Impressions" align="right" />
       ),
       cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
+      meta: wideRightAligned,
     }),
     dimensionHelper.accessor("ctr", {
       header: ({ column }) => (
         <SortableHeader column={column} label="CTR" align="right" />
       ),
       cell: ({ getValue }) => formatCtr(getValue()),
-      meta: rightAligned,
+      meta: wideRightAligned,
     }),
   ];
   if (!showPosition) return columns;
@@ -137,7 +161,7 @@ export function buildDimensionColumns(
         <SortableHeader column={column} label="Position" align="right" />
       ),
       cell: ({ getValue }) => formatPosition(getValue()),
-      meta: rightAligned,
+      meta: wideRightAligned,
     }),
   ];
 }
@@ -154,9 +178,9 @@ export function buildStrikingColumns(
       header: () => "Query",
       cell: ({ getValue, row }) => (
         <>
-          {/* Phones wrap the query; wider screens keep it on one line. */}
+          {/* The query shows in full at every width; long unbroken words break too. */}
           <span
-            className="block max-w-xs truncate max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]"
+            className="block max-w-xs [overflow-wrap:anywhere]"
             title={getValue()}
           >
             {getValue()}
@@ -201,7 +225,7 @@ export function buildStrikingColumns(
           href={safeHttpUrl(getValue()) ?? undefined}
           target="_blank"
           rel="noreferrer"
-          className="block max-w-sm truncate text-foreground underline underline-offset-4 hover:decoration-2"
+          className="block max-w-sm text-foreground underline underline-offset-4 [overflow-wrap:anywhere] hover:decoration-2"
           title={getValue()}
         >
           {getValue()}

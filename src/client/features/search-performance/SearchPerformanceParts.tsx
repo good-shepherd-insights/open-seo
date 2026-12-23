@@ -145,6 +145,8 @@ export function DimensionTable({
   return (
     <DataTable
       table={table}
+      // Five number columns beside the key don't fit below md.
+      stackAt="md"
       onRowClick={(row) => onSelect(row.original.key)}
       activeRowId={selectedKey ?? undefined}
       isFiltered={isFiltered && !isPastEnd}

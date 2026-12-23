@@ -13,7 +13,11 @@ export const STACK = {
     list: `${LIST} sm:hidden`,
     sortRow: "sm:hidden",
   },
-  md: { column: "hidden md:table-cell", list: `${LIST} md:hidden` },
+  md: {
+    column: "hidden md:table-cell",
+    list: `${LIST} md:hidden`,
+    sortRow: "md:hidden",
+  },
 } as const;
 // A stacked value too long for the value column, such as a page address: it
 // gets its own full-width line under its label and breaks anywhere.
