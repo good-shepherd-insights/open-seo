@@ -325,9 +325,14 @@ function MakePlanPanel({
           <div className="flex flex-col gap-3 rounded-lg bg-background p-4">
             <h3 className="font-medium">Found so far</h3>
             {stats.length ? (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+              // Two per row while they fit; a wide number takes its own row.
+              // justify-end is the top in col-reverse: numbers in a row share a line.
+              <dl className="flex flex-wrap gap-x-4 gap-y-3">
                 {stats.map((stat) => (
-                  <div key={stat.label} className="flex flex-col-reverse">
+                  <div
+                    key={stat.label}
+                    className="flex flex-1 basis-[40%] flex-col-reverse justify-end"
+                  >
                     <dt className="text-sm text-muted-foreground">
                       {stat.label}
                     </dt>

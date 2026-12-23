@@ -112,15 +112,16 @@ function Totals({
   clicks?: string;
   impressions?: string;
 }) {
+  // Two up while both fit; a number too wide sends the second to its own row.
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="flex flex-wrap gap-3">
       {(
         [
           ["Clicks", clicks],
           ["Impressions", impressions],
         ] as const
       ).map(([name, value]) => (
-        <div key={name}>
+        <div key={name} className="flex-1">
           <div className="text-sm text-muted-foreground">{name}</div>
           {value === undefined ? (
             <Skeleton className="mt-2 h-5 w-3/5" />
