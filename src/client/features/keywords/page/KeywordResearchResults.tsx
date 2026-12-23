@@ -78,7 +78,7 @@ function KeywordPanel({ controller }: Props) {
 
   return (
     <div
-      className={`${mobileTab === "keywords" ? "flex" : "hidden md:flex"} order-2 xl:order-1 flex-col min-w-0 gap-2 xl:basis-3/5 xl:min-h-[32rem]`}
+      className={`${mobileTab === "keywords" ? "flex" : "hidden md:flex"} order-2 xl:order-1 flex-col min-w-0 gap-2 xl:basis-3/5 xl:min-h-[45rem]`}
     >
       {showApproximateMatchNotice ? (
         <Alert variant="warning" role="status">

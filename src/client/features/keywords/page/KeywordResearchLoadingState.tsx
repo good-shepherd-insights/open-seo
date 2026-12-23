@@ -14,7 +14,7 @@ export function KeywordResearchLoadingState() {
         </div>
       </div>
       <div className="flex-1 flex flex-col xl:flex-row gap-4">
-        <div className="order-2 xl:order-1 flex flex-col min-w-0 gap-2 xl:basis-3/5 xl:min-h-[32rem]">
+        <div className="order-2 xl:order-1 flex flex-col min-w-0 gap-2 xl:basis-3/5 xl:min-h-[45rem]">
           <div className="flex-1 rounded-xl border border-border bg-card overflow-hidden">
             <div className="border-b border-border px-4 py-3 flex items-center gap-3">
               <Skeleton className="h-8 w-24" />
