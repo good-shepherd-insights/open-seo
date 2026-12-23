@@ -5,11 +5,6 @@ import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { QueryState } from "@/client/components/QueryState";
 import { Skeleton } from "@/client/components/ui/skeleton";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/client/components/ui/tooltip";
 import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
@@ -19,14 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
 import { buildCsv, type CsvValue } from "@/client/lib/csv";
 import { exportRows } from "@/client/lib/exportRows";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -35,7 +22,12 @@ import type { RankKeywordHistoryPoint } from "@/serverFunctions/rank-tracking";
 import { LOCATIONS } from "@/client/features/keywords/locations";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { googleSerpUrl } from "@/shared/google-serp-url";
-import { csvChange, DeviceRankCell } from "./RankTrackingTableParts";
+import { csvChange } from "./RankTrackingTableParts";
+import {
+  DEVICE_STYLE,
+  KeywordTrendHistoryTable,
+  type HistoryRow,
+} from "./KeywordTrendHistoryTable";
 import {
   RankTrendChart,
   TrendEmptyState,
@@ -45,16 +37,7 @@ import {
 import {
   formatExportTimestamp,
   parseDbTimestamp,
-  formatRunDay,
 } from "@/client/lib/db-timestamp";
-
-const DEVICE_STYLE: Record<
-  "desktop" | "mobile",
-  { label: string; color: string }
-> = {
-  desktop: { label: "Desktop", color: "#2563eb" },
-  mobile: { label: "Mobile", color: "#e69f00" },
-};
 
 export interface KeywordTrendTarget {
   trackingKeywordId: string;
@@ -174,8 +157,9 @@ export function KeywordTrendModal({
       }}
     >
       <DialogContent showCloseButton={false} className="sm:max-w-3xl">
-        <DialogHeader className="flex-row items-start justify-between gap-3">
-          <div className="space-y-1">
+        {/* Below sm the buttons go under the title, so the title keeps the dialog's width. */}
+        <DialogHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1 wrap-anywhere">
             <DialogTitle>{target.keyword}</DialogTitle>
             <DialogDescription className="text-xs">
               {domain} &middot;{" "}
@@ -185,7 +169,7 @@ export function KeywordTrendModal({
               &middot; Position over time
             </DialogDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
             <Button
               variant="outline"
               size="sm"
@@ -257,87 +241,10 @@ export function KeywordTrendModal({
                   </Button>
                 </div>
 
-                <div className="overflow-hidden rounded-lg border border-border">
-                  <Table containerClassName="max-h-64">
-                    <TableHeader className="sticky top-0 z-10 bg-popover">
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        {devices.length > 1 && <TableHead>Device</TableHead>}
-                        <TableHead>Position</TableHead>
-                        <TableHead>Δ vs previous check</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {historyRows.map((r, idx) => {
-                        // No prior ranking to compare against (first check, or the
-                        // previous check was unranked): show the lone position as a
-                        // centered neutral pill so it doesn't look like a stray number
-                        // next to the "before → after" rows.
-                        const noPrevious =
-                          r.position !== null && r.previousPosition === null;
-                        return (
-                          <TableRow key={`${r.device}-${r.checkedAt}-${idx}`}>
-                            <TableCell className="text-xs whitespace-nowrap">
-                              {formatRunDay(r.checkedAt)}
-                            </TableCell>
-                            {devices.length > 1 && (
-                              <TableCell className="text-xs">
-                                {DEVICE_STYLE[r.device].label}
-                              </TableCell>
-                            )}
-                            <TableCell>
-                              {r.position === null ? (
-                                <Tooltip>
-                                  <TooltipTrigger
-                                    delay={150}
-                                    render={
-                                      <span className="cursor-help text-xs text-muted-foreground underline decoration-dotted underline-offset-2" />
-                                    }
-                                  >
-                                    Not found
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    Not ranking, or incomplete results
-                                  </TooltipContent>
-                                </Tooltip>
-                              ) : (
-                                <span className="tabular-nums text-sm">
-                                  {r.position}
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {noPrevious ? (
-                                // Invisible placeholders matching the "before → after"
-                                // layout so the lone pill lines up under the position
-                                // badge column instead of floating.
-                                <span className="inline-flex items-center gap-1.5">
-                                  <span className="w-6" aria-hidden />
-                                  <span aria-hidden className="opacity-0">
-                                    →
-                                  </span>
-                                  <span className="rounded bg-muted px-1.5 py-0.5 tabular-nums text-xs font-semibold text-muted-foreground">
-                                    {r.position}
-                                  </span>
-                                </span>
-                              ) : (
-                                <DeviceRankCell
-                                  result={{
-                                    position: r.position,
-                                    previousPosition: r.previousPosition,
-                                    rankingUrl: null,
-                                    serpFeatures: [],
-                                    checkedAt: r.checkedAt,
-                                  }}
-                                />
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                <KeywordTrendHistoryTable
+                  rows={historyRows}
+                  showDevice={devices.length > 1}
+                />
               </>
             )
           }
@@ -383,13 +290,6 @@ function buildChartData(
     byTime.set(ts, row);
   }
   return sortBy([...byTime.values()], (row) => row.checkedAt);
-}
-
-interface HistoryRow {
-  device: "desktop" | "mobile";
-  checkedAt: string;
-  position: number | null;
-  previousPosition: number | null;
 }
 
 /**
