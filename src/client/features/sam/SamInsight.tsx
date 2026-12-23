@@ -107,7 +107,9 @@ export function useAnalyzeWithSam(card: string) {
     button: asked ? null : (
       <Button
         variant="ghost"
-        className={LINK}
+        // Open, the fill reaches 8px past the mark and the arrow; the margin
+        // takes the padding back so nothing moves.
+        className={`${LINK} aria-expanded:-mx-2 aria-expanded:px-2`}
         data-sam-card={card}
         aria-label={`Ask about this: ${card}`}
         aria-expanded={asking}
