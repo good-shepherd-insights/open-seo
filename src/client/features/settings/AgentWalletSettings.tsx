@@ -1,15 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { FormDialog } from "@/client/components/FormDialog";
 import { SectionHeader } from "@/client/components/PageHeader";
 import { QueryState } from "@/client/components/QueryState";
 import { RowActionsMenu } from "@/client/components/RowActionsMenu";
-import { useAppForm } from "@/client/components/form/useAppForm";
 import { Button } from "@/client/components/ui/button";
 import { DropdownMenuItem } from "@/client/components/ui/dropdown-menu";
 import {
@@ -22,22 +18,12 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { RenameDialog } from "@/client/features/settings/ApiKeySettings";
-import {
-  localDate,
-  MAX_KEY_NAME_LENGTH,
-  nameSchema,
-} from "@/client/features/settings/CreateApiKeyDialog";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { CreateSessionKeyDialog } from "@/client/features/settings/CreateSessionKeyDialog";
-import { CopyButton } from "@/client/components/CopyButton";
-import { useSession } from "@/lib/auth-client";
-import {
-  agentWalletApprovalMessage,
-  spendCapField,
-} from "@/shared/agent-wallets";
+import { AddAgentWalletDialog } from "@/client/features/settings/AddAgentWalletDialog";
+import { STACK } from "@/client/components/table/stacked";
 import { formatUsd } from "@/shared/billing";
 import {
-  createAgentWallet,
   listAgentWallets,
   removeAgentWallet,
   renameAgentWallet,
@@ -47,7 +33,6 @@ import { formatRunDay } from "@/client/lib/db-timestamp";
 type AgentWallet = Awaited<ReturnType<typeof listAgentWallets>>[number];
 
 const QUERY_KEY = ["agentWallets"];
-const ALL_PROJECTS = "all";
 
 export function AgentWalletSettings() {
   const queryClient = useQueryClient();
@@ -120,64 +105,101 @@ export function AgentWalletSettings() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead>Wallet</TableHead>
-                    <TableHead>Project</TableHead>
-                    <TableHead>Spent</TableHead>
-                    <TableHead>Last used</TableHead>
-                    <TableHead>Ends</TableHead>
-                    <TableHead className="w-10" />
+                    <TableHead className={STACK.sm.column}>Wallet</TableHead>
+                    <TableHead className={STACK.sm.column}>Project</TableHead>
+                    <TableHead className={STACK.sm.column}>Spent</TableHead>
+                    <TableHead className={STACK.sm.column}>Last used</TableHead>
+                    <TableHead className={STACK.sm.column}>Ends</TableHead>
+                    <TableHead className={`${STACK.sm.column} w-10`} />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {wallets.map((wallet) => (
-                    <TableRow key={wallet.id}>
-                      <TableCell className="max-w-[220px] min-w-24 font-medium wrap-anywhere">
-                        {wallet.name}
-                      </TableCell>
-                      <TableCell
-                        className="font-mono text-xs text-muted-foreground"
-                        title={wallet.address}
-                      >
-                        {wallet.address.slice(0, 6)}…{wallet.address.slice(-4)}
-                      </TableCell>
-                      <TableCell className="max-w-[160px] text-xs text-muted-foreground wrap-anywhere">
-                        {wallet.projectId
+                  {wallets.map((wallet) => {
+                    const cells = [
+                      [
+                        "Wallet",
+                        "font-mono",
+                        `${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}`,
+                      ],
+                      [
+                        "Project",
+                        "wrap-anywhere sm:max-w-[160px]",
+                        wallet.projectId
                           ? projectName(wallet.projectId)
-                          : "All projects"}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {formatUsd(wallet.spentUsd)}
-                        {wallet.spendCapUsd == null
-                          ? ""
-                          : ` of ${formatUsd(wallet.spendCapUsd)}`}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {wallet.lastUsedAt
+                          : "All projects",
+                      ],
+                      [
+                        "Spent",
+                        "",
+                        formatUsd(wallet.spentUsd) +
+                          (wallet.spendCapUsd == null
+                            ? ""
+                            : ` of ${formatUsd(wallet.spendCapUsd)}`),
+                      ],
+                      [
+                        "Last used",
+                        "",
+                        wallet.lastUsedAt
                           ? formatRunDay(wallet.lastUsedAt)
-                          : "Never"}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {wallet.expiresAt
+                          : "Never",
+                      ],
+                      [
+                        "Ends",
+                        "",
+                        wallet.expiresAt
                           ? formatRunDay(wallet.expiresAt)
-                          : "Never"}
-                      </TableCell>
-                      <TableCell>
-                        <RowActionsMenu label={`Actions for ${wallet.name}`}>
-                          <DropdownMenuItem onClick={() => setRenaming(wallet)}>
-                            <Pencil />
-                            Rename
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => setRemoving(wallet)}
+                          : "Never",
+                      ],
+                    ] as const;
+                    const actions = (
+                      <RowActionsMenu label={`Actions for ${wallet.name}`}>
+                        <DropdownMenuItem onClick={() => setRenaming(wallet)}>
+                          <Pencil />
+                          Rename
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setRemoving(wallet)}
+                        >
+                          <Trash2 />
+                          Remove wallet
+                        </DropdownMenuItem>
+                      </RowActionsMenu>
+                    );
+                    return (
+                      <TableRow key={wallet.id}>
+                        <TableCell className="min-w-24 font-medium wrap-anywhere max-sm:pr-4 sm:max-w-[220px]">
+                          {/* Phones: the actions sit at the top right of the name, the other columns stack under it. */}
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="min-w-0">{wallet.name}</span>
+                            <div className="shrink-0 sm:hidden">{actions}</div>
+                          </div>
+                          <dl className={STACK.sm.list}>
+                            {cells.map(([label, className, value]) => (
+                              <Fragment key={label}>
+                                <dt>{label}</dt>
+                                <dd className={className}>{value}</dd>
+                              </Fragment>
+                            ))}
+                          </dl>
+                        </TableCell>
+                        {cells.map(([label, className, value]) => (
+                          <TableCell
+                            key={label}
+                            className={`${STACK.sm.column} text-xs text-muted-foreground ${className}`}
+                            title={
+                              label === "Wallet" ? wallet.address : undefined
+                            }
                           >
-                            <Trash2 />
-                            Remove wallet
-                          </DropdownMenuItem>
-                        </RowActionsMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                            {value}
+                          </TableCell>
+                        ))}
+                        <TableCell className={STACK.sm.column}>
+                          {actions}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </TableCard>
@@ -222,190 +244,10 @@ export function AgentWalletSettings() {
       {isAddOpen ? (
         <AddAgentWalletDialog
           projects={projects}
+          queryKey={QUERY_KEY}
           onClose={() => setIsAddOpen(false)}
         />
       ) : null}
     </section>
-  );
-}
-
-const addWalletSchema = z.object({
-  name: nameSchema,
-  address: z
-    .string()
-    .trim()
-    .regex(/^0x[0-9a-fA-F]{40}$/, "Enter the agent's 0x wallet address"),
-  projectId: z.string(),
-  expires: z
-    .string()
-    .refine(
-      (value) =>
-        value === "" || (value >= localDate(1) && value <= localDate(364)),
-      "Pick a date within the next year",
-    ),
-  signature: z
-    .string()
-    .trim()
-    .regex(/^0x[0-9a-fA-F]+$/, "Paste the 0x signature the agent returned"),
-  spendCap: spendCapField,
-});
-
-function AddAgentWalletDialog({
-  projects,
-  onClose,
-}: {
-  projects: { id: string; name: string }[];
-  onClose: () => void;
-}) {
-  const queryClient = useQueryClient();
-  const userId = useSession().data?.user.id ?? "";
-  const message = agentWalletApprovalMessage(userId);
-  const addMutation = useMutation({
-    mutationFn: (value: z.infer<typeof addWalletSchema>) =>
-      createAgentWallet({
-        data: {
-          name: value.name.trim(),
-          address: value.address.trim(),
-          projectId: value.projectId === ALL_PROJECTS ? null : value.projectId,
-          expiresAt: value.expires
-            ? new Date(`${value.expires}T23:59:59`).toISOString()
-            : null,
-          spendCapUsd: value.spendCap ? Number(value.spendCap) : null,
-          signature: value.signature.trim(),
-        },
-      }),
-    onSuccess: () => {
-      toast.success("Agent wallet added");
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-      onClose();
-    },
-  });
-  const form = useAppForm({
-    defaultValues: {
-      name: "",
-      address: "",
-      projectId: ALL_PROJECTS,
-      expires: "",
-      spendCap: "",
-      signature: "",
-    },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: addWalletSchema },
-    onSubmit: async ({ value }) => {
-      await addMutation.mutateAsync(value);
-    },
-  });
-
-  return (
-    <FormDialog
-      title="Add agent wallet"
-      onClose={onClose}
-      actions={
-        <>
-          <Button
-            variant="outline"
-            disabled={addMutation.isPending}
-            onClick={onClose}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="add-agent-wallet"
-            pending={addMutation.isPending}
-          >
-            Add
-          </Button>
-        </>
-      }
-    >
-      <form.AppForm>
-        <form.Form id="add-agent-wallet" className="grid gap-4">
-          <form.AppField name="name">
-            {(field) => (
-              <field.TextField
-                label="Name"
-                placeholder="Hermes on the build server"
-                maxLength={MAX_KEY_NAME_LENGTH}
-                required
-                autoFocus
-              />
-            )}
-          </form.AppField>
-          <form.AppField name="address">
-            {(field) => (
-              <field.TextField
-                label="Wallet address"
-                description="The address the agent signs with."
-                placeholder="0x…"
-                required
-              />
-            )}
-          </form.AppField>
-          <div className="grid gap-1.5">
-            <p className="text-sm">
-              Ask the agent to sign this message with that wallet
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 overflow-x-auto rounded bg-muted px-2.5 py-2 font-mono text-xs">
-                {message}
-              </code>
-              <CopyButton
-                value={message}
-                successMessage="Message copied"
-                label="Copy message"
-                variant="ghost"
-                size="icon-sm"
-              />
-            </div>
-          </div>
-          <form.AppField name="signature">
-            {(field) => (
-              <field.TextField
-                label="Signature"
-                description="Proves the wallet is the agent's, so nobody can add a wallet they don't control."
-                placeholder="0x…"
-                required
-              />
-            )}
-          </form.AppField>
-          <form.AppField name="projectId">
-            {(field) => (
-              <field.SelectField
-                label="Project"
-                description="An agent for one project can't open the others."
-                items={[
-                  { value: ALL_PROJECTS, label: "All projects" },
-                  ...projects.map((project) => ({
-                    value: project.id,
-                    label: project.name,
-                  })),
-                ]}
-              />
-            )}
-          </form.AppField>
-          <form.AppField name="spendCap">
-            {(field) => (
-              <field.TextField
-                label="Spending cap (USD)"
-                description="Leave empty for no cap."
-                inputMode="decimal"
-              />
-            )}
-          </form.AppField>
-          <form.AppField name="expires">
-            {(field) => (
-              <field.TextField
-                label="Ends"
-                description="Leave empty to keep it until you remove it."
-                type="date"
-                min={localDate(1)}
-                max={localDate(364)}
-              />
-            )}
-          </form.AppField>
-        </form.Form>
-      </form.AppForm>
-    </FormDialog>
   );
 }
