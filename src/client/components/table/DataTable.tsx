@@ -54,7 +54,7 @@ declare module "@tanstack/react-table" {
 /** A column hidden while the table stacks gets the stack's hide class first. */
 function stackClass(
   meta: { hiddenWhenStacked?: boolean } | undefined,
-  className: string | undefined,
+  className?: string,
 ) {
   return meta?.hiddenWhenStacked ? cn(STACK.sm.column, className) : className;
 }
@@ -290,7 +290,17 @@ export function DataTable<TData>({
               Array.from({ length: 8 }, (_, index) => (
                 <TableRow key={index} aria-hidden>
                   {columns.map((column) => (
-                    <TableCell key={column.id}>
+                    <TableCell
+                      key={column.id}
+                      // The checkbox column keeps its loaded width (the loaded cell
+                      // drops its right padding beside a checkbox; on phones it also
+                      // takes no spare width), so the next column starts where it
+                      // will when rows arrive.
+                      className={stackClass(
+                        column.columnDef.meta,
+                        column.id === "select" ? "pr-0 max-sm:w-px" : undefined,
+                      )}
+                    >
                       <Skeleton
                         className={
                           column.id === "select" ? "size-4" : "h-4 w-full"

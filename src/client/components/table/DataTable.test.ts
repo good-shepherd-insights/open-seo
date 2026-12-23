@@ -14,10 +14,15 @@ const ROWS: Row[] = [
 
 function TestTable({
   scoreMeta,
+  isLoading,
+  withSelect,
 }: {
   scoreMeta?: { hiddenWhenStacked: boolean };
+  isLoading?: boolean;
+  withSelect?: boolean;
 }) {
   const columns: ColumnDef<Row>[] = [
+    ...(withSelect ? [{ id: "select", header: "", cell: () => null }] : []),
     { accessorKey: "name", header: "Name" },
     {
       accessorKey: "score",
@@ -26,16 +31,22 @@ function TestTable({
     },
   ];
   const table = useDataTable({ data: ROWS, columns, withSorting: true });
-  return h(DataTable<Row>, { table, empty: { title: "None" } });
+  return h(DataTable<Row>, { table, isLoading, empty: { title: "None" } });
 }
 
-async function render(scoreMeta?: { hiddenWhenStacked: boolean }) {
+async function render(
+  scoreMeta?: { hiddenWhenStacked: boolean },
+  isLoading?: boolean,
+  withSelect?: boolean,
+) {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   document.body.innerHTML = "";
   const root = createRoot(
     document.body.appendChild(document.createElement("div")),
   );
-  await act(async () => root.render(h(TestTable, { scoreMeta })));
+  await act(async () =>
+    root.render(h(TestTable, { scoreMeta, isLoading, withSelect })),
+  );
   return root;
 }
 
@@ -59,5 +70,31 @@ it("gives a sortable column hidden on phones a sort button above the table", asy
 it("adds no sort row to a table that hides no columns", async () => {
   const root = await render();
   expect(document.querySelector('[aria-label="Sort"]')).toBeNull();
+  await act(async () => root.unmount());
+});
+
+it("hides a loading row's cell in a column hidden on phones, as it hides the real cell", async () => {
+  const root = await render({ hiddenWhenStacked: true }, true);
+  const rows = [...document.querySelectorAll("tbody tr")];
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    const [name, score] = row.querySelectorAll("td");
+    expect(name?.classList.contains("hidden")).toBe(false);
+    expect(score?.classList.contains("hidden")).toBe(true);
+    expect(score?.classList.contains("sm:table-cell")).toBe(true);
+  }
+  await act(async () => root.unmount());
+});
+
+it("keeps a loading row's checkbox cell at its loaded width, so the next column does not jump when rows arrive", async () => {
+  const root = await render(undefined, true, true);
+  const rows = [...document.querySelectorAll("tbody tr")];
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    const classes = [...(row.querySelector("td")?.classList ?? [])];
+    expect(classes, "checkbox cell classes").toContain("pr-0");
+    expect(classes, "checkbox cell classes").toContain("max-sm:w-px");
+    expect(classes, "checkbox cell classes").not.toContain("w-px");
+  }
   await act(async () => root.unmount());
 });
