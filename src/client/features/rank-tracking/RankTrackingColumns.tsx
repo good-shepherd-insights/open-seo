@@ -18,8 +18,7 @@ import {
 } from "./RankTrackingTableParts";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 
-export const RANK_TRACKING_HEADER_CLASS =
-  "text-xs uppercase tracking-wide text-muted-foreground";
+export const RANK_TRACKING_HEADER_CLASS = "text-xs text-muted-foreground";
 
 const RIGHT_ALIGNED = {
   headerClassName: "text-right",
@@ -316,7 +315,7 @@ function makeUrlColumn(
     enableSorting: false,
     header: () => (
       <span
-        className="cursor-help text-xs font-medium tracking-wide uppercase text-muted-foreground"
+        className="cursor-help text-xs font-medium text-muted-foreground"
         title={HEADER_TOOLTIPS.url}
       >
         URL
@@ -337,7 +336,7 @@ function makeSerpColumn(
     enableSorting: false,
     header: () => (
       <span
-        className="cursor-help text-xs font-medium tracking-wide uppercase text-muted-foreground"
+        className="cursor-help text-xs font-medium text-muted-foreground"
         title={HEADER_TOOLTIPS.serp}
       >
         SERP Features

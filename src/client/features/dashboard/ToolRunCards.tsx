@@ -44,6 +44,7 @@ import {
   researchScopeSchema,
 } from "@/shared/researchScope";
 import type { KeywordIntent } from "@/types/keywords";
+import { formatUsdCents } from "@/shared/billing";
 import { samCardFindings } from "@/client/features/sam/samCardFindings";
 import { samFindings } from "@/client/features/sam/samFindings";
 import type { DashboardToolRuns } from "@/server/features/dashboard/services/DashboardToolRunService";
@@ -178,7 +179,7 @@ export function KeywordResearchCard({
           </TableHeader>
           <TableBody>
             {run.rows.map((row, position) => {
-              const cpc = row.cpc == null ? "-" : `$${row.cpc.toFixed(2)}`;
+              const cpc = row.cpc == null ? "-" : formatUsdCents(row.cpc);
               const intent = isIntent(row.intent) ? (
                 <IntentBadge intent={row.intent} />
               ) : (

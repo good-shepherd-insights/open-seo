@@ -325,7 +325,6 @@ export function KeywordsTab({
               }
             >
               <span className="text-sm text-muted-foreground">
-                ·{" "}
                 {selectedKeywords.size > 0
                   ? `${selectedKeywords.size} selected`
                   : "Select keywords to save"}

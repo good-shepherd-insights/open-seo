@@ -7,6 +7,7 @@ import {
 } from "@/client/components/PrintDocument";
 import type { DomainOverviewReportData } from "@/server/features/domain/services/domainOverviewReport";
 import { SECONDARY_DOMAIN } from "@/shared/branding";
+import { formatUsdCents } from "@/shared/billing";
 
 const BLUE = "#257de0";
 const num = (value: number | null) =>
@@ -129,7 +130,7 @@ export function DomainOverviewReportDocument({
                       <td className="r">{num(row.searchVolume)}</td>
                       <td className="r">{num(row.traffic)}</td>
                       <td className="r">
-                        {row.cpc === null ? "–" : `$${row.cpc.toFixed(2)}`}
+                        {row.cpc === null ? "–" : formatUsdCents(row.cpc)}
                       </td>
                       <td className="r">{num(row.keywordDifficulty)}</td>
                       <td

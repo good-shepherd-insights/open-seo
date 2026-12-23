@@ -23,6 +23,7 @@ import { Spinner } from "@/client/components/ui/spinner";
 import { formatNumber } from "@/client/features/keywords/utils";
 import type { KeywordResearchDisplayRow } from "@/client/features/keywords/groupSharedVolumeRows";
 import type { KeywordResearchRow } from "@/types/keywords";
+import { formatUsdCents } from "@/shared/billing";
 
 type Props = {
   filteredRows: KeywordResearchDisplayRow[];
@@ -44,6 +45,8 @@ type Props = {
 const keywordColumnHelper = createColumnHelper<KeywordResearchDisplayRow>();
 const decimal = (value: number | null) =>
   value == null ? "-" : value.toFixed(2);
+const cpcText = (value: number | null) =>
+  value == null ? "-" : formatUsdCents(value);
 
 export function KeywordResearchTable({
   filteredRows,
@@ -117,7 +120,7 @@ export function KeywordResearchTable({
                     {formatNumber(row.original.searchVolume)}
                   </dd>
                   <dt>CPC</dt>
-                  <dd className="tabular-nums">{decimal(row.original.cpc)}</dd>
+                  <dd className="tabular-nums">{cpcText(row.original.cpc)}</dd>
                   <dt>Comp.</dt>
                   <dd className="tabular-nums">
                     {decimal(row.original.competition)}
@@ -169,7 +172,7 @@ export function KeywordResearchTable({
           />
         ),
         cell: ({ row, getValue }) =>
-          row.original.parentKeyword ? null : decimal(getValue()),
+          row.original.parentKeyword ? null : cpcText(getValue()),
         meta: {
           hiddenWhenStacked: true,
           headerClassName: "text-right",

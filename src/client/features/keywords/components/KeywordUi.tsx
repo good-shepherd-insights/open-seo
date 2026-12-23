@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { KeywordResearchRow } from "@/types/keywords";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
+import { formatUsdCents } from "@/shared/billing";
 import { formatNumber, lastTwelveMonths, MONTH_SHORT_LABELS } from "../utils";
 import { AreaTrendChart } from "./DisplayPrimitives";
 import { IntentBadge } from "./IntentBadge";
@@ -55,7 +56,7 @@ export function KeywordOverviewCard({
             <ScoreBadge value={keyword.keywordDifficulty} />
           </Stat>
           <Stat label="CPC">
-            {keyword.cpc == null ? "-" : `$${keyword.cpc.toFixed(2)}`}
+            {keyword.cpc == null ? "-" : formatUsdCents(keyword.cpc)}
           </Stat>
           <Stat label="Competition">
             {keyword.competition == null ? "-" : keyword.competition.toFixed(2)}

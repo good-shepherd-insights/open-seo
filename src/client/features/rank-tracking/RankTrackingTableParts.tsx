@@ -8,6 +8,7 @@ import {
 import { exportRows } from "@/client/lib/exportRows";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { isGoogleRedirect } from "@/shared/google-serp-url";
+import { formatUsdCents } from "@/shared/billing";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import type {
   RankTrackingDeviceResult,
@@ -175,7 +176,7 @@ export function VolumeCell({ value }: { value: number | null }) {
 
 export function CpcCell({ value }: { value: number | null }) {
   if (value == null) return <span className="text-muted-foreground">-</span>;
-  return <span className="tabular-nums text-sm">${value.toFixed(2)}</span>;
+  return <span className="tabular-nums text-sm">{formatUsdCents(value)}</span>;
 }
 
 /** Numeric change for CSV export — numbers bypass the CSV formula-injection sanitizer */

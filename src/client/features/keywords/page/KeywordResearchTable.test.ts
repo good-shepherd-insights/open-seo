@@ -62,6 +62,10 @@ it("stacks the metrics under the keyword below md", async () => {
     [...(list?.querySelectorAll("dt") ?? [])].map((dt) => dt.textContent),
     "stacked labels",
   ).toEqual(["Volume", "CPC", "Comp.", "Score", "Intent"]);
-  expect(list?.textContent, "stacked CPC value").toContain("2.25");
+  expect(list?.textContent, "stacked CPC value").toContain("$2.25");
+  expect(
+    list?.textContent,
+    "stacked Comp. stays a plain decimal",
+  ).not.toContain("$0.50");
   await act(async () => root.unmount());
 });

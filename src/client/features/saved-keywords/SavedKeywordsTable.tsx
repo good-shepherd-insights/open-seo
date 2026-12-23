@@ -18,6 +18,7 @@ import { STACK } from "@/client/components/table/stacked";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { IntentBadge } from "@/client/features/keywords/components/IntentBadge";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
+import { formatUsdCents } from "@/shared/billing";
 import { TagChip } from "./TagChip";
 import { formatSavedKeywordNumber } from "./savedKeywordsUtils";
 
@@ -32,7 +33,7 @@ const RIGHT_ALIGNED = {
 const WIDE = { hiddenWhenStacked: true };
 
 const formatCpc = (value: number | null) =>
-  value == null ? "-" : `$${value.toFixed(2)}`;
+  value == null ? "-" : formatUsdCents(value);
 const formatFetched = (value: string | null) =>
   value ? formatRunDay(value) : "-";
 const formatCompetition = (value: number | null) =>

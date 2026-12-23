@@ -7,6 +7,16 @@ import { DomainKeywordsTable } from "./DomainKeywordsTable";
 
 it("stacks the numbers and URL under the keyword below lg", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const plumber = {
+    keyword: "plumber",
+    position: 3,
+    searchVolume: 123456,
+    traffic: 7890,
+    cpc: 1234.56,
+    url: "https://example.com/pumps",
+    relativeUrl: "/pumps",
+    keywordDifficulty: 40,
+  };
   const root = createRoot(
     document.body.appendChild(document.createElement("div")),
   );
@@ -15,19 +25,12 @@ it("stacks the numbers and URL under the keyword below lg", async () => {
       h(DomainKeywordsTable, {
         domain: "example.com",
         rows: [
-          {
-            keyword: "plumber",
-            position: 3,
-            searchVolume: 123456,
-            traffic: 7890,
-            cpc: 1.5,
-            url: "https://example.com/pumps",
-            relativeUrl: "/pumps",
-            keywordDifficulty: 40,
-          },
+          plumber,
+          { ...plumber, keyword: "valve", cpc: 0.05 },
+          { ...plumber, keyword: "tap", cpc: null },
         ],
         selectedKeywords: new Set<string>(),
-        visibleKeywords: ["plumber"],
+        visibleKeywords: ["plumber", "valve", "tap"],
         sortMode: "rank",
         currentSortOrder: "asc",
         onSortClick: () => {},
@@ -49,7 +52,14 @@ it("stacks the numbers and URL under the keyword below lg", async () => {
     [...(list?.querySelectorAll("dt") ?? [])].map((dt) => dt.textContent),
     "stacked labels",
   ).toEqual(["Rank", "Volume", "Traffic", "CPC", "Score", "URL"]);
-  expect(list?.textContent, "stacked CPC value").toContain("$1.50");
+  expect(
+    [...document.querySelectorAll("tbody dl")].map(
+      (row) =>
+        [...row.querySelectorAll("dt")].find((dt) => dt.textContent === "CPC")
+          ?.nextElementSibling?.textContent,
+    ),
+    "stacked CPC values: dollars to the cent, empty unchanged",
+  ).toEqual(["$1,234.56", "$0.05", "-"]);
   expect(list?.textContent, "stacked URL value").toContain("/pumps");
   await act(async () => root.unmount());
 });

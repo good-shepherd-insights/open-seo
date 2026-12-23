@@ -15,6 +15,7 @@ import { ExternalUrlCell } from "@/client/components/table/url";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
+import { formatUsdCents } from "@/shared/billing";
 import {
   domainSortColumn,
   formatNumber,
@@ -41,7 +42,7 @@ const keywordColumnHelper = createColumnHelper<KeywordRow>();
 // Below lg the numbers and URL stack under the keyword instead of squeezing the URL beside six columns.
 const stacked = { hiddenWhenStacked: true } as const;
 const cpcText = (value: number | null) =>
-  value == null ? "-" : `$${value.toFixed(2)}`;
+  value == null ? "-" : formatUsdCents(value);
 const urlProps = (row: KeywordRow) => ({
   value: row.url || row.relativeUrl,
   label: row.relativeUrl ?? row.url ?? "",

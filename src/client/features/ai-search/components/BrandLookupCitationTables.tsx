@@ -25,21 +25,6 @@ type TopPageRow = BrandLookupResult["topPages"][number];
 type TopQueryRow = BrandLookupResult["topQueries"][number];
 type PlatformKey = TopPageRow["platform"];
 
-/** Uppercase column header with a hover/focus popover explaining the column. */
-function HeaderWithHelp({
-  label,
-  helpText,
-}: {
-  label: string;
-  helpText: string;
-}) {
-  return (
-    <span className="tracking-wider uppercase">
-      <HelpLabel label={label} helpText={helpText} />
-    </span>
-  );
-}
-
 const PLATFORM_HELP =
   "Which AI surface produced the answer — ChatGPT or Google AI Overview.";
 
@@ -192,7 +177,7 @@ export function buildTopPagesColumns({
       id: "url",
       meta: { cellClassName: PAGE_SOURCE_CELL },
       header: () => (
-        <HeaderWithHelp
+        <HelpLabel
           label="Source"
           helpText="A page cited as a source in AI answers where the searched brand or domain appears."
         />
@@ -235,7 +220,7 @@ export function buildTopPagesColumns({
               cellClassName: "whitespace-nowrap align-top",
             },
             header: () => (
-              <HeaderWithHelp label="Platform" helpText={PLATFORM_HELP} />
+              <HelpLabel label="Platform" helpText={PLATFORM_HELP} />
             ),
             enableSorting: false,
             cell: ({ getValue }) => <PlatformCell platform={getValue()} />,
@@ -246,7 +231,7 @@ export function buildTopPagesColumns({
       id: "keywords",
       meta: { hiddenWhenStacked: true, cellClassName: "max-w-lg align-top" },
       header: () => (
-        <HeaderWithHelp
+        <HelpLabel
           label="Cited for"
           helpText="Example prompts from the fetched sample where this page was cited."
         />
@@ -294,7 +279,7 @@ export function buildTopQueriesColumns({
       // Queries stack below md; min-w-80 alone overflows a phone.
       meta: { cellClassName: "max-w-2xl align-top md:min-w-80" },
       header: () => (
-        <HeaderWithHelp
+        <HelpLabel
           label="Query"
           helpText="A sampled user prompt whose AI answer cited the searched brand or domain in its text or sources. The prompt itself may not name the brand."
         />
@@ -334,7 +319,7 @@ export function buildTopQueriesColumns({
               cellClassName: "whitespace-nowrap align-top",
             },
             header: () => (
-              <HeaderWithHelp label="Platform" helpText={PLATFORM_HELP} />
+              <HelpLabel label="Platform" helpText={PLATFORM_HELP} />
             ),
             enableSorting: false,
             cell: ({ getValue }) => <PlatformCell platform={getValue()} />,
