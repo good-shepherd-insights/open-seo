@@ -1,5 +1,11 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { HelpLabel } from "@/client/components/HelpLabel";
+import { useId, useState } from "react";
+import { HELP_FOCUS } from "@/client/components/HelpLabel";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/client/components/ui/tooltip";
 
 type SortableColumn = {
   getIsSorted: () => false | "asc" | "desc";
@@ -23,22 +29,40 @@ export function SortableHeader({
   className?: string;
 }) {
   const sorted = column.getIsSorted();
-  const content = (
-    <button
-      type="button"
-      className={`inline-flex items-center gap-1 font-medium transition-colors hover:text-foreground ${className ?? ""}`}
-      onClick={column.getToggleSortingHandler()}
-      title={title}
-      // The arrow is the only sign of the sort, so its state is spoken too.
-      aria-label={`Sort by ${label}${sorted ? `, sorted ${sorted === "asc" ? "ascending" : "descending"}` : ""}`}
-      aria-pressed={!!sorted}
-    >
-      {helpText ? <HelpLabel label={label} helpText={helpText} /> : label}
-      {sorted === "asc" ? (
-        <ArrowUp className="size-3 shrink-0" />
-      ) : sorted === "desc" ? (
-        <ArrowDown className="size-3 shrink-0" />
-      ) : null}
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpId = useId();
+  const arrow =
+    sorted === "asc" ? (
+      <ArrowUp className="size-3 shrink-0" />
+    ) : sorted === "desc" ? (
+      <ArrowDown className="size-3 shrink-0" />
+    ) : null;
+  const buttonProps = {
+    type: "button" as const,
+    className: `inline-flex items-center gap-1 font-medium transition-colors hover:text-foreground ${HELP_FOCUS} ${className ?? ""}`,
+    onClick: column.getToggleSortingHandler(),
+    title,
+    // The arrow is the only sign of the sort, so its state is spoken too.
+    "aria-label": `Sort by ${label}${sorted ? `, sorted ${sorted === "asc" ? "ascending" : "descending"}` : ""}`,
+    "aria-pressed": !!sorted,
+  };
+  // With help, the sort button is the help trigger too: one focusable control, no button inside a button.
+  const content = helpText ? (
+    <Tooltip open={helpOpen} onOpenChange={setHelpOpen}>
+      <TooltipTrigger
+        delay={150}
+        render={<button {...buttonProps} />}
+        aria-describedby={helpOpen ? helpId : undefined}
+      >
+        {label}
+        {arrow}
+      </TooltipTrigger>
+      <TooltipContent id={helpId}>{helpText}</TooltipContent>
+    </Tooltip>
+  ) : (
+    <button {...buttonProps}>
+      {label}
+      {arrow}
     </button>
   );
 
