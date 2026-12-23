@@ -30,7 +30,7 @@ export function VisitorsPage({ projectId }: { projectId: string }) {
                   <Check data-icon="inline-start" />
                   Connected
                 </Badge>
-                <span className="text-muted-foreground">
+                <span className="text-muted-foreground wrap-anywhere">
                   Google Analytics · {connection.property}
                 </span>
                 <Link

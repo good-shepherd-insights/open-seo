@@ -16,7 +16,6 @@ import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -34,6 +33,7 @@ import {
   SPLIT_LABELS,
 } from "@/client/features/visitors/visitorsLabels";
 import { STACK } from "@/client/components/table/stacked";
+import { CardTable } from "@/client/features/dashboard/cardParts";
 import { runGa4BuilderReport } from "@/serverFunctions/ga4";
 import {
   GA4_BUILDER_DAYS,
@@ -290,7 +290,7 @@ export function ReportBuilderCard({
                   Google Analytics has nothing for these dates.
                 </p>
               ) : (
-                <Table>
+                <CardTable>
                   <TableHeader>
                     <TableRow>
                       <TableHead>
@@ -300,7 +300,11 @@ export function ReportBuilderCard({
                       {result.metrics.map((metric) => (
                         <TableHead
                           key={metric}
-                          className={cn("text-right", STACK.md.column)}
+                          // CardTable wraps headers; the page column leaves room for one line.
+                          className={cn(
+                            "text-right whitespace-nowrap!",
+                            STACK.md.column,
+                          )}
                         >
                           {METRIC_LABELS[metric].label}
                         </TableHead>
@@ -310,7 +314,7 @@ export function ReportBuilderCard({
                   <TableBody>
                     {result.rows.map((row) => (
                       <TableRow key={row.value}>
-                        <TableCell className="max-w-96 [overflow-wrap:anywhere]">
+                        <TableCell className="max-w-96">
                           {cellValue(result.splitBy, row.value)}
                           {/* Below md, the split value only, with its counts stacked under it. */}
                           <dl className={STACK.md.list}>
@@ -338,7 +342,7 @@ export function ReportBuilderCard({
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </CardTable>
               )}
             </>
           ) : (

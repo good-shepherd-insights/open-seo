@@ -57,5 +57,9 @@ it("stacks every count under the row's first cell on phones", async () => {
       (el) => el.textContent,
     ),
   ).toEqual(["Visitors", "1,200", "Visits", "3,400"]);
+  // The table lines up with the card's text edge, as CardTable does in other cards.
+  const table = document.querySelector("table");
+  expect(table?.classList.contains("[&_td:first-child]:pl-0")).toBe(true);
+  expect(table?.classList.contains("[&_th:first-child]:pl-0")).toBe(true);
   await act(async () => root.unmount());
 });
