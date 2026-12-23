@@ -249,8 +249,11 @@ export function StackedResults({
           </Fragment>
         );
       })}
-      <dt>Competitors named</dt>
-      <dd>
+      {/* Favicons have no text baseline: when they show, the label sits level with their middle instead (a "—" keeps the baseline). */}
+      <dt className="[&:has(+dd_[data-slot=tooltip-trigger])]:pt-1.5">
+        Competitors named
+      </dt>
+      <dd className="has-data-[slot=tooltip-trigger]:self-start">
         <CompetitorStack rows={rows} loading={loading} />
       </dd>
       <dt>Brand mentions</dt>
