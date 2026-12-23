@@ -306,7 +306,8 @@ function ProgressRow({
 
   return (
     <div
-      className={`flex items-center gap-2 px-2 py-1.5 rounded text-sm ${
+      // The badge sits on the address's first line, however many lines follow.
+      className={`flex items-baseline gap-2 px-2 py-1.5 rounded text-sm ${
         index === 0
           ? "bg-accent animate-in fade-in slide-in-from-top-1 duration-300"
           : ""

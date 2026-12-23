@@ -68,11 +68,22 @@ export function MetricRow({
 export function MetricsSkeleton() {
   return (
     <div className="flex flex-1 flex-col gap-4" aria-busy>
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+      {/* The same strip and tiles as MetricRow, and one box per line at that
+          line's height (label, number, change), so nothing moves when the
+          numbers arrive. A thinner bar sits in the middle of each box, so the
+          bars read as separate lines. */}
+      <div className={TILE_STRIP}>
         {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="space-y-2 bg-card px-5 py-4">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-9 w-16" />
+          <div key={index} className={tileClass(4)}>
+            <div className="flex h-lh items-center text-[13px]">
+              <Skeleton className="h-3 w-20" />
+            </div>
+            <div className="mt-1 flex h-[2.3rem] items-center">
+              <Skeleton className="h-7 w-16" />
+            </div>
+            <div className="flex h-lh items-center text-[13px]">
+              <Skeleton className="h-3 w-10" />
+            </div>
           </div>
         ))}
       </div>

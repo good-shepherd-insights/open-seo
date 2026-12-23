@@ -92,5 +92,10 @@ it("shows a running audit's counts with separators and each crawled page's addre
       `${what} classes that cut or hide it`,
     ).toEqual([]);
   }
+  // The row around the address: its badge lines up with the first line.
+  const row = leaf(PATH)?.parentElement?.parentElement;
+  expect(row?.className.split(" "), "crawled row classes").toContain(
+    "items-baseline",
+  );
   act(() => root.unmount());
 });
