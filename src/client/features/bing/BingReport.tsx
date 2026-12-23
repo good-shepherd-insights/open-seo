@@ -125,7 +125,7 @@ export function BingReport({ report }: { report: Report | null }) {
           {summary ? (
             <p className="text-sm text-muted-foreground">
               {summary.hasData
-                ? `${summary.window.startDate} to ${summary.window.endDate}, Bing's latest 28 days`
+                ? `${summary.period}, Bing's latest 28 days`
                 : "Bing has no traffic data for this site yet. Zeros here mean no data, not no traffic."}
             </p>
           ) : null}

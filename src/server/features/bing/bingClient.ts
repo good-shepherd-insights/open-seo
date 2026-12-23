@@ -1,5 +1,6 @@
 import { sort } from "remeda";
 import { z } from "zod";
+import { span } from "@/server/features/analyses/analysisData";
 import { AppError } from "@/server/lib/errors";
 import { BingReconnectError } from "./bingOAuth";
 
@@ -115,7 +116,14 @@ export async function bingSiteSummary(token: string, siteUrl: string) {
     clicks += row.Clicks ?? 0;
     impressions += row.Impressions ?? 0;
   }
-  return { window, hasData: latest !== null, clicks, impressions };
+  return {
+    window,
+    // The words the client prints, built here like the analysis card periods.
+    period: span({ from: window.startDate, to: endDate }),
+    hasData: latest !== null,
+    clicks,
+    impressions,
+  };
 }
 
 /** Top query or page rows: Bing's rows are weekly, so a week counts when its
