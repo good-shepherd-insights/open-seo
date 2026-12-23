@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { CircleSlash } from "lucide-react";
-import { sort } from "remeda";
+import { reverse, sort } from "remeda";
 import type { RankPositionMatrixCell } from "@/serverFunctions/rank-tracking";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
+import { STACK } from "@/client/components/table/stacked";
 import { TablePagination } from "@/client/components/table/TablePagination";
 import {
   Table,
@@ -63,14 +64,17 @@ export function RankTrackingHistoryMatrix({
           <TableRow>
             {/* Unconstrained keyword column absorbs the slack when only a few
                 check columns exist, so sparse history doesn't stretch oddly.
-                Phones cap it so dates show beside it and scroll sideways. */}
-            <TableHead className="sticky left-0 z-10 bg-card sm:w-full">
+                Phones show only this column, with each check stacked under the keyword. */}
+            <TableHead className="sticky left-0 z-10 bg-card max-sm:pr-4 sm:w-full">
               Keyword
             </TableHead>
             {runs.map((r) => (
               // Tight padding: the change slot already spaces the columns, and
               // twelve dates must fit beside the keyword at 1440.
-              <TableHead key={r.runId} className="w-24 px-1 text-right">
+              <TableHead
+                key={r.runId}
+                className={`${STACK.sm.column} w-24 px-1 text-right`}
+              >
                 {formatDate(r.checkedAt)}
                 {/* The cells' change slot, so the date ends where the numbers end. */}
                 <span aria-hidden className="ml-1 inline-block w-7" />
@@ -83,33 +87,48 @@ export function RankTrackingHistoryMatrix({
             .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
             .map((kw) => {
               const byRun = cellByKeyword.get(kw.trackingKeywordId);
-              return (
-                <TableRow key={kw.trackingKeywordId}>
-                  <TableCell className="sticky left-0 z-10 bg-card font-medium">
-                    {/* Wraps in full, never cut; long unbroken words break too. */}
-                    <span className="block w-32 [overflow-wrap:anywhere] sm:w-auto sm:min-w-60">
-                      {kw.keyword}
-                    </span>
-                  </TableCell>
-                  {runs.map((r, i) => {
-                    // No cell at all means the keyword wasn't tracked yet.
-                    const cell = byRun?.get(r.runId);
-                    const notChecked = cell?.checked === false;
-                    const position = cell?.position ?? null;
-                    const previous =
+              const runCell = (i: number) => {
+                // No cell at all means the keyword wasn't tracked yet.
+                const cell = byRun?.get(runs[i].runId);
+                return (
+                  <MatrixCell
+                    notChecked={cell?.checked === false}
+                    position={cell?.position ?? null}
+                    previous={
                       i > 0
                         ? (byRun?.get(runs[i - 1].runId)?.position ?? null)
-                        : undefined;
-                    return (
-                      <TableCell key={r.runId} className="px-1 text-right">
-                        <MatrixCell
-                          notChecked={notChecked}
-                          position={position}
-                          previous={previous}
-                        />
-                      </TableCell>
-                    );
-                  })}
+                        : undefined
+                    }
+                  />
+                );
+              };
+              return (
+                <TableRow key={kw.trackingKeywordId}>
+                  <TableCell className="sticky left-0 z-10 bg-card font-medium max-sm:pr-4">
+                    {/* Wraps in full, never cut; long unbroken words break too. */}
+                    <span className="block [overflow-wrap:anywhere] sm:min-w-60">
+                      {kw.keyword}
+                    </span>
+                    {/* Phones: each check's position under the keyword, newest first. */}
+                    <dl className={STACK.sm.list}>
+                      {reverse(
+                        runs.map((r, i) => (
+                          <Fragment key={r.runId}>
+                            <dt>{formatDate(r.checkedAt)}</dt>
+                            <dd>{runCell(i)}</dd>
+                          </Fragment>
+                        )),
+                      )}
+                    </dl>
+                  </TableCell>
+                  {runs.map((r, i) => (
+                    <TableCell
+                      key={r.runId}
+                      className={`${STACK.sm.column} px-1 text-right`}
+                    >
+                      {runCell(i)}
+                    </TableCell>
+                  ))}
                 </TableRow>
               );
             })}

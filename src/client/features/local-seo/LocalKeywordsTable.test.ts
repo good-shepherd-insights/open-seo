@@ -40,4 +40,36 @@ describe("LocalKeywordsTable", () => {
     expect(markup).not.toMatch(/\d:\d{2}:\d{2}/);
     expect(markup).toContain("Dec 21, 2026");
   });
+
+  it("stacks each check under the keyword on phones, newest first", () => {
+    const check = (id: string, createdAt: string) => ({
+      id,
+      createdAt,
+      status: LocalScanStatus.Completed,
+    });
+    const markup = renderToStaticMarkup(
+      createElement(LocalKeywordsTable, {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the fields the history list reads
+        data: {
+          keywords: [{ id: "k1", keyword: "plumber annapolis md" }],
+          scans: [],
+          checks: [
+            check("c1", "2026-01-15T12:00:00.000Z"),
+            check("c2", "2026-02-15T12:00:00.000Z"),
+          ],
+        } as unknown as Data,
+        history: true,
+        onSelect: () => {},
+        onManage: () => {},
+      }),
+    );
+
+    const labels = [...markup.matchAll(/<dt>(.*?)<\/dt>/g)].map((m) =>
+      m[1].slice(0, 6),
+    );
+    expect(labels, "stacked check labels").toEqual(["Feb 15", "Jan 15"]);
+    expect(markup, "labels on one line").toContain(
+      "grid-cols-[auto_1fr] whitespace-nowrap",
+    );
+  });
 });

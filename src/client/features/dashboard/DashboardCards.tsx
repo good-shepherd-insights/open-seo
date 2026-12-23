@@ -13,6 +13,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import { SeverityBadge } from "@/client/features/audit/shared";
+import { STACK } from "@/client/components/table/stacked";
 import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
 
 import {
@@ -358,30 +359,45 @@ export function AuditHealthCard({
           <TableHeader>
             <TableRow>
               <TableHead>Issue</TableHead>
-              <TableHead>Severity</TableHead>
-              <TableHead className="text-right">Pages affected</TableHead>
+              <TableHead className={STACK.sm.column}>Severity</TableHead>
+              <TableHead className={`${STACK.sm.column} text-right`}>
+                Pages affected
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {audit.topIssues.map((issue) => (
-              <TableRow key={issue.issueType}>
-                <TableCell>
-                  {issueTitles[issue.issueType] ?? issue.issueType}
-                </TableCell>
-                <TableCell>
-                  <SeverityBadge severity={issue.severity}>
-                    {issue.severity === "critical"
-                      ? "Critical"
-                      : issue.severity === "warning"
-                        ? "Warning"
-                        : "Info"}
-                  </SeverityBadge>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {issue.count}
-                </TableCell>
-              </TableRow>
-            ))}
+            {audit.topIssues.map((issue) => {
+              const severity = (
+                <SeverityBadge severity={issue.severity}>
+                  {issue.severity === "critical"
+                    ? "Critical"
+                    : issue.severity === "warning"
+                      ? "Warning"
+                      : "Info"}
+                </SeverityBadge>
+              );
+              return (
+                <TableRow key={issue.issueType}>
+                  <TableCell>
+                    {issueTitles[issue.issueType] ?? issue.issueType}
+                    <dl className={STACK.sm.list}>
+                      <dt>Severity</dt>
+                      <dd>{severity}</dd>
+                      <dt>Pages affected</dt>
+                      <dd className="tabular-nums">
+                        {formatCount(issue.count)}
+                      </dd>
+                    </dl>
+                  </TableCell>
+                  <TableCell className={STACK.sm.column}>{severity}</TableCell>
+                  <TableCell
+                    className={`${STACK.sm.column} text-right tabular-nums`}
+                  >
+                    {formatCount(issue.count)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </CardTable>
       )}

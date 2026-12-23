@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
-import { sort } from "remeda";
+import { reverse, sort } from "remeda";
 import { Button } from "@/client/components/ui/button";
 import { Badge } from "@/client/components/ui/badge";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import { STACK } from "@/client/components/table/stacked";
+import { cn } from "cn";
 import { RANK_TRACKING_HEADER_CLASS } from "@/client/features/rank-tracking/RankTrackingColumns";
 import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
 import type { getLocalTracker } from "@/serverFunctions/local-seo";
@@ -86,6 +88,43 @@ export function LocalKeywordsTable({
         {keyword}
       </button>
     );
+    const doneChecks = sort(
+      checks.filter((check) => !isLocalScanActive(check.status)),
+      (a, b) => a.createdAt.localeCompare(b.createdAt),
+    );
+    const checkLabel = (createdAt: string) =>
+      new Date(createdAt).toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    // One check's average rank for a keyword: a column on wide screens, a stacked line on phones.
+    const scanCell = (row: KeywordRow, check: (typeof checks)[number]) => {
+      const scan = scans.find(
+        (candidate) =>
+          candidate.checkId === check.id && candidate.keywordId === row.id,
+      );
+      if (!scan) return <span className="text-muted-foreground">—</span>;
+      return (
+        <button
+          type="button"
+          className="tabular-nums text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:underline aria-pressed:decoration-solid aria-pressed:decoration-2"
+          aria-pressed={scan.id === selectedScanId}
+          title={`View map for ${row.keyword}, ${formatRunTime(check.createdAt)}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(row.id, scan.id);
+          }}
+        >
+          {scan.status === LocalScanStatus.Failed ? (
+            <Badge variant="destructive">Failed</Badge>
+          ) : (
+            (scan.summary?.averageRank?.toFixed(1) ?? "—")
+          )}
+        </button>
+      );
+    };
     const keywordColumn: ColumnDef<KeywordRow> = {
       id: "keyword",
       accessorKey: "keyword",
@@ -131,54 +170,47 @@ export function LocalKeywordsTable({
     };
     if (history)
       return [
-        keywordColumn,
-        ...sort(
-          checks.filter((check) => !isLocalScanActive(check.status)),
-          (a, b) => a.createdAt.localeCompare(b.createdAt),
-        ).map(
+        {
+          ...keywordColumn,
+          // Phones show only this column: each check's average rank stacks under the keyword, newest first.
+          meta: {
+            headerClassName: "w-1/3 min-w-40 max-sm:pr-4 sm:min-w-48",
+            cellClassName: "font-medium max-sm:pr-4",
+          },
+          cell: ({ row }) => (
+            <>
+              {keywordButton(row.original.id, row.original.keyword)}
+              {/* Labels size to their text and stay on one line: a check's date and time is wider than the shared 6rem label column. */}
+              <dl
+                className={cn(
+                  STACK.sm.list,
+                  "grid-cols-[auto_1fr] whitespace-nowrap",
+                )}
+              >
+                {reverse(doneChecks).map((check) => (
+                  <Fragment key={check.id}>
+                    <dt>{checkLabel(check.createdAt)}</dt>
+                    <dd>{scanCell(row.original, check)}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </>
+          ),
+        },
+        ...doneChecks.map(
           (check): ColumnDef<KeywordRow> => ({
             id: check.id,
             header: () => (
               <span title={formatRunTime(check.createdAt)}>
-                {new Date(check.createdAt).toLocaleString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
+                {checkLabel(check.createdAt)}
               </span>
             ),
             meta: {
+              hiddenWhenStacked: true,
               headerClassName: "text-right",
               cellClassName: "text-right",
             },
-            cell: ({ row }) => {
-              const scan = scans.find(
-                (candidate) =>
-                  candidate.checkId === check.id &&
-                  candidate.keywordId === row.id,
-              );
-              if (!scan)
-                return <span className="text-muted-foreground">—</span>;
-              return (
-                <button
-                  type="button"
-                  className="tabular-nums text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:underline aria-pressed:decoration-solid aria-pressed:decoration-2"
-                  aria-pressed={scan.id === selectedScanId}
-                  title={`View map for ${row.original.keyword}, ${formatRunTime(check.createdAt)}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onSelect(row.id, scan.id);
-                  }}
-                >
-                  {scan.status === LocalScanStatus.Failed ? (
-                    <Badge variant="destructive">Failed</Badge>
-                  ) : (
-                    (scan.summary?.averageRank?.toFixed(1) ?? "—")
-                  )}
-                </button>
-              );
-            },
+            cell: ({ row }) => scanCell(row.original, check),
           }),
         ),
       ];

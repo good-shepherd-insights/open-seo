@@ -319,22 +319,42 @@ export function DomainOverviewCard({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Top keyword</TableHead>
-                    <TableHead className="text-right">Rank</TableHead>
-                    <TableHead className="text-right">Volume</TableHead>
-                    <TableHead className="text-right">Traffic</TableHead>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
+                      Rank
+                    </TableHead>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
+                      Volume
+                    </TableHead>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
+                      Traffic
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {run.rows.map((row, position) => (
                     <TableRow key={position}>
-                      <TableCell className="font-medium">{row.label}</TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className="font-medium">
+                        {row.label}
+                        <dl className={STACK.sm.list}>
+                          <dt>Rank</dt>
+                          <dd className="tabular-nums">{row.rank ?? "-"}</dd>
+                          <dt>Volume</dt>
+                          <dd className="tabular-nums">
+                            {formatNumber(row.searchVolume)}
+                          </dd>
+                          <dt>Traffic</dt>
+                          <dd className="tabular-nums">
+                            {formatNumber(row.traffic)}
+                          </dd>
+                        </dl>
+                      </TableCell>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {row.rank ?? "-"}
                       </TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatNumber(row.searchVolume)}
                       </TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatNumber(row.traffic)}
                       </TableCell>
                     </TableRow>
@@ -579,22 +599,44 @@ export function BacklinksCard({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Referring domain</TableHead>
-                    <TableHead className="text-right">Backlinks</TableHead>
-                    <TableHead className="text-right">Rank</TableHead>
-                    <TableHead className="text-right">Spam</TableHead>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
+                      Backlinks
+                    </TableHead>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
+                      Rank
+                    </TableHead>
+                    <TableHead className={`${STACK.sm.column} text-right`}>
+                      Spam
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {run.rows.map((row, position) => (
                     <TableRow key={position}>
-                      <TableCell className="font-medium">{row.label}</TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className="font-medium">
+                        {row.label}
+                        <dl className={STACK.sm.list}>
+                          <dt>Backlinks</dt>
+                          <dd className="tabular-nums">
+                            {formatNumber(row.backlinks)}
+                          </dd>
+                          <dt>Rank</dt>
+                          <dd className="tabular-nums">
+                            {formatNumber(row.rank)}
+                          </dd>
+                          <dt>Spam</dt>
+                          <dd className="tabular-nums">
+                            {formatDecimal(row.spamScore)}
+                          </dd>
+                        </dl>
+                      </TableCell>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatNumber(row.backlinks)}
                       </TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatNumber(row.rank)}
                       </TableCell>
-                      <TableCell className={numberCell}>
+                      <TableCell className={`${STACK.sm.column} ${numberCell}`}>
                         {formatDecimal(row.spamScore)}
                       </TableCell>
                     </TableRow>

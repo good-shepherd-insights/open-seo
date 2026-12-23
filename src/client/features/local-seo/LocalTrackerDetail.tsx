@@ -239,7 +239,7 @@ function TrackerContent({
             {keywords.length} keyword{keywords.length === 1 ? "" : "s"}
           </span>
           {history && (
-            <span className="ml-auto text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground sm:ml-auto">
               Average rank where found
             </span>
           )}
