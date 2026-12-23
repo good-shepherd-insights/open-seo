@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { CircleSlash } from "lucide-react";
-import { reverse, sort } from "remeda";
+import { sort } from "remeda";
 import type { RankPositionMatrixCell } from "@/serverFunctions/rank-tracking";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
@@ -94,9 +94,10 @@ export function RankTrackingHistoryMatrix({
                   <MatrixCell
                     notChecked={cell?.checked === false}
                     position={cell?.position ?? null}
+                    // The check before it in time: the next column, as runs are newest first.
                     previous={
-                      i > 0
-                        ? (byRun?.get(runs[i - 1].runId)?.position ?? null)
+                      i < runs.length - 1
+                        ? (byRun?.get(runs[i + 1].runId)?.position ?? null)
                         : undefined
                     }
                   />
@@ -109,16 +110,14 @@ export function RankTrackingHistoryMatrix({
                     <span className="block [overflow-wrap:anywhere] sm:min-w-60">
                       {kw.keyword}
                     </span>
-                    {/* Phones: each check's position under the keyword, newest first. */}
+                    {/* Phones: each check's position under the keyword, in column order. */}
                     <dl className={STACK.sm.list}>
-                      {reverse(
-                        runs.map((r, i) => (
-                          <Fragment key={r.runId}>
-                            <dt>{formatDate(r.checkedAt)}</dt>
-                            <dd>{runCell(i)}</dd>
-                          </Fragment>
-                        )),
-                      )}
+                      {runs.map((r, i) => (
+                        <Fragment key={r.runId}>
+                          <dt>{formatDate(r.checkedAt)}</dt>
+                          <dd>{runCell(i)}</dd>
+                        </Fragment>
+                      ))}
                     </dl>
                   </TableCell>
                   {runs.map((r, i) => (
@@ -231,7 +230,8 @@ function buildMatrix(cells: RankPositionMatrixCell[]): {
   }
   const runs = sort(
     [...runMap.entries()].map(([runId, checkedAt]) => ({ runId, checkedAt })),
-    (a, b) => a.checkedAt.localeCompare(b.checkedAt),
+    // Newest first, right after the keyword: the latest check is in view before any scroll.
+    (a, b) => b.checkedAt.localeCompare(a.checkedAt),
   );
   return { runs, cellByKeyword };
 }

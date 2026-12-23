@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
-import { reverse, sort } from "remeda";
+import { sort } from "remeda";
 import { Button } from "@/client/components/ui/button";
 import { Badge } from "@/client/components/ui/badge";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
@@ -90,7 +90,8 @@ export function LocalKeywordsTable({
     );
     const doneChecks = sort(
       checks.filter((check) => !isLocalScanActive(check.status)),
-      (a, b) => a.createdAt.localeCompare(b.createdAt),
+      // Newest first, right after the keyword: the latest check is in view before any scroll.
+      (a, b) => b.createdAt.localeCompare(a.createdAt),
     );
     const checkLabel = (createdAt: string) =>
       new Date(createdAt).toLocaleString(undefined, {
@@ -173,7 +174,7 @@ export function LocalKeywordsTable({
       return [
         {
           ...keywordColumn,
-          // Phones show only this column: each check's average rank stacks under the keyword, newest first.
+          // Phones show only this column: each check's average rank stacks under the keyword, in column order.
           meta: {
             headerClassName: "w-1/3 min-w-40 max-sm:pr-4 sm:min-w-48",
             cellClassName: "font-medium max-sm:pr-4",
@@ -188,7 +189,7 @@ export function LocalKeywordsTable({
                   "grid-cols-[auto_1fr] whitespace-nowrap",
                 )}
               >
-                {reverse(doneChecks).map((check) => (
+                {doneChecks.map((check) => (
                   <Fragment key={check.id}>
                     <dt>{checkLabel(check.createdAt)}</dt>
                     <dd>{scanCell(row.original, check)}</dd>

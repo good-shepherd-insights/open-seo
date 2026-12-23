@@ -9,6 +9,31 @@ process.env.TZ = "UTC";
 
 type Data = Parameters<typeof LocalKeywordsTable>[0]["data"];
 
+/** History view of one keyword with two done checks, Jan 15 then Feb 15. */
+const renderHistory = () => {
+  const check = (id: string, createdAt: string) => ({
+    id,
+    createdAt,
+    status: LocalScanStatus.Completed,
+  });
+  return renderToStaticMarkup(
+    createElement(LocalKeywordsTable, {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the fields the history table reads
+      data: {
+        keywords: [{ id: "k1", keyword: "plumber annapolis md" }],
+        scans: [],
+        checks: [
+          check("c1", "2026-01-15T12:00:00.000Z"),
+          check("c2", "2026-02-15T12:00:00.000Z"),
+        ],
+      } as unknown as Data,
+      history: true,
+      onSelect: () => {},
+      onManage: () => {},
+    }),
+  );
+};
+
 describe("LocalKeywordsTable", () => {
   it("shows when a keyword was last checked without seconds", () => {
     const markup = renderToStaticMarkup(
@@ -43,27 +68,7 @@ describe("LocalKeywordsTable", () => {
   });
 
   it("stacks each check under the keyword on phones, newest first", () => {
-    const check = (id: string, createdAt: string) => ({
-      id,
-      createdAt,
-      status: LocalScanStatus.Completed,
-    });
-    const markup = renderToStaticMarkup(
-      createElement(LocalKeywordsTable, {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the fields the history list reads
-        data: {
-          keywords: [{ id: "k1", keyword: "plumber annapolis md" }],
-          scans: [],
-          checks: [
-            check("c1", "2026-01-15T12:00:00.000Z"),
-            check("c2", "2026-02-15T12:00:00.000Z"),
-          ],
-        } as unknown as Data,
-        history: true,
-        onSelect: () => {},
-        onManage: () => {},
-      }),
-    );
+    const markup = renderHistory();
 
     const labels = [...markup.matchAll(/<dt>(.*?)<\/dt>/g)].map((m) =>
       m[1].slice(0, 6),
@@ -79,6 +84,16 @@ describe("LocalKeywordsTable", () => {
       checkHeaders.map((m) => m[1].includes(STACK.sm.column)),
       "check columns show from sm, where the stacked list hides",
     ).toEqual([true, true]);
+  });
+
+  it("puts the newest check beside the keyword", () => {
+    const markup = renderHistory();
+
+    const headers = [...markup.matchAll(/<th[^>]*>(.*?)<\/th>/g)];
+    expect(
+      headers.map((m) => m[1].replace(/<[^>]*>/g, "").slice(0, 7)),
+      "local check columns newest first",
+    ).toEqual(["Keyword", "Feb 15,", "Jan 15,"]);
   });
 
   it("stacks a keyword's latest values under it below md", () => {
