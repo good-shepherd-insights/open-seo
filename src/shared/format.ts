@@ -60,6 +60,6 @@ export function formatMonthLabel(value: string) {
   if (Number.isNaN(parsed.getTime())) return value;
   return parsed.toLocaleDateString(undefined, {
     month: "short",
-    year: "2-digit",
+    year: "numeric",
   });
 }

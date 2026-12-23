@@ -72,7 +72,7 @@ it("prints counts and months the way its tooltip does, on an axis sized to its l
   renderToStaticMarkup(createElement(BrandLookupMentionTrendCard, { result }));
   const august = new Date(2026, 7, 1).toLocaleDateString(undefined, {
     month: "short",
-    year: "2-digit",
+    year: "numeric",
   });
   const [point] = seen.data ?? [];
   expect(

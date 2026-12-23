@@ -20,8 +20,14 @@ describe("formatMonthLabel", () => {
     expect(formatMonthLabel("2026-03-01")).toBe(
       new Date(2026, 2, 1).toLocaleDateString(undefined, {
         month: "short",
-        year: "2-digit",
+        year: "numeric",
       }),
+    );
+  });
+
+  it("writes the year in full", () => {
+    expect(formatMonthLabel("2026-08-01"), "four-digit year").toMatch(
+      /\b2026\b/,
     );
   });
 });
