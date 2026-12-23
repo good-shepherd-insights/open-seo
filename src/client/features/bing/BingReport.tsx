@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { TILE_STRIP, tileClass } from "@/client/components/tiles";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import {
@@ -128,9 +129,9 @@ export function BingReport({ report }: { report: Report | null }) {
                 : "Bing has no traffic data for this site yet. Zeros here mean no data, not no traffic."}
             </p>
           ) : null}
-          <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+          <div className={TILE_STRIP}>
             {tiles.map(([name, value]) => (
-              <div key={name} className="bg-card px-5 py-4">
+              <div key={name} className={tileClass(tiles.length)}>
                 <div className="text-[13px] text-muted-foreground">{name}</div>
                 {value === null ? (
                   <Skeleton className="mt-3 h-8 w-3/5" />

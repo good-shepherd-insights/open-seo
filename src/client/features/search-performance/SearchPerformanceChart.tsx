@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Line, LineChart } from "recharts";
 import { Check } from "lucide-react";
 import { cn } from "cn";
+import { TILE, TILE_STRIP } from "@/client/components/tiles";
 import {
   ChartGrid,
   ChartXAxis,
@@ -166,10 +167,8 @@ export function SearchPerformanceChart({
 
   return (
     <div className="@container flex flex-col gap-4">
-      {/* One a row under 20rem, two, or four from 48rem, by the row's own
-          width; a number still too wide for its tile wraps it to its own row,
-          so a number is never clipped. */}
-      <div className="@container flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border">
+      {/* Four in a row from 48rem here, not tileClass's 42rem. */}
+      <div className={TILE_STRIP}>
         {metrics.map((metric) => {
           const isOn = active.includes(metric.key);
           const change = metricChange(
@@ -184,8 +183,8 @@ export function SearchPerformanceChart({
               aria-pressed={isOn}
               onClick={() => toggle(metric.key)}
               className={cn(
-                "grow basis-[calc(50%_-_1px)] px-5 py-4 text-left transition-colors outline-none @max-xs:basis-full @3xl:basis-[calc(25%_-_1px)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
-                "bg-card",
+                TILE,
+                "text-left transition-colors outline-none @3xl:basis-[calc(25%_-_1px)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
                 !isOn && "hover:bg-accent",
               )}
             >

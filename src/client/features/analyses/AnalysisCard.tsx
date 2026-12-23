@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { QueryError } from "@/client/components/QueryState";
+import { TILE_STRIP, tileClass } from "@/client/components/tiles";
 import { CardTable } from "@/client/features/dashboard/cardParts";
 import { runAnalysis } from "@/serverFunctions/analyses";
 import { PRODUCT_NAME } from "@/shared/branding";
@@ -166,9 +167,9 @@ function AnalysisResultView({ result }: { result: AnalysisResult }) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{result.period}</p>
       {result.tiles.length ? (
-        <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+        <div className={TILE_STRIP}>
           {result.tiles.map((tile) => (
-            <div key={tile.label} className="bg-card px-5 py-4">
+            <div key={tile.label} className={tileClass(result.tiles.length)}>
               <div className="text-[13px] text-muted-foreground">
                 {tile.label}
               </div>
