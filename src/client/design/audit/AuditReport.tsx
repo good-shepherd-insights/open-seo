@@ -13,10 +13,7 @@ import {
 } from "@/client/features/audit/results/export";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
-import {
-  extractHostname,
-  formatStartedAt,
-} from "@/client/features/audit/shared";
+import { extractHostname } from "@/client/features/audit/shared";
 import {
   getAuditReportOverview,
   getAuditReportPages,
@@ -32,6 +29,7 @@ import { EMPTY_FILTERS, type ReportFilters } from "./pageColumns";
 import { PagesTab } from "./PagesTab";
 import { ReportNotices } from "./ReportNotices";
 import { SpeedTab } from "./SpeedTab";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 
 export type AuditReportTab = "overview" | "issues" | "pages" | "performance";
 
@@ -121,7 +119,7 @@ export function AuditReport({
           show: <button type="button" onClick={() => onTabChange("issues")} />,
         }}
         description={[
-          formatStartedAt(audit.startedAt),
+          formatDayTime(audit.startedAt),
           ...(audit.config.pathPrefix
             ? [`Subfolder ${audit.config.pathPrefix}/`]
             : []),

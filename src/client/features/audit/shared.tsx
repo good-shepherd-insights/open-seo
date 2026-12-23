@@ -41,15 +41,6 @@ export function formatDate(dateStr: string): string {
   });
 }
 
-export function formatStartedAt(dateStr: string): string {
-  return parseDbTimestamp(dateStr).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
 export function StatusBadge({ status }: { status: AuditStatus }) {
   if (status === AuditStatus.Running) {
     return (

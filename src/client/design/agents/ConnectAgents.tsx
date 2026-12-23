@@ -24,6 +24,7 @@ import { captureClientEvent } from "@/client/lib/posthog";
 import { disconnectAgent } from "@/serverFunctions/mcp-connections";
 import { PRODUCT_NAME } from "@/shared/branding";
 import type { Agent } from "./agentLinks";
+import { keepTimeWithAmPm } from "@/shared/format";
 
 const APP_OPENS_WITHIN_MS = 15_000;
 
@@ -359,7 +360,12 @@ const formatDay = (ms: number) =>
 function formatMoment(ms: number) {
   const date = new Date(ms);
   return date.toDateString() === new Date().toDateString()
-    ? date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    ? keepTimeWithAmPm(
+        date.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      )
     : formatDay(ms);
 }
 

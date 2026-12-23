@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatExportTimestamp,
   formatRunDay,
+  formatRunTime,
   parseDbTimestamp,
 } from "./db-timestamp";
 
@@ -43,4 +44,11 @@ describe("formatRunDay", () => {
     expect(formatRunDay(new Date("nope"))).toBe("Invalid Date");
     expect(formatRunDay("not a date")).toBe("not a date");
   });
+});
+
+it("keeps a run time's AM/PM on the same line", () => {
+  expect(
+    formatRunTime("2026-11-23 15:04:00"),
+    "a run time joins its AM/PM with a no-break space",
+  ).toMatch(/\d\u00a0[AP]M$/);
 });

@@ -1,4 +1,5 @@
 import type { BacklinksTab } from "@/types/schemas/backlinks";
+import { formatDayTime, parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { parseDisplayDate } from "@/shared/format";
 import type { BacklinksOverviewData } from "./backlinksPageTypes";
 
@@ -87,14 +88,8 @@ export function formatCompactDate(value: string | null | undefined) {
 }
 
 export function formatRelativeTimestamp(value: string) {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "recently";
-  return parsed.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  if (Number.isNaN(parseDbTimestamp(value).getTime())) return "recently";
+  return formatDayTime(value);
 }
 
 export function extractUrlPath(url: string) {

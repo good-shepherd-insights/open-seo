@@ -5,11 +5,11 @@ import { Textarea } from "@/client/components/ui/textarea";
 import { CheckRow } from "@/client/features/audit/IndexNowKeyFile";
 import { IndexNowResult, plural } from "@/client/features/audit/IndexNowResult";
 import { AttestationDialog } from "@/client/features/google-writes/AttestationDialog";
-import { formatWhen } from "@/client/features/google-writes/useWriteGrant";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { submitIndexNowUrls } from "@/serverFunctions/indexnow";
 import { PRODUCT_NAME } from "@/shared/branding";
 import { INDEXNOW_ATTESTATION, INDEXNOW_MAX_URLS } from "@/shared/indexnow";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 
 const MAX_URLS_TEXT = INDEXNOW_MAX_URLS.toLocaleString("en-US");
 
@@ -82,7 +82,7 @@ export function IndexNowSend({
       }),
     onSuccess: (data) => {
       setConfirming(false);
-      setResult({ at: formatWhen(new Date().toISOString()), data });
+      setResult({ at: formatDayTime(new Date().toISOString()), data });
       void queryClient.invalidateQueries({
         queryKey: ["indexnow-history", projectId],
       });

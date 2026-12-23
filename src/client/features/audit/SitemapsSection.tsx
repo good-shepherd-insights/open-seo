@@ -10,10 +10,7 @@ import {
   AttestationDialog,
   WillWont,
 } from "@/client/features/google-writes/AttestationDialog";
-import {
-  formatWhen,
-  useWriteGrant,
-} from "@/client/features/google-writes/useWriteGrant";
+import { useWriteGrant } from "@/client/features/google-writes/useWriteGrant";
 import { SitemapsTable } from "@/client/features/audit/SitemapsTable";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
@@ -23,6 +20,7 @@ import {
 } from "@/serverFunctions/googleWrites";
 import { PRODUCT_NAME } from "@/shared/branding";
 import { GOOGLE_WRITE_ATTESTATIONS, gscPropertyDomain } from "@/shared/gsc";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 
 type Checked =
   | Awaited<ReturnType<typeof checkSitemap>>
@@ -77,7 +75,7 @@ function CheckList({
           const item = checks?.checks[index];
           const why =
             index === 3 && item?.state === "fail" && checks?.lastSubmit
-              ? `Sent ${formatWhen(checks.lastSubmit.sentAt)}. You can send again after ${formatWhen(checks.lastSubmit.nextAt)}.`
+              ? `Sent ${formatDayTime(checks.lastSubmit.sentAt)}. You can send again after ${formatDayTime(checks.lastSubmit.nextAt)}.`
               : item?.why;
           return (
             <li key={name} className="flex items-start gap-3 px-4 py-3">
@@ -211,8 +209,8 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
             {locked ? (
               <span className="text-sm text-warning">
-                Sent {formatWhen(last.sentAt)}. Opens again{" "}
-                {formatWhen(last.nextAt)}.
+                Sent {formatDayTime(last.sentAt)}. Opens again{" "}
+                {formatDayTime(last.nextAt)}.
               </span>
             ) : null}
             <Button
@@ -343,7 +341,7 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
               <Check aria-hidden className="size-3.5" strokeWidth={3} />
             </span>
             <strong className="font-medium">
-              Sent to Google at {formatWhen(sent.sentAt)}
+              Sent to Google at {formatDayTime(sent.sentAt)}
             </strong>
           </div>
           <p className="wrap-anywhere text-(--body)">{sent.url}</p>
@@ -352,7 +350,7 @@ export function SitemapsSection({ projectId }: { projectId: string }) {
             Its status shows in the list below after your next read.
           </p>
           <p className="text-sm text-muted-foreground">
-            Next submit allowed after {formatWhen(sent.nextAt)} (24 hours).
+            Next submit allowed after {formatDayTime(sent.nextAt)} (24 hours).
           </p>
           <div>
             <Button variant="outline" onClick={() => setPanel("none")}>

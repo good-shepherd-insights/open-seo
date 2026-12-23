@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
 import { isLighthouseFailure } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
-import { formatDate, formatStartedAt } from "@/client/features/audit/shared";
+import { formatDate } from "@/client/features/audit/shared";
 import { getIssueDescriptor } from "@/shared/audit-issues";
 import type { AuditReportShow } from "@/types/schemas/auditReport";
 import {
@@ -20,6 +20,7 @@ import {
   type Tone,
 } from "./auditReportFormat";
 import { Facts, RowButton, Section, SeverityCount, TwoColumns } from "./parts";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 
 const HEALTH: Array<
   [key: keyof NonNullable<ReportOverview["health"]>, label: string, tone: Tone]
@@ -312,10 +313,10 @@ function About({ data }: { data: AuditResultsData }) {
     <Section title="About this audit">
       <Facts
         rows={[
-          ["Started", formatStartedAt(audit.startedAt)],
+          ["Started", formatDayTime(audit.startedAt)],
           [
             "Finished",
-            audit.completedAt ? formatStartedAt(audit.completedAt) : "–",
+            audit.completedAt ? formatDayTime(audit.completedAt) : "–",
           ],
           ["Start page", audit.startUrl],
           [

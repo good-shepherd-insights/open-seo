@@ -14,10 +14,7 @@ import {
   AttestationDialog,
   WillWont,
 } from "@/client/features/google-writes/AttestationDialog";
-import {
-  formatWhen,
-  useWriteGrant,
-} from "@/client/features/google-writes/useWriteGrant";
+import { useWriteGrant } from "@/client/features/google-writes/useWriteGrant";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   checkIndexingSubmit,
@@ -27,6 +24,8 @@ import {
 import { PRODUCT_NAME } from "@/shared/branding";
 import { GOOGLE_WRITE_ATTESTATIONS } from "@/shared/gsc";
 import { Facts, Section } from "./parts";
+import { keepTimeWithAmPm } from "@/shared/format";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 
 const NOT_OFFERED = "Not offered: no job posting or live video on this page";
 
@@ -35,10 +34,12 @@ type Outcome =
   | Awaited<ReturnType<typeof publishIndexingUrl>>;
 
 const timeOf = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  keepTimeWithAmPm(
+    new Date(iso).toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+  );
 
 /**
  * Indexing API "Submit to Google" for one audited page. Offered only when the
@@ -224,15 +225,15 @@ function Eligible({
             Sent today at {timeOf(sent.sentAt)}. Google decides when to visit
             the page again.
             {sent.googleReceivedAt
-              ? ` Google’s record shows it at ${formatWhen(sent.googleReceivedAt)}.`
+              ? ` Google’s record shows it at ${formatDayTime(sent.googleReceivedAt)}.`
               : ""}
           </p>
         </div>
       ) : null}
       {locked && last ? (
         <p role="status" className="text-sm text-(--body)">
-          {sent ? "" : `Already sent at ${formatWhen(last.sentAt)}. `}You can
-          send again at {formatWhen(last.nextAt)}.
+          {sent ? "" : `Already sent at ${formatDayTime(last.sentAt)}. `}You can
+          send again at {formatDayTime(last.nextAt)}.
         </p>
       ) : null}
       {removed ? (
@@ -265,7 +266,7 @@ function Eligible({
           ],
           [
             "Last sent",
-            last ? formatWhen(last.sentAt) : "Not sent yet",
+            last ? formatDayTime(last.sentAt) : "Not sent yet",
             last ? "ok" : "muted",
           ],
         ]}

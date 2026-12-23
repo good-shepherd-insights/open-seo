@@ -6,6 +6,7 @@ import { EmptyState } from "@/client/components/EmptyState";
 import { QueryState } from "@/client/components/QueryState";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { useBillingUsage } from "@/client/features/billing/useBillingUsage";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 import { formatUsd, formatUsdCents } from "@/shared/billing";
 
 /** The billing Usage tab: the last 30 days by day, feature and project,
@@ -82,12 +83,7 @@ function Charges({ charges }: { charges: BillingUsageData["charges"] }) {
               </p>
             )}
             <p className="text-xs text-muted-foreground">
-              {new Date(charge.at).toLocaleString("en-US", {
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })}
+              {formatDayTime(charge.at)}
             </p>
           </li>
         ))}

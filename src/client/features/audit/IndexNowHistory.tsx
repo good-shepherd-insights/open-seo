@@ -12,13 +12,13 @@ import {
 } from "@/client/components/ui/table";
 import { CardTable } from "@/client/features/dashboard/cardParts";
 import { STACK } from "@/client/components/table/stacked";
-import { formatWhen } from "@/client/features/google-writes/useWriteGrant";
 import { getIndexNowHistory } from "@/serverFunctions/indexnow";
 import { PRODUCT_NAME } from "@/shared/branding";
 import type {
   IndexNowSource,
   IndexNowSubmissionState,
 } from "@/shared/indexnow";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 
 export const BING_INDEXNOW_URL = "https://www.bing.com/webmasters/indexnow";
 
@@ -46,7 +46,7 @@ function outcomeWords(
       return ["Not sent: pages not on this site", "destructive"];
     case "rate_limited":
       return [
-        `Not sent: too many sends, opens again at ${retryAt ? formatWhen(retryAt) : "a later time"}`,
+        `Not sent: too many sends, opens again at ${retryAt ? formatDayTime(retryAt) : "a later time"}`,
         "warning",
       ];
     case "unreachable":
@@ -105,7 +105,7 @@ export function IndexNowHistory({ projectId }: { projectId: string }) {
                 return (
                   <TableRow key={row.id}>
                     <TableCell className={cell}>
-                      {formatWhen(row.createdAt)}
+                      {formatDayTime(row.createdAt)}
                       {/* Phones: the values stack under the date instead of scrolling sideways. */}
                       <dl className={STACK.sm.list}>
                         <dt>Pages</dt>

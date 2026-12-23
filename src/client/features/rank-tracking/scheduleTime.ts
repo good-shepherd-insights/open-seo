@@ -75,10 +75,12 @@ export function describeSchedule(
   time: LocalScheduleTime,
 ): string {
   const date = nextLocalOccurrence(time);
-  const localTime = date.toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const localTime = keepTimeWithAmPm(
+    date.toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+  );
   const utcTime = date.toLocaleTimeString("en-GB", {
     timeZone: "UTC",
     hour: "2-digit",

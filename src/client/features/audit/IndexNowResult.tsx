@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
-import { formatWhen } from "@/client/features/google-writes/useWriteGrant";
 import type { submitIndexNowUrls } from "@/serverFunctions/indexnow";
 import { PRODUCT_NAME } from "@/shared/branding";
 import { INDEXNOW_MAX_HOSTS } from "@/shared/indexnow";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 
 type SubmitResult = Awaited<ReturnType<typeof submitIndexNowUrls>>;
 type HostResult = SubmitResult["hosts"][number];
@@ -22,7 +22,7 @@ const LEFT_OUT_WORDS = {
 /** Title, what happened, what to do next, and the panel's colour. */
 function hostOutcome(result: HostResult, at: string, domain: string) {
   const sent = plural(result.urlCount);
-  const retry = result.retryAt ? formatWhen(result.retryAt) : "later";
+  const retry = result.retryAt ? formatDayTime(result.retryAt) : "later";
   switch (result.status) {
     case "received":
       return {

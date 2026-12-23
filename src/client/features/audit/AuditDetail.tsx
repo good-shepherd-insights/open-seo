@@ -34,14 +34,13 @@ import {
 import {
   extractHostname,
   extractPathname,
-  formatStartedAt,
   HttpStatusBadge,
   StatusBadge,
 } from "@/client/features/audit/shared";
 import { formatCount } from "@/shared/format";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { AuditStatus } from "@/shared/audit-status";
-import { formatRunTime } from "@/client/lib/db-timestamp";
+import { formatDayTime, formatRunTime } from "@/client/lib/db-timestamp";
 
 export function AuditDetail({
   projectId,
@@ -146,7 +145,7 @@ export function AuditDetail({
               {!isRunning && <StatusBadge status={status.status} />}
             </div>
             <p className="text-sm text-muted-foreground">
-              Site audit &middot; Started {formatStartedAt(status.startedAt)}
+              Site audit &middot; Started {formatDayTime(status.startedAt)}
             </p>
           </div>
         </div>

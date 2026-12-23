@@ -4,16 +4,6 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { startGoogleWriteGrant } from "@/serverFunctions/googleWrites";
 import type { GoogleWriteKind } from "@/shared/gsc";
 
-/** "Dec 14, 3:05 PM", in the viewer's time zone. */
-export function formatWhen(iso: string) {
-  return new Date(iso).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
 /**
  * Sends the user to Google's permission screen for one more permission on
  * the Search Console connection, and back to this page afterwards.

@@ -13,9 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import { formatWhen } from "@/client/features/google-writes/useWriteGrant";
 import { listGscSitemaps } from "@/serverFunctions/googleWrites";
 import { PRODUCT_NAME } from "@/shared/branding";
+import { formatDayTime } from "@/client/lib/db-timestamp";
 
 type SitemapRow = Extract<
   Awaited<ReturnType<typeof listGscSitemaps>>,
@@ -98,7 +98,7 @@ export function SitemapsTable({
                 </TableCell>
                 <TableCell className={cell}>
                   <Badge variant="warning">
-                    Sent {formatWhen(sentRow.sentAt)}, waiting for Google
+                    Sent {formatDayTime(sentRow.sentAt)}, waiting for Google
                   </Badge>
                 </TableCell>
                 <TableCell
@@ -144,7 +144,7 @@ export function SitemapsTable({
                       </TableCell>
                       <TableCell className={cn(cell, "text-muted-foreground")}>
                         {row.lastDownloaded
-                          ? formatWhen(row.lastDownloaded)
+                          ? formatDayTime(row.lastDownloaded)
                           : "Not yet"}
                       </TableCell>
                       <TableCell

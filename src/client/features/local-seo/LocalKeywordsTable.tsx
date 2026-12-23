@@ -10,7 +10,7 @@ import { cn } from "cn";
 import { RANK_TRACKING_HEADER_CLASS } from "@/client/features/rank-tracking/RankTrackingColumns";
 import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
 import type { getLocalTracker } from "@/serverFunctions/local-seo";
-import { formatRunTime } from "@/client/lib/db-timestamp";
+import { formatDayTime, formatRunTime } from "@/client/lib/db-timestamp";
 
 type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
 type KeywordRow = TrackerData["keywords"][number] & {
@@ -93,13 +93,6 @@ export function LocalKeywordsTable({
       // Newest first, right after the keyword: the latest check is in view before any scroll.
       (a, b) => b.createdAt.localeCompare(a.createdAt),
     );
-    const checkLabel = (createdAt: string) =>
-      new Date(createdAt).toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      });
     // One check's average rank for a keyword: a column on wide screens, a stacked line on phones.
     const scanCell = (row: KeywordRow, check: (typeof checks)[number]) => {
       const scan = scans.find(
@@ -191,7 +184,7 @@ export function LocalKeywordsTable({
               >
                 {doneChecks.map((check) => (
                   <Fragment key={check.id}>
-                    <dt>{checkLabel(check.createdAt)}</dt>
+                    <dt>{formatDayTime(check.createdAt)}</dt>
                     <dd>{scanCell(row.original, check)}</dd>
                   </Fragment>
                 ))}
@@ -204,7 +197,7 @@ export function LocalKeywordsTable({
             id: check.id,
             header: () => (
               <span title={formatRunTime(check.createdAt)}>
-                {checkLabel(check.createdAt)}
+                {formatDayTime(check.createdAt)}
               </span>
             ),
             meta: {

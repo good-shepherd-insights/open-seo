@@ -1,3 +1,5 @@
+import { keepTimeWithAmPm } from "@/shared/format";
+
 /**
  * Parses a timestamp read from either database. Postgres stores ISO-8601 with
  * a trailing Z. SQLite's current_timestamp is UTC as "YYYY-MM-DD HH:MM:SS"
@@ -31,12 +33,22 @@ function formatStored(
       : new Date(timestamp);
   if (Number.isNaN(date.getTime()))
     return typeof timestamp === "string" ? timestamp : "Invalid Date";
-  return date.toLocaleString(undefined, options);
+  const text = date.toLocaleString(undefined, options);
+  return options.hour ? keepTimeWithAmPm(text) : text;
 }
 
 /** A stored run's date, e.g. "Nov 21, 2026". */
 export const formatRunDay = (timestamp: string | number | Date) =>
   formatStored(timestamp, { month: "short", day: "numeric", year: "numeric" });
+
+/** A stored time without the year, e.g. "Dec 14, 3:05 PM". */
+export const formatDayTime = (timestamp: string | number) =>
+  formatStored(timestamp, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 /** A stored run's date and time, e.g. "Nov 23, 2026, 3:04 PM". */
 export const formatRunTime = (timestamp: string | number) =>
