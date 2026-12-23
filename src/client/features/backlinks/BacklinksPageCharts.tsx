@@ -13,11 +13,8 @@ import {
   type ChartConfig,
 } from "@/client/components/ui/chart";
 import type { BacklinksOverviewData } from "./backlinksPageTypes";
-import {
-  formatCompactDate,
-  formatMonthLabel,
-  formatTooltipValue,
-} from "./backlinksPageUtils";
+import { formatMonthLabel } from "@/shared/format";
+import { formatCompactDate, formatTooltipValue } from "./backlinksPageUtils";
 
 const trendChartConfig = {
   backlinks: { label: "Backlinks", color: "#2563eb" },

@@ -12,6 +12,7 @@ import {
   type ChartConfig,
 } from "@/client/components/ui/chart";
 import { formatCount } from "@/client/features/ai-search/platformLabels";
+import { formatMonthLabel } from "@/shared/format";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 type Props = {
@@ -39,11 +40,18 @@ export function BrandLookupMentionTrendCard({ result }: Props) {
         margin={{ top: 12, right: 12, bottom: 4, left: 0 }}
       >
         <ChartGrid />
-        <ChartXAxis dataKey="label" />
-        <ChartYAxis allowDecimals={false} />
+        <ChartXAxis dataKey="label" tickFormatter={formatMonthLabel} />
+        <ChartYAxis
+          allowDecimals={false}
+          tickFormatter={formatCount}
+          width="auto"
+        />
         <ChartTooltip
           content={
             <ChartTooltipContent
+              labelFormatter={(label: unknown) =>
+                typeof label === "string" ? formatMonthLabel(label) : ""
+              }
               valueFormatter={(value) => formatCount(Number(value))}
             />
           }

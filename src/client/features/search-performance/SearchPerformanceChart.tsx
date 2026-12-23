@@ -255,6 +255,7 @@ export function SearchPerformanceChart({
               tickFormatter={(value: number) =>
                 formatAxisTick(metric.key, value)
               }
+              width="auto"
             />
           ))}
           <ChartTooltip

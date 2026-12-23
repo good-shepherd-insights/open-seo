@@ -3,7 +3,6 @@ import {
   hidesSpam,
   includeSpamParam,
   formatCompactDate,
-  formatMonthLabel,
   truncateMiddle,
 } from "./backlinksPageUtils";
 
@@ -34,17 +33,6 @@ describe("formatCompactDate", () => {
         month: "short",
         day: "numeric",
         year: "numeric",
-      }),
-    );
-  });
-});
-
-describe("formatMonthLabel", () => {
-  it("labels the month it was given", () => {
-    expect(formatMonthLabel("2026-03-01")).toBe(
-      new Date(2026, 2, 1).toLocaleDateString(undefined, {
-        month: "short",
-        year: "2-digit",
       }),
     );
   });

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import {
   formatCompactDate,
-  formatMonthLabel,
   formatNumber,
 } from "@/client/features/backlinks/backlinksPageUtils";
+import { formatMonthLabel } from "@/shared/format";
 
 const compact = new Intl.NumberFormat(undefined, { notation: "compact" });
 

@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { span } from "./format";
+import { describe, expect, it } from "vitest";
+import { formatMonthLabel, span } from "./format";
 
 it("gives a range inside one year the year once", () => {
   expect(
@@ -13,4 +13,15 @@ it("gives each end of a range across a year end its own year", () => {
     span({ from: "2026-12-20", to: "2027-01-16" }),
     "range across a year end",
   ).toBe("Dec 20, 2026 to Jan 16, 2027");
+});
+
+describe("formatMonthLabel", () => {
+  it("labels the month it was given", () => {
+    expect(formatMonthLabel("2026-03-01")).toBe(
+      new Date(2026, 2, 1).toLocaleDateString(undefined, {
+        month: "short",
+        year: "2-digit",
+      }),
+    );
+  });
 });
