@@ -73,7 +73,15 @@ export function AreaTrendChart({
           </linearGradient>
         </defs>
         <ChartGrid />
-        <ChartXAxis dataKey="month" minTickGap={5} />
+        {/* Every Nth month from the first, so the step stays even; the default
+            (preserveEnd) skips unevenly and drops the first month. The padding
+            lets the first and last month labels fit inside the chart. */}
+        <ChartXAxis
+          dataKey="month"
+          minTickGap={5}
+          interval="equidistantPreserveStart"
+          padding={{ left: 12, right: 12 }}
+        />
         <ChartYAxis
           tickFormatter={(value: number | string) =>
             formatCompactNumber(Number(value))
