@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   Bar,
   Facts,
+  phoneCells,
+  phoneCss,
   Sheet,
   SheetBrand,
 } from "@/client/components/PrintDocument";
@@ -18,6 +20,49 @@ const day = (iso: string, month: "short" | "long") =>
     day: "numeric",
     year: "numeric",
   });
+
+/** Column heads, one list for the table and its phone labels: "~" first marks a right-aligned column. */
+const KEYWORD_HEADS: [string, CSSProperties][] = [
+  ["Keyword", { width: "22%" }],
+  ["~Position", { width: "8%" }],
+  ["~Searches a month", { width: "10%" }],
+  ["~Traffic", { width: "8%" }],
+  ["~Cost per click", { width: "9%" }],
+  ["~Difficulty", { width: "9%" }],
+  ["Page", { width: "34%", paddingLeft: 12 }],
+];
+const PAGE_HEADS: [string, CSSProperties?][] = [
+  ["Page", { width: "52%" }],
+  ["~Traffic"],
+  ["~Share of traffic"],
+  ["~Keywords"],
+];
+
+const heads = (list: [string, CSSProperties?][]) => (
+  <thead>
+    <tr>
+      {list.map(([head, style]) => (
+        <th
+          key={head}
+          className={head.startsWith("~") ? "r" : undefined}
+          style={style}
+        >
+          {head.replace(/^~/, "")}
+        </th>
+      ))}
+    </tr>
+  </thead>
+);
+
+// Phones: the audit report's phone layout (PrintDocument), plus what this
+// report differs in. Its row names are plain cells, so the first cell takes the
+// name's place (line, size, no label); a page address takes a whole line.
+// Tiles pair up only while both numbers fit; a tile alone fills its row.
+const PHONE_CSS = phoneCss(
+  `${phoneCells("kw", KEYWORD_HEADS, ["Page"])}${phoneCells("pg", PAGE_HEADS, [])}
+.wp-doc :is(.kw,.pg) td:first-child{flex-basis:100%;order:-2;font-size:15px;line-height:1.35;font-weight:500}.wp-doc :is(.kw,.pg) td:first-child::before{content:none}
+.wp-doc .kw td.mut{color:#444}.wp-doc .kp{display:flex;flex-wrap:wrap}.wp-doc .kp>.tile{flex:1 1 calc(50% - 5px);min-width:min-content}`,
+);
 
 /**
  * A site's Domain Overview on two US Letter pages: its numbers and top
@@ -59,6 +104,7 @@ export function DomainOverviewReportDocument({
 
   return (
     <>
+      <style>{PHONE_CSS}</style>
       {sheet(
         "Overview",
         1,
@@ -100,28 +146,8 @@ export function DomainOverviewReportDocument({
               ) : null}
             </div>
             {keywords.length ? (
-              <table className="tb">
-                <thead>
-                  <tr>
-                    <th style={{ width: "22%" }}>Keyword</th>
-                    <th className="r" style={{ width: "8%" }}>
-                      Position
-                    </th>
-                    <th className="r" style={{ width: "10%" }}>
-                      Searches a month
-                    </th>
-                    <th className="r" style={{ width: "8%" }}>
-                      Traffic
-                    </th>
-                    <th className="r" style={{ width: "9%" }}>
-                      Cost per click
-                    </th>
-                    <th className="r" style={{ width: "9%" }}>
-                      Difficulty
-                    </th>
-                    <th style={{ width: "34%", paddingLeft: 12 }}>Page</th>
-                  </tr>
-                </thead>
+              <table className="tb kw">
+                {heads(KEYWORD_HEADS)}
                 <tbody>
                   {keywords.map((row) => (
                     <tr key={row.keyword}>
@@ -191,15 +217,8 @@ export function DomainOverviewReportDocument({
                     Top {pages.length} of {num(data.pagesTotal)} by traffic
                   </span>
                 </div>
-                <table className="tb">
-                  <thead>
-                    <tr>
-                      <th style={{ width: "52%" }}>Page</th>
-                      <th className="r">Traffic</th>
-                      <th className="r">Share of traffic</th>
-                      <th className="r">Keywords</th>
-                    </tr>
-                  </thead>
+                <table className="tb pg">
+                  {heads(PAGE_HEADS)}
                   <tbody>
                     {pages.map((row) => (
                       <tr key={row.page}>

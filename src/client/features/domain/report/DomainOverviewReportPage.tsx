@@ -47,6 +47,7 @@ export function DomainOverviewReportPage({
         ) : null
       }
       prepareShare={() => prepareDomainOverviewShare({ data: request })}
+      phoneFullWidth
     />
   );
 }
