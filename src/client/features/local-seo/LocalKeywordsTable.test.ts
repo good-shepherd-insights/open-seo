@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { STACK } from "@/client/components/table/stacked";
 import { LocalScanStatus } from "@/shared/local-seo";
 import { LocalKeywordsTable } from "./LocalKeywordsTable";
 
@@ -70,6 +71,46 @@ describe("LocalKeywordsTable", () => {
     expect(labels, "stacked check labels").toEqual(["Feb 15", "Jan 15"]);
     expect(markup, "labels on one line").toContain(
       "grid-cols-[auto_1fr] whitespace-nowrap",
+    );
+    const checkHeaders = [
+      ...markup.matchAll(/<th[^>]*class="([^"]*)"[^>]*>(.*?)<\/th>/g),
+    ].filter((m) => /Jan 15|Feb 15/.test(m[2]));
+    expect(
+      checkHeaders.map((m) => m[1].includes(STACK.sm.column)),
+      "check columns show from sm, where the stacked list hides",
+    ).toEqual([true, true]);
+  });
+
+  it("stacks a keyword's latest values under it below md", () => {
+    const markup = renderToStaticMarkup(
+      createElement(LocalKeywordsTable, {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the fields the table reads
+        data: {
+          keywords: [{ id: "k1", keyword: "plumber annapolis md" }],
+          scans: [],
+          checks: [],
+        } as unknown as Data,
+        history: false,
+        onSelect: () => {},
+        onManage: () => {},
+      }),
+    );
+
+    for (const name of [
+      "Avg. rank",
+      "Top-3 coverage",
+      "Points found",
+      "Last checked",
+    ]) {
+      const th = [
+        ...markup.matchAll(/<th[^>]*class="([^"]*)"[^>]*>(.*?)<\/th>/g),
+      ].find((m) => m[2].includes(name));
+      expect(th?.[1], `${name} column hides below md`).toContain(
+        STACK.md.column,
+      );
+    }
+    expect(markup, "stacked list shows below md").toMatch(
+      /<dl class="[^"]*md:hidden[^"]*">/,
     );
   });
 });

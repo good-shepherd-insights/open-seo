@@ -149,7 +149,8 @@ export function LocalKeywordsTable({
       cell: (context) => (
         <>
           {keywordButton(context.row.original.id, context.row.original.keyword)}
-          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs font-normal text-muted-foreground sm:hidden">
+          {/* Not STACK.md.list: its 6rem label column, row gap and baseline alignment would change this list's layout. */}
+          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs font-normal text-muted-foreground md:hidden">
             <dt>Avg. rank</dt>
             <dd className="tabular-nums">
               {averageRankText(context.row.original)}
@@ -306,6 +307,8 @@ export function LocalKeywordsTable({
       table={table}
       // The tracker card already frames the table.
       className="rounded-none border-0"
+      // The latest values need more width than the history checks.
+      stackAt={history ? "sm" : "md"}
       activeRowId={selectedKeywordId}
       onRowClick={(row) => onSelect(row.id)}
       empty={{
