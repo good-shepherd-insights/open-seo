@@ -54,8 +54,8 @@ import { Skeleton } from "@/client/components/ui/skeleton";
 import { useDebouncedDraft } from "@/client/hooks/useDebouncedDraft";
 import type { RankTrackingListSearch } from "@/types/schemas/rank-tracking-search";
 import { QueryError } from "@/client/components/QueryState";
-import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 
 type ConfigSummary = Awaited<
   ReturnType<typeof getRankTrackingConfigSummaries>
@@ -321,10 +321,7 @@ function DomainRow({
           {summary.lastRunCompletedAt && (
             <>
               {" "}
-              &middot; Last:{" "}
-              {parseDbTimestamp(
-                summary.lastRunCompletedAt,
-              ).toLocaleDateString()}
+              &middot; Last: {formatRunDay(summary.lastRunCompletedAt)}
               {summary.lastRunIncomplete && (
                 <Tooltip>
                   <TooltipTrigger

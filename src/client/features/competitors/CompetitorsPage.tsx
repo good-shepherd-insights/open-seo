@@ -42,9 +42,9 @@ import {
 import {
   cardOpenToolClass,
   CardTable,
-  formatRunDay,
   openToolClass,
 } from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 import { STACK } from "@/client/components/table/stacked";
 import { formatNumber } from "@/client/features/keywords/utils";
 import { useContextUpdate } from "@/client/features/projects/project-context/shared";

@@ -12,7 +12,7 @@ import {
   listCrawlerCredentials,
 } from "@/serverFunctions/crawlerAccess";
 import { isCrawlerAccessExpired } from "@/shared/crawler-access";
-import { formatRunDay } from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 import { STACK } from "@/client/components/table/stacked";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";

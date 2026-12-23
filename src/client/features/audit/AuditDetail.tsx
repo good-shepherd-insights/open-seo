@@ -40,6 +40,7 @@ import {
 } from "@/client/features/audit/shared";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { AuditStatus } from "@/shared/audit-status";
+import { formatRunTime } from "@/client/lib/db-timestamp";
 
 export function AuditDetail({
   projectId,
@@ -270,7 +271,7 @@ function ProgressCard({
               Crawled Pages ({crawledUrls.length})
             </CardTitle>
             <CardAction className="text-xs text-muted-foreground">
-              Updated {new Date(crawledUrls[0].crawledAt).toLocaleTimeString()}
+              Updated {formatRunTime(crawledUrls[0].crawledAt)}
             </CardAction>
           </CardHeader>
           <CardContent className="max-h-[400px] overflow-y-auto">

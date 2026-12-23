@@ -23,15 +23,13 @@ import {
 } from "@/client/features/keywords/utils";
 import {
   CardTable,
-  formatRunDay,
-  formatRunTime,
   LastRunLine,
   cardOpenToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
+import { formatRunDay, formatRunTime } from "@/client/lib/db-timestamp";
 import { STACK } from "@/client/components/table/stacked";
 import { distanceUnitQueryOptions } from "@/client/features/settings/distanceUnitQueries";
-import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { formatDistance } from "@/shared/distance-unit";
 import { LOCATIONS } from "@/shared/keyword-locations";
 import { LocalPointStatus } from "@/shared/local-seo";
@@ -397,7 +395,7 @@ export function LocalSeoCard({ projectId }: { projectId: string }) {
 }
 
 const formatShortDate = (timestamp: string | null) =>
-  timestamp ? parseDbTimestamp(timestamp).toLocaleDateString() : "-";
+  timestamp ? formatRunDay(timestamp) : "-";
 
 export function SavedKeywordsCard({ projectId }: { projectId: string }) {
   const query = useQuery({

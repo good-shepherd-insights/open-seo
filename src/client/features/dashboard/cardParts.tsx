@@ -75,35 +75,6 @@ export function formatDay(timestamp: string): string {
   });
 }
 
-/** A stored run's date, e.g. "Nov 21, 2026". Numbers are epoch milliseconds. */
-export function formatRunDay(timestamp: string | number | Date): string {
-  const date =
-    typeof timestamp === "string"
-      ? parseDbTimestamp(timestamp)
-      : new Date(timestamp);
-  // Invalid: a string shows as given; a Date or number shows what toLocaleDateString always showed.
-  if (Number.isNaN(date.getTime()))
-    return typeof timestamp === "string" ? timestamp : "Invalid Date";
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-/** A stored run's date and time, e.g. "Nov 23, 2026, 3:04 PM". */
-export function formatRunTime(timestamp: string): string {
-  const date = parseDbTimestamp(timestamp);
-  if (Number.isNaN(date.getTime())) return timestamp;
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
 /** The line under a card's title: when its tool last ran, and on what. */
 export function LastRunLine({
   parts,

@@ -45,6 +45,7 @@ import {
 import {
   formatExportTimestamp,
   parseDbTimestamp,
+  formatRunDay,
 } from "@/client/lib/db-timestamp";
 
 const DEVICE_STYLE: Record<
@@ -277,9 +278,7 @@ export function KeywordTrendModal({
                         return (
                           <TableRow key={`${r.device}-${r.checkedAt}-${idx}`}>
                             <TableCell className="text-xs whitespace-nowrap">
-                              {parseDbTimestamp(
-                                r.checkedAt,
-                              ).toLocaleDateString()}
+                              {formatRunDay(r.checkedAt)}
                             </TableCell>
                             {devices.length > 1 && (
                               <TableCell className="text-xs">

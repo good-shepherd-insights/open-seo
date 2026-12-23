@@ -23,6 +23,7 @@ import { LighthouseIssuesSummary } from "./LighthouseIssuesSummary";
 import { categoryLabel } from "./utils";
 import { categoryTabs } from "./types";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
+import { formatRunTime } from "@/client/lib/db-timestamp";
 
 export function LighthouseIssuesHeader({
   onBack,
@@ -48,7 +49,7 @@ export function LighthouseIssuesHeader({
         <BackButton onClick={onBack}>Site Audit</BackButton>
         <span className="text-xs text-muted-foreground">
           {scannedAt
-            ? `Scanned ${new Date(scannedAt).toLocaleString()}`
+            ? `Scanned ${formatRunTime(scannedAt)}`
             : isLoading
               ? "Reading latest issues..."
               : null}

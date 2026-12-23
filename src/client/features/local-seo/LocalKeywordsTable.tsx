@@ -8,6 +8,7 @@ import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { RANK_TRACKING_HEADER_CLASS } from "@/client/features/rank-tracking/RankTrackingColumns";
 import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
 import type { getLocalTracker } from "@/serverFunctions/local-seo";
+import { formatRunTime } from "@/client/lib/db-timestamp";
 
 type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
 type KeywordRow = TrackerData["keywords"][number] & {
@@ -138,7 +139,7 @@ export function LocalKeywordsTable({
           (check): ColumnDef<KeywordRow> => ({
             id: check.id,
             header: () => (
-              <span title={new Date(check.createdAt).toLocaleString()}>
+              <span title={formatRunTime(check.createdAt)}>
                 {new Date(check.createdAt).toLocaleString(undefined, {
                   month: "short",
                   day: "numeric",
@@ -164,7 +165,7 @@ export function LocalKeywordsTable({
                   type="button"
                   className="tabular-nums text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:underline aria-pressed:decoration-solid aria-pressed:decoration-2"
                   aria-pressed={scan.id === selectedScanId}
-                  title={`View map for ${row.original.keyword}, ${new Date(check.createdAt).toLocaleString()}`}
+                  title={`View map for ${row.original.keyword}, ${formatRunTime(check.createdAt)}`}
                   onClick={(event) => {
                     event.stopPropagation();
                     onSelect(row.id, scan.id);
@@ -293,7 +294,7 @@ function LastChecked({ scan }: { scan: KeywordRow["latest"] }) {
   if (!scan) return <Badge variant="secondary">Not checked</Badge>;
   return (
     <span className="flex flex-wrap items-center gap-2">
-      {new Date(scan.createdAt).toLocaleString()}
+      {formatRunTime(scan.createdAt)}
       {scan.status !== LocalScanStatus.Completed && (
         <Badge
           variant={

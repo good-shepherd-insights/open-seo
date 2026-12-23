@@ -42,6 +42,7 @@ import {
   removeAgentWallet,
   renameAgentWallet,
 } from "@/serverFunctions/agentWallets";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 
 type AgentWallet = Awaited<ReturnType<typeof listAgentWallets>>[number];
 
@@ -152,12 +153,12 @@ export function AgentWalletSettings() {
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {wallet.lastUsedAt
-                          ? new Date(wallet.lastUsedAt).toLocaleDateString()
+                          ? formatRunDay(wallet.lastUsedAt)
                           : "Never"}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {wallet.expiresAt
-                          ? new Date(wallet.expiresAt).toLocaleDateString()
+                          ? formatRunDay(wallet.expiresAt)
                           : "Never"}
                       </TableCell>
                       <TableCell>

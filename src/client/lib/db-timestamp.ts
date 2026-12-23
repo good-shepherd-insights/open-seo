@@ -18,3 +18,32 @@ export function formatExportTimestamp(value: string): string {
   if (Number.isNaN(date.getTime())) return "";
   return date.toISOString().slice(0, 16).replace("T", " ");
 }
+
+// A stored time in the viewer's locale. A string is read as a database timestamp, a number as epoch milliseconds.
+// Unreadable: a string shows as given; a Date or number shows "Invalid Date", as toLocaleString always did.
+function formatStored(
+  timestamp: string | number | Date,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const date =
+    typeof timestamp === "string"
+      ? parseDbTimestamp(timestamp)
+      : new Date(timestamp);
+  if (Number.isNaN(date.getTime()))
+    return typeof timestamp === "string" ? timestamp : "Invalid Date";
+  return date.toLocaleString(undefined, options);
+}
+
+/** A stored run's date, e.g. "Nov 21, 2026". */
+export const formatRunDay = (timestamp: string | number | Date) =>
+  formatStored(timestamp, { month: "short", day: "numeric", year: "numeric" });
+
+/** A stored run's date and time, e.g. "Nov 23, 2026, 3:04 PM". */
+export const formatRunTime = (timestamp: string | number) =>
+  formatStored(timestamp, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });

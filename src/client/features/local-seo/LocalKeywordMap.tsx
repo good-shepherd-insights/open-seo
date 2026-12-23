@@ -15,6 +15,7 @@ import {
 import { LocalRankGrid, type LocalGridDisplayPoint } from "./LocalRankGrid";
 import { LocalPointResults } from "./LocalPointResults";
 import type { LocalSeoSearch } from "@/types/schemas/local-seo-search";
+import { formatRunTime } from "@/client/lib/db-timestamp";
 
 type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
 
@@ -67,7 +68,7 @@ export function LocalKeywordMap({
           <h3 className="text-sm font-semibold">{keyword.keyword}</h3>
           <div className="text-xs text-muted-foreground">
             {selectedScan ? (
-              `${historical ? "Saved check" : "Latest check"} · ${new Date(selectedScan.createdAt).toLocaleString()}`
+              `${historical ? "Saved check" : "Latest check"} · ${formatRunTime(selectedScan.createdAt)}`
             ) : (
               <Badge variant="secondary">Not checked yet</Badge>
             )}

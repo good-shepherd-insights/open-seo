@@ -20,7 +20,7 @@ import {
 import { AGENT_CONNECTIONS_QUERY_KEY } from "@/client/features/agents/useAgentStatuses";
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { formatRunDay } from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 import {
   listMcpConnections,
   revokeMcpConnection,

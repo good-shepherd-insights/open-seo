@@ -16,6 +16,7 @@ import {
   listAiResearchKeywords,
 } from "@/serverFunctions/ai-visibility";
 import type { AiRun, AiTrackerState } from "@/shared/ai-visibility";
+import { formatRunTime } from "@/client/lib/db-timestamp";
 
 export const aiVisibilityKey = (projectId: string) => [
   "aiVisibility",
@@ -201,7 +202,7 @@ export function AiMatchBadge({
 export function aiDate(value: string | null) {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Unavailable" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "Unavailable" : formatRunTime(value);
 }
 
 export function aiRate(count: number, eligible: number) {

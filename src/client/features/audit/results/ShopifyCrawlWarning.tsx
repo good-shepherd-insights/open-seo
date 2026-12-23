@@ -18,7 +18,7 @@ import { Button } from "@/client/components/ui/button";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
 import { extractHostname } from "@/client/features/audit/shared";
-import { formatRunDay } from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 import { listCrawlerCredentials } from "@/serverFunctions/crawlerAccess";
 import {
   SHOPIFY_CRAWLER_ACCESS_DOC_URL,

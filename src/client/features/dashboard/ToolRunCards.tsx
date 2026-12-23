@@ -32,12 +32,11 @@ import { useKeywordArea } from "@/client/features/keywords/hooks/useKeywordArea"
 import {
   CardTable,
   formatDay,
-  formatRunDay,
-  formatRunTime,
   LastRunLine,
   cardOpenToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
+import { formatRunDay, formatRunTime } from "@/client/lib/db-timestamp";
 import { STACK } from "@/client/components/table/stacked";
 import { LOCATION_OPTIONS } from "@/shared/keyword-locations";
 import {

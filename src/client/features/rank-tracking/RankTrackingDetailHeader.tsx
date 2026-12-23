@@ -23,7 +23,7 @@ import {
   comparePeriodSchema,
   type ComparePeriod,
 } from "@/types/schemas/rank-tracking-search";
-import { parseDbTimestamp } from "@/client/lib/db-timestamp";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 
 const COMPARE_ITEMS: { value: ComparePeriod; label: string }[] = [
   { value: "1d", label: "vs yesterday" },
@@ -90,11 +90,7 @@ export function RankTrackingDetailHeader({
               <> &middot; Next: {formatNextCheck(config.nextCheckAt)}</>
             )}
             {run?.lastCheckedAt && (
-              <>
-                {" "}
-                &middot; Last:{" "}
-                {parseDbTimestamp(run.lastCheckedAt).toLocaleDateString()}
-              </>
+              <> &middot; Last: {formatRunDay(run.lastCheckedAt)}</>
             )}
             {/* Self-hosted has no credits, so it shows no estimate. */}
             {isHostedClientAuthMode() &&

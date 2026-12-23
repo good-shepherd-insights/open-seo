@@ -24,7 +24,7 @@ import {
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { formatRunDay } from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 import { authClient } from "@/lib/auth-client";
 
 import {

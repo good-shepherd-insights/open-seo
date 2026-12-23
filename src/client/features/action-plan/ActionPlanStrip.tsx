@@ -6,7 +6,7 @@ import { Button } from "@/client/components/ui/button";
 import { plural } from "@/client/design/audit/auditReportFormat";
 import { SETUP_STEPS } from "@/client/design/get-started/setupSteps";
 import type { useSetupProgress } from "@/client/design/get-started/useSetupProgress";
-import { formatRunDay } from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { getSavedActionPlan } from "@/serverFunctions/actionPlan";
 import {

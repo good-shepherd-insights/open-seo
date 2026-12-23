@@ -34,7 +34,7 @@ import {
   type ReportListItem,
 } from "@/serverFunctions/reports";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
-import { formatRunDay } from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 import { localDate } from "@/client/features/settings/CreateApiKeyDialog";
 import { isShareLive, sharePath } from "@/shared/report-share";
 import type { ReportMetadata } from "@/types/schemas/reports";

@@ -39,6 +39,7 @@ import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getReport } from "@/serverFunctions/reports";
 import { pageHead } from "@/client/lib/pageHead";
+import { formatRunTime } from "@/client/lib/db-timestamp";
 
 // Expand lives in the URL, not in state, so a refresh (or a link someone
 // pasted) comes back expanded.
@@ -187,7 +188,7 @@ function ReportDetailPage() {
             </div>
             <div className="flex items-baseline gap-1.5">
               <dt className="text-muted-foreground">Updated</dt>
-              <dd title={new Date(report.updatedAt).toLocaleString()}>
+              <dd title={formatRunTime(report.updatedAt)}>
                 {formatRelativeTime(report.updatedAt)}
               </dd>
             </div>

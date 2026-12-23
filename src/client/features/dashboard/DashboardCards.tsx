@@ -24,13 +24,13 @@ import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance"
 import { DateRangeSelect } from "@/client/features/search-performance/SearchPerformanceSelects";
 import {
   CardTable,
-  formatRunDay,
   gscPropertyLabel,
   LastRunLine,
   moreDetailsClass,
   cardOpenToolClass,
   ToolNotRun,
 } from "@/client/features/dashboard/cardParts";
+import { formatRunDay } from "@/client/lib/db-timestamp";
 import {
   MetricRow,
   MetricsSkeleton,

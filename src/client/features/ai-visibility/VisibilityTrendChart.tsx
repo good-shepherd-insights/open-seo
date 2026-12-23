@@ -11,6 +11,7 @@ import {
   type ChartConfig,
 } from "@/client/components/ui/chart";
 import type { AiTrend } from "@/shared/ai-visibility";
+import { formatRunTime } from "@/client/lib/db-timestamp";
 
 export const trendSeries = [
   { key: "mentionRate", label: "Brand mentions", color: "#2563eb" },
@@ -79,7 +80,7 @@ export function VisibilityTrendChart({ trend }: { trend: AiTrend }) {
               labelFormatter={(label) => {
                 const point = data.find((item) => item.time === Number(label));
                 return point
-                  ? `${new Date(point.time).toLocaleString()} · ${point.collected}`
+                  ? `${formatRunTime(point.time)} · ${point.collected}`
                   : "";
               }}
               valueFormatter={(value) => `${String(value)}%`}
