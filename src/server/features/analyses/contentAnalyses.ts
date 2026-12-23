@@ -168,7 +168,7 @@ export async function competingPages(
         title: "Pages competing for the same search",
         columns: [
           { header: "Search" },
-          { header: "Pages and their share" },
+          { header: "Pages and their share", wide: true },
           { header: "Times shown", right: true },
           { header: "Clicks", right: true },
         ],

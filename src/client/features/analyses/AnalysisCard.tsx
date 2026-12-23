@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Fragment } from "react";
+import { cn } from "cn";
 import { Circle } from "lucide-react";
 import { CardShell } from "@/client/components/CardShell";
 import { EmptyState } from "@/client/components/EmptyState";
@@ -12,9 +14,11 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { QueryError } from "@/client/components/QueryState";
+import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
 import { TILE_STRIP, tileClass } from "@/client/components/tiles";
 import { CardTable } from "@/client/features/dashboard/cardParts";
 import { runAnalysis } from "@/serverFunctions/analyses";
+import { keepTimeWithAmPm } from "@/shared/format";
 import { PRODUCT_NAME } from "@/shared/branding";
 import {
   ANALYSES,
@@ -58,7 +62,7 @@ export function AnalysisCard({
   const status = reading
     ? "Reading"
     : query.data
-      ? `Read at ${new Date(query.dataUpdatedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
+      ? `Read at ${keepTimeWithAmPm(new Date(query.dataUpdatedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }))}`
       : "Not read yet";
   const sources = def.needs.map((need) => SOURCES[need]).join(" and ");
 
@@ -197,13 +201,17 @@ function AnalysisResultView({ result }: { result: AnalysisResult }) {
         <section key={table.title} aria-label={table.title}>
           <h3 className="mb-1 text-sm font-medium">{table.title}</h3>
           {table.rows.length ? (
-            <CardTable>
+            /* Below lg only the first cell shows: drop its right padding so the stack reaches the content edge. */
+            <CardTable className="max-lg:[&_td:first-child]:pr-0">
               <TableHeader>
                 <TableRow>
-                  {table.columns.map((column) => (
+                  {table.columns.map((column, columnIndex) => (
                     <TableHead
                       key={column.header}
-                      className={column.right ? "text-right" : undefined}
+                      className={cn(
+                        column.right && "text-right",
+                        columnIndex > 0 && STACK.lg.column,
+                      )}
                     >
                       {column.header}
                     </TableHead>
@@ -216,14 +224,44 @@ function AnalysisResultView({ result }: { result: AnalysisResult }) {
                     {row.map((cell, cellIndex) => (
                       <TableCell
                         key={cellIndex}
-                        className={
+                        className={cn(
                           table.columns[cellIndex]?.right
                             ? "text-right tabular-nums"
-                            : "max-w-[24rem] truncate"
-                        }
-                        title={cell}
+                            : "[overflow-wrap:anywhere]",
+                          cellIndex > 0 && STACK.lg.column,
+                        )}
                       >
                         {cell}
+                        {/* Up to six columns, with a page address and a
+                            reason, don't fit below lg (1024px). */}
+                        {cellIndex === 0 && row.length > 1 ? (
+                          <dl className={STACK.lg.list}>
+                            {table.columns.slice(1).map((column, i) => (
+                              <Fragment key={column.header}>
+                                {/* A wide value gets its own line under a
+                                    full-width label; the rest sit beside theirs. */}
+                                <dt
+                                  className={
+                                    column.wide ? "col-span-2" : undefined
+                                  }
+                                >
+                                  {column.header}
+                                </dt>
+                                <dd
+                                  className={
+                                    column.wide
+                                      ? STACKED_FULL
+                                      : column.right
+                                        ? "tabular-nums"
+                                        : "[overflow-wrap:anywhere]"
+                                  }
+                                >
+                                  {row[i + 1]}
+                                </dd>
+                              </Fragment>
+                            ))}
+                          </dl>
+                        ) : null}
                       </TableCell>
                     ))}
                   </TableRow>

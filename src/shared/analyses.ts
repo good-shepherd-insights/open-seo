@@ -165,7 +165,8 @@ export const analysisBlockType = (id: AnalysisId) => `analysis_${id}` as const;
 
 export type AnalysisTable = {
   title: string;
-  columns: { header: string; right?: boolean }[];
+  /** wide: a long value, such as page addresses, that gets its own full line when the table stacks (not used on the first column, which is always full). */
+  columns: { header: string; right?: boolean; wide?: true }[];
   rows: string[][];
   /** Said in place of rows when there are none. */
   empty: string;
