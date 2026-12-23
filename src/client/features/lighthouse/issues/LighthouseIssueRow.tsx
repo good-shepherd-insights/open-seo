@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { ms } from "@/client/design/audit/auditReportFormat";
 import { TableCell, TableRow } from "@/client/components/ui/table";
+import { STACK } from "@/client/components/table/stacked";
 import { SeverityBadge, severityLabel } from "@/client/features/audit/shared";
 import type { LighthouseIssue } from "./types";
 import { categoryLabel } from "./utils";
@@ -9,6 +10,15 @@ import { categoryLabel } from "./utils";
 export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
   const [open, setOpen] = useState(false);
   const hasDetails = !!(issue.description || issue.items.length > 0);
+  // One markup for the Impact column and its phone entry; a 0 shows nothing, so 0/0 is no impact.
+  const impact =
+    (issue.impactMs ?? 0) > 0 || (issue.impactBytes ?? 0) > 0 ? (
+      <>
+        {issue.impactMs ? formatMs(issue.impactMs) : null}
+        {issue.impactMs && issue.impactBytes ? " / " : null}
+        {issue.impactBytes ? formatBytes(issue.impactBytes) : null}
+      </>
+    ) : null;
 
   return (
     <>
@@ -34,7 +44,7 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
             </span>
           </SeverityBadge>
         </TableCell>
-        <TableCell className="py-3">
+        <TableCell className={`py-3 ${STACK.md.inset}`}>
           <div>
             <p className="font-medium text-sm leading-snug">{issue.title}</p>
             {issue.displayValue ? (
@@ -42,23 +52,38 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
                 {issue.displayValue}
               </p>
             ) : null}
+            {/* Below md, Category, Impact and Score stack under the issue instead of hiding. */}
+            <dl className={STACK.md.list}>
+              <dt>Category</dt>
+              <dd>{categoryLabel(issue.category)}</dd>
+              {impact ? (
+                <>
+                  <dt>Impact</dt>
+                  <dd className="tabular-nums">{impact}</dd>
+                </>
+              ) : null}
+              {issue.score != null ? (
+                <>
+                  <dt>Score</dt>
+                  <dd className="tabular-nums">{issue.score}</dd>
+                </>
+              ) : null}
+            </dl>
           </div>
         </TableCell>
-        <TableCell className="py-3 hidden sm:table-cell">
+        <TableCell className={`py-3 ${STACK.md.column}`}>
           <span className="text-xs text-muted-foreground">
             {categoryLabel(issue.category)}
           </span>
         </TableCell>
-        <TableCell className="py-3 hidden md:table-cell text-right">
-          {issue.impactMs != null || issue.impactBytes != null ? (
+        <TableCell className={`py-3 ${STACK.md.column} text-right`}>
+          {impact ? (
             <span className="text-xs tabular-nums whitespace-nowrap text-muted-foreground">
-              {issue.impactMs ? formatMs(issue.impactMs) : null}
-              {issue.impactMs && issue.impactBytes ? " / " : null}
-              {issue.impactBytes ? formatBytes(issue.impactBytes) : null}
+              {impact}
             </span>
           ) : null}
         </TableCell>
-        <TableCell className="py-3 text-right">
+        <TableCell className={`py-3 ${STACK.md.column} text-right`}>
           {issue.score != null ? (
             <span className="text-xs tabular-nums text-muted-foreground">
               {issue.score}

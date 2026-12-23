@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
+import { STACK } from "@/client/components/table/stacked";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
 import { SeverityBadge, severityLabel } from "@/client/features/audit/shared";
 import type {
@@ -241,12 +242,14 @@ export function LighthouseIssueList({
         <TableRow>
           <TableHead className="w-8" />
           <TableHead className="sm:w-24">Severity</TableHead>
-          <TableHead>Issue</TableHead>
-          <TableHead className="hidden w-28 sm:table-cell">Category</TableHead>
-          <TableHead className="hidden w-28 md:table-cell text-right">
+          <TableHead className={STACK.md.inset}>Issue</TableHead>
+          <TableHead className={`w-28 ${STACK.md.column}`}>Category</TableHead>
+          <TableHead className={`w-28 ${STACK.md.column} text-right`}>
             Impact
           </TableHead>
-          <TableHead className="w-14 text-right">Score</TableHead>
+          <TableHead className={`w-14 ${STACK.md.column} text-right`}>
+            Score
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
