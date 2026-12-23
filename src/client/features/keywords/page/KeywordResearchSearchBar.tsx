@@ -53,8 +53,10 @@ export function KeywordResearchSearchBar({ controller, children }: Props) {
               const rows = getTextareaRows(field.state.value);
 
               return (
-                // Extra lines grow the field.
-                <InputGroup className="bg-card">
+                // Extra or wrapped lines grow the field. h-auto drops h-10, which
+                // theme.css fixes at 44px over the has-[>textarea]:h-auto growth;
+                // min-h-11 keeps that 44px for one line.
+                <InputGroup className="h-auto min-h-11 bg-card">
                   <InputGroupAddon
                     className={rows > 1 ? "self-start pt-3" : undefined}
                   >
