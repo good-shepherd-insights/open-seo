@@ -11,6 +11,8 @@ import { Info, TriangleAlert } from "lucide-react";
 import { Alert, AlertTitle } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Card } from "@/client/components/ui/card";
+import { STACK } from "@/client/components/table/stacked";
+import { cn } from "cn";
 import {
   Tooltip,
   TooltipContent,
@@ -93,7 +95,8 @@ export function BrandLookupResults({ result, projectId }: Props) {
       <div
         className={
           hasTrendData || sov
-            ? "grid gap-3 px-4 pb-4 lg:grid-cols-2"
+            ? // grid-cols-1 is minmax(0, 1fr): an auto column grew past the card on phones.
+              "grid grid-cols-1 gap-3 px-4 pb-4 lg:grid-cols-2"
             : "px-4 pb-4"
         }
       >
@@ -138,7 +141,7 @@ function BrandHeader({ result }: { result: BrandLookupResult }) {
 
 function StatsCard({ result }: { result: BrandLookupResult }) {
   return (
-    <div className="w-full max-w-xl rounded-lg border border-border p-3">
+    <div className="w-full rounded-lg border border-border p-3">
       {result.aggregatesAreDomainLevel && (
         <div className="mb-2">
           <DomainLevelBadge tooltip={DOMAIN_LEVEL_TIP} />
@@ -148,27 +151,27 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
         <TableHeader>
           <TableRow>
             <TableHead>Platform</TableHead>
-            <TableHead className="text-right">
-              <span className="inline-flex items-center gap-1">
-                Mentions
-                <InfoTooltip text="AI answers that mention your brand or cite your website." />
-              </span>
+            <TableHead className={`${STACK.sm.column} text-right`}>
+              {MENTIONS_LABEL}
             </TableHead>
-            <TableHead className="text-right">
-              <span className="inline-flex items-center gap-1">
-                AI search volume
-                <InfoTooltip text="Estimated monthly searches for prompts where your brand appears in AI answers." />
-              </span>
+            <TableHead className={`${STACK.sm.column} text-right`}>
+              {VOLUME_LABEL}
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow className="font-medium">
-            <TableCell>Total</TableCell>
-            <TableCell className="text-right tabular-nums">
+            <TableCell>
+              Total
+              <StackedCounts
+                mentions={result.totalMentions}
+                volume={result.totalAiSearchVolume}
+              />
+            </TableCell>
+            <TableCell className={`${STACK.sm.column} text-right tabular-nums`}>
               {formatCount(result.totalMentions)}
             </TableCell>
-            <TableCell className="text-right tabular-nums">
+            <TableCell className={`${STACK.sm.column} text-right tabular-nums`}>
               {formatCount(result.totalAiSearchVolume)}
             </TableCell>
           </TableRow>
@@ -189,11 +192,19 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
                     </Badge>
                   )}
                 </span>
+                <StackedCounts
+                  mentions={row.status === "error" ? null : row.mentions}
+                  volume={row.status === "error" ? null : row.aiSearchVolume}
+                />
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell
+                className={`${STACK.sm.column} text-right tabular-nums`}
+              >
                 {formatCount(row.status === "error" ? null : row.mentions)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell
+                className={`${STACK.sm.column} text-right tabular-nums`}
+              >
                 {formatCount(
                   row.status === "error" ? null : row.aiSearchVolume,
                 )}
@@ -203,6 +214,39 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+// Each count's label with its tooltip, defined once for the header and the phone list.
+const MENTIONS_LABEL = (
+  <span className="inline-flex items-center gap-1">
+    Mentions
+    <InfoTooltip text="AI answers that mention your brand or cite your website." />
+  </span>
+);
+const VOLUME_LABEL = (
+  <span className="inline-flex items-center gap-1">
+    AI search volume
+    <InfoTooltip text="Estimated monthly searches for prompts where your brand appears in AI answers." />
+  </span>
+);
+
+// Phones: the three columns don't fit at 360, so the counts stack under the platform.
+function StackedCounts({
+  mentions,
+  volume,
+}: {
+  mentions: number | null;
+  volume: number | null;
+}) {
+  return (
+    // Labels size to their text and stay on one line, so the info button sits right after "AI search volume".
+    <dl className={cn(STACK.sm.list, "grid-cols-[auto_1fr] whitespace-nowrap")}>
+      <dt>{MENTIONS_LABEL}</dt>
+      <dd className="tabular-nums">{formatCount(mentions)}</dd>
+      <dt>{VOLUME_LABEL}</dt>
+      <dd className="tabular-nums">{formatCount(volume)}</dd>
+    </dl>
   );
 }
 
