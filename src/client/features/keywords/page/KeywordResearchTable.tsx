@@ -18,6 +18,7 @@ import {
 } from "@/client/features/keywords/components";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
+import { STACK } from "@/client/components/table/stacked";
 import { Spinner } from "@/client/components/ui/spinner";
 import { formatNumber } from "@/client/features/keywords/utils";
 import type { KeywordResearchDisplayRow } from "@/client/features/keywords/groupSharedVolumeRows";
@@ -41,6 +42,8 @@ type Props = {
 };
 
 const keywordColumnHelper = createColumnHelper<KeywordResearchDisplayRow>();
+const decimal = (value: number | null) =>
+  value == null ? "-" : value.toFixed(2);
 
 export function KeywordResearchTable({
   filteredRows,
@@ -82,28 +85,57 @@ export function KeywordResearchTable({
           />
         ),
         cell: ({ row }) => (
-          <div
-            className={`flex min-w-48 items-center gap-1.5 md:min-w-0 ${row.original.parentKeyword ? "pl-4" : ""}`}
-          >
-            <span
-              className={`block min-w-0 whitespace-normal break-words md:truncate ${row.original.parentKeyword ? "font-normal" : "font-medium"}`}
-              title={
-                row.original.parentKeyword
-                  ? `${row.original.keyword}: matching reported volume with ${row.original.parentKeyword}. Shared volumes may overlap.`
-                  : row.original.keyword
-              }
+          <>
+            <div
+              className={`flex min-w-48 items-center gap-1.5 md:min-w-0 ${row.original.parentKeyword ? "pl-4" : ""}`}
             >
-              {row.original.keyword}
-            </span>
-            {row.original.keyword === serpLoadingKeyword ? (
-              <Spinner
-                className="size-3.5 shrink-0 text-muted-foreground"
-                aria-label="Loading SERP results"
-              />
-            ) : null}
-          </div>
+              <span
+                className={`block min-w-0 wrap-anywhere ${row.original.parentKeyword ? "font-normal" : "font-medium"}`}
+                title={
+                  row.original.parentKeyword
+                    ? `${row.original.keyword}: matching reported volume with ${row.original.parentKeyword}. Shared volumes may overlap.`
+                    : undefined
+                }
+              >
+                {row.original.keyword}
+              </span>
+              {row.original.keyword === serpLoadingKeyword ? (
+                <Spinner
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  aria-label="Loading SERP results"
+                />
+              ) : null}
+            </div>
+            {/* Below md the metrics stack under the keyword; a grouped keyword shares its parent's numbers. */}
+            <dl
+              className={`${STACK.md.list} ${row.original.parentKeyword ? "pl-4" : ""}`}
+            >
+              {row.original.parentKeyword ? null : (
+                <>
+                  <dt>Volume</dt>
+                  <dd className="tabular-nums">
+                    {formatNumber(row.original.searchVolume)}
+                  </dd>
+                  <dt>CPC</dt>
+                  <dd className="tabular-nums">{decimal(row.original.cpc)}</dd>
+                  <dt>Comp.</dt>
+                  <dd className="tabular-nums">
+                    {decimal(row.original.competition)}
+                  </dd>
+                </>
+              )}
+              <dt>Score</dt>
+              <dd>
+                <ScoreBadge value={row.original.keywordDifficulty} />
+              </dd>
+              <dt>Intent</dt>
+              <dd>
+                <IntentBadge intent={row.original.intent} />
+              </dd>
+            </dl>
+          </>
         ),
-        // From md, the keyword column takes the free width and truncates, so
+        // From md, the keyword column takes the free width and wraps, so
         // the metric columns stay in view.
         meta: {
           headerClassName: "min-w-48 md:w-full md:max-w-0 md:min-w-0",
@@ -121,6 +153,7 @@ export function KeywordResearchTable({
         cell: ({ row, getValue }) =>
           row.original.parentKeyword ? null : formatNumber(getValue()),
         meta: {
+          hiddenWhenStacked: true,
           headerClassName: "text-right",
           cellClassName:
             "whitespace-nowrap text-right tabular-nums text-muted-foreground",
@@ -135,12 +168,10 @@ export function KeywordResearchTable({
             align="right"
           />
         ),
-        cell: ({ row, getValue }) => {
-          if (row.original.parentKeyword) return null;
-          const value = getValue();
-          return value == null ? "-" : value.toFixed(2);
-        },
+        cell: ({ row, getValue }) =>
+          row.original.parentKeyword ? null : decimal(getValue()),
         meta: {
+          hiddenWhenStacked: true,
           headerClassName: "text-right",
           cellClassName:
             "whitespace-nowrap text-right tabular-nums text-muted-foreground",
@@ -155,12 +186,10 @@ export function KeywordResearchTable({
             align="right"
           />
         ),
-        cell: ({ row, getValue }) => {
-          if (row.original.parentKeyword) return null;
-          const value = getValue();
-          return value == null ? "-" : value.toFixed(2);
-        },
+        cell: ({ row, getValue }) =>
+          row.original.parentKeyword ? null : decimal(getValue()),
         meta: {
+          hiddenWhenStacked: true,
           headerClassName: "text-right",
           cellClassName:
             "whitespace-nowrap text-right tabular-nums text-muted-foreground",
@@ -176,12 +205,19 @@ export function KeywordResearchTable({
           />
         ),
         cell: ({ getValue }) => <ScoreBadge value={getValue()} />,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        meta: {
+          hiddenWhenStacked: true,
+          headerClassName: "text-right",
+          cellClassName: "text-right",
+        },
       }),
       keywordColumnHelper.accessor("intent", {
         header: "Intent",
+        // Not sortable: kept out of the phone sort row.
+        enableSorting: false,
         cell: ({ getValue }) => <IntentBadge intent={getValue()} />,
         meta: {
+          hiddenWhenStacked: true,
           headerClassName: "text-center",
           cellClassName: "whitespace-nowrap text-center",
         },
@@ -214,6 +250,7 @@ export function KeywordResearchTable({
       toolbar={toolbar}
       footer={footer}
       empty={{ title: "No keywords" }}
+      stackAt="md"
       isFiltered={isFiltered}
       onClearFilters={resetFilters}
       onRowClick={(row) => handleRowClick(row.original)}
