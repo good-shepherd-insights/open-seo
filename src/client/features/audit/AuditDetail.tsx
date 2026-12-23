@@ -38,6 +38,7 @@ import {
   HttpStatusBadge,
   StatusBadge,
 } from "@/client/features/audit/shared";
+import { formatCount } from "@/shared/format";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { AuditStatus } from "@/shared/audit-status";
 import { formatRunTime } from "@/client/lib/db-timestamp";
@@ -139,7 +140,7 @@ export function AuditDetail({
           <BackButton onClick={onBack}>All audits</BackButton>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-2xl font-semibold tracking-tight">
+              <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
                 {extractHostname(status.startUrl)}
               </h1>
               {!isRunning && <StatusBadge status={status.status} />}
@@ -252,12 +253,12 @@ function ProgressCard({
           <Progress value={progress}>
             <ProgressLabel className="font-normal">
               {isLighthousePhase
-                ? `${lighthouseDone} / ${status.lighthouseTotal} checks${
+                ? `${formatCount(lighthouseDone)} / ${formatCount(status.lighthouseTotal)} checks${
                     status.lighthouseFailed > 0
-                      ? ` (${status.lighthouseFailed} failed)`
+                      ? ` (${formatCount(status.lighthouseFailed)} failed)`
                       : ""
                   }`
-                : `${status.pagesCrawled} / ${status.pagesTotal} pages`}
+                : `${formatCount(status.pagesCrawled)} / ${formatCount(status.pagesTotal)} pages`}
             </ProgressLabel>
             <ProgressValue />
           </Progress>
@@ -305,24 +306,23 @@ function ProgressRow({
 
   return (
     <div
-      className={`flex items-center justify-between gap-3 px-2 py-1.5 rounded text-sm ${
+      className={`flex items-center gap-2 px-2 py-1.5 rounded text-sm ${
         index === 0
           ? "bg-accent animate-in fade-in slide-in-from-top-1 duration-300"
           : ""
       }`}
     >
-      <div className="flex items-center gap-2 min-w-0 flex-1">
-        <HttpStatusBadge code={entry.statusCode} />
-        <span className="truncate text-(--body)" title={entry.url}>
+      <HttpStatusBadge code={entry.statusCode} />
+      {/* Phones: the title sits under the address text, not under the badge. */}
+      <div className="min-w-0 flex-1 md:flex md:items-center md:gap-3">
+        <span
+          className="block wrap-anywhere text-(--body) md:flex-1"
+          title={entry.url}
+        >
           {pathname}
         </span>
-      </div>
-      <div className="flex items-center gap-3 shrink-0">
         {entry.title && (
-          <span
-            className="text-xs text-muted-foreground truncate max-w-[260px] hidden md:block"
-            title={entry.title}
-          >
+          <span className="block text-xs text-muted-foreground wrap-anywhere md:w-1/2 md:shrink-0">
             {entry.title}
           </span>
         )}

@@ -1,4 +1,4 @@
-/** Thousands separators for a count in server copy: "500,000". */
+/** Thousands separators for a count, in server copy and on screen: "500,000". */
 export const formatCount = (n: number) => n.toLocaleString("en-US");
 
 /** A date as people read it, e.g. "November 16, 2026". */
