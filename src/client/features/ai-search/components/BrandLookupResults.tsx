@@ -121,7 +121,7 @@ function BrandHeader({ result }: { result: BrandLookupResult }) {
   return (
     <section className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-semibold break-all">
+        <h2 className="text-lg font-semibold wrap-anywhere">
           {result.resolvedTarget}
         </h2>
         {result.scope ? (

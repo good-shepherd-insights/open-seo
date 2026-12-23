@@ -42,14 +42,16 @@ export function KeywordOverviewCard({
   return (
     <Card size="sm" className="shrink-0">
       <CardContent className="space-y-3">
-        {/* Phones: the name wraps in full and Ask about this takes its own row. */}
-        <div className="flex items-center gap-2 max-md:flex-wrap">
-          <h2 className="min-w-0 truncate font-semibold max-md:whitespace-normal max-md:wrap-anywhere">
+        {/* The badge and button sit in boxes one line tall, so they stay level with the first line when the keyword wraps; on phones Ask about this takes its own row. */}
+        <div className="flex items-start gap-2 max-md:flex-wrap">
+          <h2 className="min-w-0 font-semibold wrap-anywhere">
             {keyword.keyword}
           </h2>
-          <IntentBadge intent={keyword.intent} />
+          <span className="flex h-lh shrink-0 items-center">
+            <IntentBadge intent={keyword.intent} />
+          </span>
           {analyze.button ? (
-            <span className="ml-auto shrink-0 max-md:basis-full">
+            <span className="ml-auto flex shrink-0 items-center max-md:basis-full md:h-lh">
               {analyze.button}
             </span>
           ) : null}

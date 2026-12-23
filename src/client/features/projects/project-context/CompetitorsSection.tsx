@@ -52,12 +52,10 @@ export function CompetitorsSection({
       onRemove={(item) => update.mutate([{ removeCompetitors: [item.domain] }])}
       renderItem={(item) => (
         <div className="min-w-0 space-y-0.5">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="truncate text-sm font-medium">{item.domain}</span>
+          <div className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
+            <span className="text-sm font-medium">{item.domain}</span>
             {item.name ? (
-              <span className="truncate text-xs text-muted-foreground">
-                {item.name}
-              </span>
+              <span className="text-xs text-muted-foreground">{item.name}</span>
             ) : null}
           </div>
           {item.notes ? (

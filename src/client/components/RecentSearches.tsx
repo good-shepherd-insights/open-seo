@@ -78,12 +78,10 @@ export function RecentSearches<TItem extends { timestamp: number }>({
                   className="size-4 shrink-0 text-muted-foreground"
                   aria-hidden
                 />
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{getTitle(item)}</p>
+                <div className="min-w-0 wrap-anywhere">
+                  <p className="font-medium">{getTitle(item)}</p>
                   {getSubtitle(item) ? (
-                    <p className="truncate text-muted-foreground">
-                      {getSubtitle(item)}
-                    </p>
+                    <p className="text-muted-foreground">{getSubtitle(item)}</p>
                   ) : null}
                 </div>
               </>

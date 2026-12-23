@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Save } from "lucide-react";
+import { cn } from "cn";
 import { QueryState } from "@/client/components/QueryState";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { Button } from "@/client/components/ui/button";
@@ -20,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
+import { STACK } from "@/client/components/table/stacked";
 import { CardTable } from "@/client/features/dashboard/cardParts";
 import { displayKey } from "@/client/features/search-performance/SearchPerformanceChanges";
 import { SearchPerformanceChart } from "@/client/features/search-performance/SearchPerformanceChart";
@@ -99,7 +101,7 @@ function DetailBody({
                       <TableRow>
                         <TableHead>{isQuery ? "Page" : "Query"}</TableHead>
                         <TableHead className="text-right">Clicks</TableHead>
-                        <TableHead className="hidden text-right sm:table-cell">
+                        <TableHead className={`${STACK.sm.column} text-right`}>
                           Impressions
                         </TableHead>
                         <TableHead className="text-right">Position</TableHead>
@@ -109,14 +111,32 @@ function DetailBody({
                       {detail.related.map((row) => (
                         <TableRow key={row.key}>
                           <TableCell className="w-full max-w-0">
-                            <span className="block truncate" title={row.key}>
+                            <span
+                              className="block wrap-anywhere"
+                              title={row.key}
+                            >
                               {displayKey(row.key)}
                             </span>
+                            {/* Phones: impressions stack under the key instead of hiding. */}
+                            {/* A number never splits: the label column gives way instead. */}
+                            <dl
+                              className={cn(
+                                STACK.sm.list,
+                                "grid-cols-[minmax(min-content,6rem)_auto]",
+                              )}
+                            >
+                              <dt>Impressions</dt>
+                              <dd className="whitespace-nowrap tabular-nums">
+                                {formatCount(row.impressions)}
+                              </dd>
+                            </dl>
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
                             {formatCount(row.clicks)}
                           </TableCell>
-                          <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                          <TableCell
+                            className={`${STACK.sm.column} text-right tabular-nums`}
+                          >
                             {formatCount(row.impressions)}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">

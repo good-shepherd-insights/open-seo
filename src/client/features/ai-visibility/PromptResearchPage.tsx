@@ -178,7 +178,8 @@ function KeywordList({ projectId }: { projectId: string }) {
                   })
                 }
               >
-                <TableCell>
+                {/* Wraps in full; long unbroken keywords break too. */}
+                <TableCell className="wrap-anywhere">
                   <Link
                     to="/p/$projectId/ai-visibility/research"
                     params={{ projectId }}

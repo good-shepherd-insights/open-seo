@@ -41,22 +41,21 @@ const columns = [
         ? row.original.domain
         : row.original.title || row.original.url;
       return (
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 wrap-anywhere">
           {link ? (
             <a
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline hover:decoration-2"
-              title={row.original.title}
             >
-              <span className="truncate">{label}</span>
+              <span>{label}</span>
               <ExternalLink className="size-3 shrink-0 opacity-40" />
             </a>
           ) : (
-            <span className="truncate font-medium">{label}</span>
+            <span className="font-medium">{label}</span>
           )}
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {link?.isSite ? row.original.title : row.original.domain}
           </span>
         </div>
@@ -175,19 +174,22 @@ export function SerpAnalysisCard({
             }
           >
             <div className="flex min-w-0 flex-col">
-              <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-                <Globe className="size-3.5 shrink-0" />
+              {/* The globe sits in a line-tall box, so it stays level with the first line when the keyword wraps. */}
+              <h3 className="flex min-w-0 items-start gap-1.5 text-sm font-semibold">
+                <span className="flex h-5 shrink-0 items-center">
+                  <Globe className="size-3.5" />
+                </span>
                 <span className="shrink-0 whitespace-nowrap">
                   SERP Analysis
                 </span>
                 {keyword ? (
-                  <span className="truncate font-normal text-muted-foreground">
+                  <span className="min-w-0 font-normal text-muted-foreground wrap-anywhere">
                     : {keyword}
                   </span>
                 ) : null}
               </h3>
               {hasItems ? (
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground wrap-anywhere">
                   {[
                     `${items.length} organic results`,
                     area,

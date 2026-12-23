@@ -51,7 +51,7 @@ export function ExternalUrlCell({
       target="_blank"
       rel="noreferrer"
     >
-      <span className="truncate">{label}</span>
+      <span className="wrap-anywhere">{label}</span>
       <ExternalLink className="size-3 shrink-0" />
     </a>
   );

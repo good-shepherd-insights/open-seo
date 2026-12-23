@@ -618,10 +618,10 @@ function BlockRow({
           aria-expanded={selected}
           onClick={onSelect}
         >
-          <span className="truncate text-sm font-medium">
+          <span className="text-sm font-medium wrap-anywhere">
             {block.title || def.label}
           </span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground wrap-anywhere">
             {sourceLine(block)}
           </span>
         </button>

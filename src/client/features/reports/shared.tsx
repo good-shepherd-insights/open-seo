@@ -214,9 +214,7 @@ export function ShareReportModal({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="min-w-0 pr-8">
           <DialogTitle>Share</DialogTitle>
-          <DialogDescription className="truncate">
-            {report.title}
-          </DialogDescription>
+          <DialogDescription>{report.title}</DialogDescription>
         </DialogHeader>
 
         <div className="rounded-lg border border-border">

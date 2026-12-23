@@ -39,7 +39,7 @@ export function SuggestedSites({
             children: (
               <>
                 <DomainFavicon domain={site.domain} />
-                <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                <span className="min-w-0 flex-1 font-medium text-foreground wrap-anywhere">
                   {site.domain}
                 </span>
                 <span className="shrink-0 text-xs text-muted-foreground">

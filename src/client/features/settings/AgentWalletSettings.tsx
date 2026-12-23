@@ -131,7 +131,7 @@ export function AgentWalletSettings() {
                 <TableBody>
                   {wallets.map((wallet) => (
                     <TableRow key={wallet.id}>
-                      <TableCell className="max-w-[220px] truncate font-medium">
+                      <TableCell className="max-w-[220px] min-w-24 font-medium wrap-anywhere">
                         {wallet.name}
                       </TableCell>
                       <TableCell
@@ -140,7 +140,7 @@ export function AgentWalletSettings() {
                       >
                         {wallet.address.slice(0, 6)}…{wallet.address.slice(-4)}
                       </TableCell>
-                      <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground">
+                      <TableCell className="max-w-[160px] text-xs text-muted-foreground wrap-anywhere">
                         {wallet.projectId
                           ? projectName(wallet.projectId)
                           : "All projects"}

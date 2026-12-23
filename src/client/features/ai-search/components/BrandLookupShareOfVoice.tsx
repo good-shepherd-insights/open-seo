@@ -33,15 +33,18 @@ export function BrandLookupShareOfVoice({
 
   return (
     <div className="flex h-full flex-col rounded-lg border border-border">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-medium">Share of Voice</h3>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border px-4 py-3">
+        {/* The title stays on one line; a domain that does not fit beside it drops below it. */}
+        <div className="flex shrink-0 items-center gap-2">
+          <h3 className="text-sm font-medium whitespace-nowrap">
+            Share of Voice
+          </h3>
           {isDomainLevel ? (
             <DomainLevelBadge tooltip="Share of Voice compares whole domains — it is not narrowed to the page or folder you searched." />
           ) : null}
         </div>
         {target ? (
-          <span className="text-xs text-muted-foreground">
+          <span className="min-w-0 text-xs text-muted-foreground wrap-anywhere">
             <span className="font-medium text-foreground">{target.label}</span>{" "}
             {target.sharePct == null
               ? "· no comparable data"
@@ -93,8 +96,9 @@ function LeaderboardRow({
     >
       <span className="text-xs text-muted-foreground tabular-nums">{rank}</span>
       <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-sm">{entry.label}</span>
+        {/* A label that does not fit takes its own line; what does not fit beside it drops under it. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-sm wrap-anywhere">{entry.label}</span>
           {entry.isTarget ? <Badge size="sm">You</Badge> : null}
           <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
             {/* Null mentions = "no data"; render a dash, not zero. */}

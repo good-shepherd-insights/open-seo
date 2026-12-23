@@ -7,6 +7,7 @@ import {
 } from "@/client/components/table/DataTable";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import { STACK } from "@/client/components/table/stacked";
 import {
   formatNumber,
   formatRounded,
@@ -28,6 +29,8 @@ type Props = DataTableFrameProps & {
 };
 
 const pageColumnHelper = createColumnHelper<PageRow>();
+// Phones: the numbers stack under the address, which gets the full width.
+const stacked = { hiddenWhenStacked: true } as const;
 
 export function DomainPagesTable({
   domain,
@@ -43,14 +46,26 @@ export function DomainPagesTable({
         id: "page",
         header: () => "Page",
         cell: ({ row }) => (
-          <ExternalUrlCell
-            value={row.original.page}
-            label={row.original.relativePath ?? row.original.page}
-            baseDomain={domain}
-          />
+          <>
+            <ExternalUrlCell
+              value={row.original.page}
+              label={row.original.relativePath ?? row.original.page}
+              baseDomain={domain}
+            />
+            <dl className={STACK.sm.list}>
+              <dt>Organic Traffic</dt>
+              <dd className="tabular-nums">
+                {formatRounded(row.original.organicTraffic)}
+              </dd>
+              <dt>Keywords</dt>
+              <dd className="tabular-nums">
+                {formatNumber(row.original.keywords)}
+              </dd>
+            </dl>
+          </>
         ),
         meta: {
-          cellClassName: "max-w-[420px] truncate",
+          cellClassName: "max-w-[420px] wrap-anywhere",
         },
       }),
       pageColumnHelper.accessor("organicTraffic", {
@@ -65,6 +80,7 @@ export function DomainPagesTable({
           />
         ),
         cell: ({ getValue }) => formatRounded(getValue()),
+        meta: stacked,
       }),
       pageColumnHelper.accessor("keywords", {
         header: () => (
@@ -78,6 +94,7 @@ export function DomainPagesTable({
           />
         ),
         cell: ({ getValue }) => formatNumber(getValue()),
+        meta: stacked,
       }),
     ],
     [currentSortOrder, domain, onSortClick, sortMode],

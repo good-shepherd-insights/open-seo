@@ -170,7 +170,7 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
                       <div key={source.url} className="space-y-2 px-4 py-3">
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           <DomainFavicon domain={source.domain} />
-                          <span className="truncate">{source.domain}</span>
+                          <span className="wrap-anywhere">{source.domain}</span>
                         </div>
                         <SafeExternalLink
                           url={source.url}

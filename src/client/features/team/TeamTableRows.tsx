@@ -56,7 +56,7 @@ function PickedProjects({
   });
   const hidden = names.length - NAMED_PROJECTS;
   return (
-    <p className="truncate text-xs text-muted-foreground">
+    <p className="text-xs text-muted-foreground">
       {names.length === 0
         ? "No projects"
         : names.slice(0, NAMED_PROJECTS).join(", ") +
@@ -99,14 +99,14 @@ export function MemberRow({
 
   return (
     <TableRow>
-      <TableCell className="max-w-[280px]">
-        <p className="truncate font-medium" data-ph-mask>
+      <TableCell className="max-w-[280px] min-w-24 wrap-anywhere">
+        <p className="font-medium" data-ph-mask>
           {member.user.name || member.user.email}
           {isSelf ? (
             <span className="font-normal text-muted-foreground"> (you)</span>
           ) : null}
         </p>
-        <p className="truncate text-xs text-muted-foreground" data-ph-mask>
+        <p className="text-xs text-muted-foreground" data-ph-mask>
           {member.user.email}
         </p>
         <PickedProjects
@@ -184,8 +184,8 @@ export function InvitationRow({
 }) {
   return (
     <TableRow>
-      <TableCell className="max-w-[280px]">
-        <p className="truncate font-medium" data-ph-mask>
+      <TableCell className="max-w-[280px] min-w-24 wrap-anywhere">
+        <p className="font-medium" data-ph-mask>
           {invitation.email}
         </p>
         <PickedProjects

@@ -127,7 +127,9 @@ export function ConnectAgents() {
                   className="flex min-h-11 items-center justify-between gap-3 border-t border-border py-2"
                 >
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate">{connection.clientName}</span>
+                    <span className="wrap-anywhere">
+                      {connection.clientName}
+                    </span>
                     <UseText lastUsedAt={connection.lastUsedAt} />
                   </span>
                   <Button
@@ -158,7 +160,7 @@ export function ConnectAgents() {
                   className="flex min-h-11 items-center justify-between gap-3 border-t border-border py-2"
                 >
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate">{key.name}</span>
+                    <span className="wrap-anywhere">{key.name}</span>
                     <UseText lastUsedAt={key.lastUsedAt} />
                   </span>
                 </li>

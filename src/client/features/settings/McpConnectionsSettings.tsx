@@ -90,7 +90,7 @@ export function McpConnectionsSettings() {
                 <TableBody>
                   {connections.map((connection) => (
                     <TableRow key={connection.id}>
-                      <TableCell className="max-w-[220px] truncate font-medium">
+                      <TableCell className="max-w-[220px] min-w-24 font-medium wrap-anywhere">
                         {connection.clientName}
                       </TableCell>
                       {showOrganization ? (

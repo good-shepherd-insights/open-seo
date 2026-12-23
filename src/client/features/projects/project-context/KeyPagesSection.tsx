@@ -82,7 +82,9 @@ export function KeyPagesSection({
       renderItem={(item) => (
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="truncate text-sm font-medium">{item.url}</span>
+            <span className="text-sm font-medium wrap-anywhere">
+              {item.url}
+            </span>
             <Badge variant="secondary" size="sm">
               {ROLE_LABELS[item.role]}
             </Badge>

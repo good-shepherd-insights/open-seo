@@ -146,7 +146,7 @@ export function ApiKeySettings() {
                 <TableBody>
                   {apiKeys.map((key) => (
                     <TableRow key={key.id}>
-                      <TableCell className="max-w-[220px] truncate font-medium">
+                      <TableCell className="max-w-[220px] min-w-24 font-medium wrap-anywhere">
                         {key.name || "Unnamed key"}
                       </TableCell>
                       <TableCell
@@ -160,7 +160,7 @@ export function ApiKeySettings() {
                           {organizationName(key.organizationId) ?? "—"}
                         </TableCell>
                       ) : null}
-                      <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground">
+                      <TableCell className="max-w-[160px] text-xs text-muted-foreground wrap-anywhere">
                         {key.projectId
                           ? projectName(key.projectId)
                           : "All projects"}

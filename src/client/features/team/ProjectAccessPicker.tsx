@@ -128,11 +128,11 @@ export function ProjectAccessPicker({
                 />
                 <FieldLabel
                   htmlFor={`project-access-${project.id}`}
-                  className="min-w-0 font-normal"
+                  className="min-w-0 flex-wrap font-normal wrap-anywhere"
                 >
-                  <span className="truncate">{project.name}</span>
+                  <span>{project.name}</span>
                   {project.domain ? (
-                    <span className="truncate text-muted-foreground">
+                    <span className="text-muted-foreground">
                       {project.domain}
                     </span>
                   ) : null}
