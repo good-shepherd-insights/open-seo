@@ -96,7 +96,8 @@ export function SamPitch({
           Help{" "}
           <span className="text-foreground">{business ?? "your business"}</span>{" "}
           get more customers than{" "}
-          <span className="whitespace-nowrap">
+          {/* A competitor's name is customer data: it may break anywhere. */}
+          <span className="wrap-anywhere">
             <span className="text-foreground">
               {competitor ?? "your competitors"}
             </span>

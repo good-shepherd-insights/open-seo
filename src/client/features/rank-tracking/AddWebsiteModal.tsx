@@ -356,14 +356,26 @@ function AddWebsiteForm({
               >
                 Cancel
               </Button>
-              <form.SubmitButton className="h-11" disabled={count === 0}>
-                Track {count} {count === 1 ? "keyword" : "keywords"}
-                {/* Self-hosted has no credits, so it shows no estimate. */}
-                {isHostedClientAuthMode() && (
-                  <span className="font-normal opacity-80">
-                    · up to {credits.toLocaleString()} credits a check
-                  </span>
-                )}
+              {/* With the credits note the label is wider than a phone's dialog; it wraps. */}
+              <form.SubmitButton
+                className="min-h-11"
+                wrap
+                disabled={count === 0}
+              >
+                {/* One run of text; the cost phrase is inline-block, so it moves
+                    to the next line whole. ml-1.5 is the button's gap. */}
+                <span className="text-center">
+                  Track {count} {count === 1 ? "keyword" : "keywords"}
+                  {/* Self-hosted has no credits, so it shows no estimate. */}
+                  {isHostedClientAuthMode() && (
+                    <span className="ml-1.5 font-normal opacity-80">
+                      ·{" "}
+                      <span className="inline-block">
+                        up to {credits.toLocaleString()} credits a check
+                      </span>
+                    </span>
+                  )}
+                </span>
               </form.SubmitButton>
             </DialogFooter>
           </form.Form>

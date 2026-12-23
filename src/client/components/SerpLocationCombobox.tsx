@@ -81,11 +81,12 @@ function LocationResults({ byPlace }: { byPlace: boolean }) {
     <ComboboxList>
       {(item: LocationItem) => (
         <ComboboxItem key={item.locationName} value={item}>
-          <span className="truncate">
+          {/* A long place name wraps; the state stays at the right. */}
+          <span className="wrap-anywhere">
             {byPlace ? item.locationName.split(",")[0] : item.displayLabel}
           </span>
           {byPlace ? (
-            <span className="ml-auto text-[13px] text-muted-foreground">
+            <span className="ml-auto shrink-0 text-[13px] text-muted-foreground">
               {item.locationName.split(",")[1]}
             </span>
           ) : item.locationType ? (
@@ -155,9 +156,10 @@ export function SerpLocationCombobox({
           </InputGroupAddon>
         </ComboboxInput>
       </div>
-      {/* Full labels such as "Orange County, California, United States" are
-          wider than a compact field, so the list sizes to its content. */}
-      <ComboboxContent anchor={anchor} className="w-max">
+      {/* Phones: as wide as the field, and a long label wraps. From sm: full
+          labels such as "Orange County, California, United States" are wider
+          than a compact field, so the list sizes to its content. */}
+      <ComboboxContent anchor={anchor} className="sm:w-max">
         <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
         <LocationResults byPlace={Boolean(types)} />
       </ComboboxContent>

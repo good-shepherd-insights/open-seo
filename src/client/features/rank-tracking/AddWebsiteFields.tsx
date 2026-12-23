@@ -228,13 +228,15 @@ export function KeywordPicker({
             const on = picked.includes(keyword);
             return (
               <li key={keyword}>
+                {/* A typed keyword can be one long word; it wraps. py-1.5 keeps one line 36px tall. */}
                 <Button
                   type="button"
                   variant="outline"
+                  wrap
                   aria-pressed={on}
                   className={cn(
                     TAP,
-                    "h-9 px-3 text-[13px]",
+                    "min-h-9 px-3 py-1.5 text-[13px]",
                     on ? PICKED : "text-muted-foreground",
                   )}
                   onClick={() =>
