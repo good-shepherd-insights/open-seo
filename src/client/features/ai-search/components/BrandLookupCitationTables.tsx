@@ -168,7 +168,6 @@ function KeywordsCell({
   );
 }
 
-const TEXT_CELL = "min-w-80 max-w-2xl align-top";
 const NUMBER_CELL = "whitespace-nowrap text-right align-top";
 
 // Cited sources stack below lg: beside "Cited for" the source column squeezes from 640 to 1023.
@@ -292,7 +291,8 @@ export function buildTopQueriesColumns({
   return [
     queriesHelper.accessor("question", {
       id: "question",
-      meta: { cellClassName: TEXT_CELL },
+      // Queries stack below md; min-w-80 alone overflows a phone.
+      meta: { cellClassName: "max-w-2xl align-top md:min-w-80" },
       header: () => (
         <HeaderWithHelp
           label="Query"
@@ -302,12 +302,26 @@ export function buildTopQueriesColumns({
       enableSorting: false,
       cell: ({ row }) => (
         <>
-          <p className="break-words font-medium">{row.original.question}</p>
+          <p className="font-medium wrap-anywhere">{row.original.question}</p>
           {row.original.brandsMentioned.length > 0 ? (
             <p className="mt-0.5 text-xs text-muted-foreground">
               Brands: {row.original.brandsMentioned.slice(0, 5).join(", ")}
             </p>
           ) : null}
+          <dl className={STACK.md.list}>
+            {showPlatform ? (
+              <>
+                <dt>Platform</dt>
+                <dd>
+                  <PlatformCell platform={row.original.platform} />
+                </dd>
+              </>
+            ) : null}
+            <dt>AI search vol.</dt>
+            <dd className="tabular-nums">
+              {formatCount(row.original.aiSearchVolume)}
+            </dd>
+          </dl>
         </>
       ),
     }),
@@ -315,7 +329,10 @@ export function buildTopQueriesColumns({
       ? [
           queriesHelper.accessor("platform", {
             id: "platform",
-            meta: { cellClassName: "whitespace-nowrap align-top" },
+            meta: {
+              hiddenWhenStacked: true,
+              cellClassName: "whitespace-nowrap align-top",
+            },
             header: () => (
               <HeaderWithHelp label="Platform" helpText={PLATFORM_HELP} />
             ),
@@ -326,7 +343,7 @@ export function buildTopQueriesColumns({
       : []),
     queriesHelper.accessor("aiSearchVolume", {
       id: "aiSearchVolume",
-      meta: { cellClassName: NUMBER_CELL },
+      meta: { hiddenWhenStacked: true, cellClassName: NUMBER_CELL },
       header: ({ column }) => (
         <SortableHeader
           column={column}

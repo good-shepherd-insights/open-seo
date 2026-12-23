@@ -241,6 +241,7 @@ export function CitationTabsCard({
   ) : (
     <DataTable
       table={queriesTable}
+      stackAt="md"
       empty={{
         title: isUrlScoped
           ? `No sampled prompts cited a page under ${result.resolvedTarget}.`

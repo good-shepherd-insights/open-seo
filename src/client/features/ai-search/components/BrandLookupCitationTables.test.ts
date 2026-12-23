@@ -8,7 +8,10 @@ import { DataTable, useDataTable } from "@/client/components/table/DataTable";
 import { STACK } from "@/client/components/table/stacked";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 import { CitationTabsCard } from "./BrandLookupCitationsCard";
-import { buildTopPagesColumns } from "./BrandLookupCitationTables";
+import {
+  buildTopPagesColumns,
+  buildTopQueriesColumns,
+} from "./BrandLookupCitationTables";
 
 // The prompt links need no router here.
 vi.mock("@tanstack/react-router", () => ({
@@ -90,6 +93,32 @@ it("stacks platform, volume and prompts under the cited source below lg", async 
   await act(async () => root.unmount());
 });
 
+it("stacks platform and AI search volume under the query below md", async () => {
+  const query: BrandLookupResult["topQueries"][number] = {
+    question: "who fixes boilers",
+    platform: "chat_gpt",
+    aiSearchVolume: 654321,
+    firstSeenAt: null,
+    lastSeenAt: null,
+    citedSources: [],
+    brandsMentioned: [],
+  };
+  const root = await render(
+    buildTopQueriesColumns({ showPlatform: true, projectId: "p", brand: "" }),
+    [query],
+    "md",
+  );
+  for (const name of ["Platform", "AI search vol."])
+    expect(headerClass(name), `${name} column hides below md`).toContain(
+      STACK.md.column,
+    );
+  const list = stacked();
+  expect(list.className, "stacked list shows below md").toBe(STACK.md.list);
+  expect(list.labels, "stacked labels").toEqual(["Platform", "AI search vol."]);
+  expect(list.text, "stacked volume").toContain("654");
+  await act(async () => root.unmount());
+});
+
 // The card itself, as the results page renders it, with its own stackAt per tab.
 const cardResult: BrandLookupResult = {
   query: "example.com",
@@ -135,5 +164,14 @@ it("stacks the card's cited sources table below lg", async () => {
     headerClass("Source vol."),
     "cited sources table stacks below lg",
   ).toContain(STACK.lg.column);
+  await act(async () => root.unmount());
+});
+
+it("stacks the card's queries table below md", async () => {
+  const root = await renderCard();
+  expect(
+    headerClass("AI search vol."),
+    "queries table stacks below md",
+  ).toContain(STACK.md.column);
   await act(async () => root.unmount());
 });
