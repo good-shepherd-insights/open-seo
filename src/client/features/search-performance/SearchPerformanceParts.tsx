@@ -267,6 +267,7 @@ export function StrikingDistanceTable({
           table={table}
           isFiltered={isFiltered && !isPastEnd}
           onClearFilters={onClearFilters}
+          stackAt="lg"
           empty={
             isPastEnd
               ? {

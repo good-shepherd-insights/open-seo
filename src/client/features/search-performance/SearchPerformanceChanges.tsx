@@ -241,7 +241,7 @@ export function BiggestChangesCard({
         query={changesQuery}
         errorFallback="Failed to load changes"
         loading={
-          <div className="grid gap-x-14 gap-y-6 lg:grid-cols-2">
+          <div className="grid gap-x-14 gap-y-6 xl:grid-cols-2">
             <SkeletonTableRows rows={5} columns={3} />
             <SkeletonTableRows rows={5} columns={3} />
           </div>
@@ -250,7 +250,7 @@ export function BiggestChangesCard({
         {(changes) =>
           // A dead grant: the page shows the connect card on its next load.
           !changes.connected ? null : (
-            <div className="grid gap-x-14 gap-y-6 lg:grid-cols-2">
+            <div className="grid gap-x-14 gap-y-6 xl:grid-cols-2">
               <ChangeTable
                 title="Gained clicks"
                 icon={<TrendingUp className="size-4 text-success" />}

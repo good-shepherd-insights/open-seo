@@ -172,15 +172,15 @@ export function buildStrikingColumns(
       header: () => "Query",
       cell: ({ getValue, row }) => (
         <>
-          {/* The query shows in full at every width; long unbroken words break too. */}
+          {/* The query shows in full at every width; long unbroken words break too. Stacked, it takes the row's width. */}
           <span
-            className="block max-w-xs [overflow-wrap:anywhere]"
+            className="block [overflow-wrap:anywhere] lg:max-w-xs"
             title={getValue()}
           >
             {getValue()}
           </span>
-          {/* Phones: the values stack under the query instead of scrolling sideways. */}
-          <dl className={STACK.sm.list}>
+          {/* Below lg the values stack under the query instead of squeezing the page into a narrow column. */}
+          <dl className={STACK.lg.list}>
             <dt>Page</dt>
             <dd className={STACKED_FULL}>
               <a

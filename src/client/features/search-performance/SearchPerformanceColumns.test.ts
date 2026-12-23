@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { createElement as h, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,7 +7,10 @@ import {
   buildDimensionColumns,
   buildStrikingColumns,
 } from "./SearchPerformanceColumns";
-import { DimensionTable } from "./SearchPerformanceParts";
+import {
+  DimensionTable,
+  StrikingDistanceTable,
+} from "./SearchPerformanceParts";
 
 // The table module's save and track actions need server functions this render never calls.
 vi.mock("@/serverFunctions/keywords", () => ({ saveKeywords: vi.fn() }));
@@ -108,5 +112,35 @@ it("stacks the queries and pages table below md, where its columns stack", () =>
   );
   expect(html, "search performance table stacks below md").not.toContain(
     "hidden sm:table-cell",
+  );
+});
+
+it("stacks the striking distance table below lg, so the page never squeezes beside its query", () => {
+  const html = renderToStaticMarkup(
+    h(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      h(StrikingDistanceTable, {
+        projectId: "p",
+        rows: [
+          { query: "q", page: LONG, impressions: 60, clicks: 1, position: 8 },
+        ],
+        page: 1,
+        pageSize: 25,
+        onPageChange: () => {},
+        onPageSizeChange: () => {},
+        isFiltered: false,
+        onClearFilters: () => {},
+      }),
+    ),
+  );
+  expect(html, "striking table stacks below lg").toContain(
+    "hidden lg:table-cell",
+  );
+  expect(html, "striking table stacks below lg").not.toMatch(
+    /hidden (sm|md):table-cell/,
+  );
+  expect(html, "striking list shows below lg").toMatch(
+    /<dl class="[^"]*lg:hidden[^"]*">/,
   );
 });
