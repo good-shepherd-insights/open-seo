@@ -187,6 +187,7 @@ function TrackerTable({
       <DataTable
         table={table}
         isRefreshing={host.busy}
+        stackAt="lg"
         empty={{ title: "No keywords yet" }}
         footer={
           results.rows.length > 0 ? (

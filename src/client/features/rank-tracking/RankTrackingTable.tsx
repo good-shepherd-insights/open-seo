@@ -240,6 +240,7 @@ export function RankTrackingTable({
         table={table}
         // The results card already frames the table.
         className="rounded-none border-0"
+        stackAt="lg"
         isFiltered={totalCount > 0}
         onClearFilters={onClearFilters}
         empty={{

@@ -16,14 +16,14 @@ import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { formatRunDay } from "@/client/lib/db-timestamp";
 import { STACK } from "@/client/components/table/stacked";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
-import { IntentBadge } from "@/client/features/keywords/components";
+import { IntentBadge } from "@/client/features/keywords/components/IntentBadge";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
 import { formatSavedKeywordNumber } from "./savedKeywordsUtils";
 
 const columnHelper = createColumnHelper<SavedKeywordRow>();
 
-// Phones show only the keyword, with these values stacked under it.
+// Below lg only the keyword shows, with these values stacked under it.
 const RIGHT_ALIGNED = {
   hiddenWhenStacked: true,
   headerClassName: "text-right",
@@ -71,9 +71,12 @@ export function SavedKeywordsTable({
         ),
         cell: ({ getValue, row }) => (
           <>
-            <span className="font-medium wrap-anywhere">{getValue()}</span>
-            {/* Phones: the values stack under the keyword instead of scrolling sideways. */}
-            <dl className={STACK.sm.list}>
+            {/* From lg to xl the keyword keeps 10rem of text; Tags gives way, as its pills wrap. */}
+            <span className="font-medium wrap-anywhere lg:max-xl:block lg:max-xl:min-w-40">
+              {getValue()}
+            </span>
+            {/* Below lg the values stack under the keyword, so it keeps room for whole words. */}
+            <dl className={STACK.lg.list}>
               <dt>Volume</dt>
               <dd className="tabular-nums">
                 {formatSavedKeywordNumber(row.original.searchVolume)}
@@ -101,7 +104,6 @@ export function SavedKeywordsTable({
             </dl>
           </>
         ),
-        meta: { cellClassName: "max-sm:whitespace-normal" },
       }),
       columnHelper.accessor("searchVolume", {
         header: ({ column }) => (
@@ -198,6 +200,7 @@ export function SavedKeywordsTable({
       isLoading={isLoading}
       isFiltered={hasActiveFilters}
       onClearFilters={onClearFilters}
+      stackAt="lg"
       empty={{
         title: "No saved keywords yet",
         description: "Use the Keyword Research page to find and save keywords.",

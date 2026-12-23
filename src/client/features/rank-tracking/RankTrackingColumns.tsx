@@ -123,7 +123,7 @@ type RankTrackingActions = {
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
 };
 
-// Below sm the table shows only the keyword column; its cell lists every other
+// Below lg the table shows only the keyword column; its cell lists every other
 // column's value underneath, as the Local keyword table does.
 function wideOnly(
   column: ColumnDef<RankTrackingRow>,
@@ -149,7 +149,7 @@ function StackedRowValues({
     // Shared label width, so values line up on every row; values at one size. The previous rank's
     // fixed table width would leave a gap before the arrow here.
     <dl
-      className={`${STACK.sm.list} [&_dd_*]:text-xs [&_dd_.w-6]:w-auto ${className ?? ""}`}
+      className={`${STACK.lg.list} [&_dd_*]:text-xs [&_dd_.w-6]:w-auto ${className ?? ""}`}
     >
       <dt>Position</dt>
       <dd>
@@ -220,8 +220,8 @@ function makeKeywordColumn(
       );
       return actions ? (
         <>
-          {/* The minimum keeps long keywords to a few lines on wider screens; phones keep the pin on the first line. */}
-          <div className="flex items-start gap-1.5 sm:min-w-60 sm:items-center">
+          {/* The minimum keeps long keywords to a few lines once the table shows columns (12rem at lg, so the columns fit at 1024 and the text keeps 162px beside the pin); stacked rows keep the pin on the first line. */}
+          <div className="flex items-start gap-1.5 lg:min-w-48 lg:items-center xl:min-w-60">
             <PinButton
               pinned={row.original.pinned}
               onClick={() =>
@@ -250,7 +250,7 @@ function makeKeywordColumn(
         </>
       ) : (
         <>
-          <span className="block font-medium wrap-anywhere sm:min-w-60">
+          <span className="block font-medium wrap-anywhere lg:min-w-48 xl:min-w-60">
             {row.original.keyword}
             {badge}
           </span>

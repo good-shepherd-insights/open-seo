@@ -2,6 +2,7 @@
 import { act, createElement as h } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { STACK } from "@/client/components/table/stacked";
 import { WidgetTool } from "@/shared/mcp-contracts";
 import type { WidgetHost } from "./host";
 import { RankTrackerWidget } from "./RankTrackerWidget";
@@ -28,7 +29,7 @@ const row = (keyword: string, searchVolume: number) => ({
 const body = () => document.querySelector("tbody")?.textContent ?? "";
 
 // host.call is the widget's only way to reach the server.
-it("sorts from the phone sort row without calling the server", async () => {
+it("sorts from the stacked sort row without calling the server", async () => {
   const call = vi.fn();
   const host: WidgetHost = {
     snapshot: {
@@ -60,7 +61,13 @@ it("sorts from the phone sort row without calling the server", async () => {
             locationName: null,
           },
           results: {
-            rows: [row("kw-small", 10), row("kw-large", 500)],
+            rows: [
+              {
+                ...row("kw-small", 10),
+                desktop: { ...NO_RANK, serpFeatures: ["people_also_ask"] },
+              },
+              row("kw-large", 500),
+            ],
             totalCount: 2,
             run: null,
           },
@@ -69,6 +76,23 @@ it("sorts from the phone sort row without calling the server", async () => {
     ),
   );
   expect(body().indexOf("kw-small")).toBeLessThan(body().indexOf("kw-large"));
+  // Below lg every column but the keyword hides, and each one is listed under the keyword.
+  const hidden = [...document.querySelectorAll("thead th")]
+    .filter((th) => th.className.includes(STACK.lg.column))
+    .map((th) => th.textContent);
+  expect(hidden).toEqual([
+    "Position",
+    "URL",
+    "Volume",
+    "KD",
+    "CPC",
+    "SERP Features",
+  ]);
+  const list = document.querySelector("tbody dl");
+  expect(list?.className, "list shows below lg").toContain("lg:hidden");
+  expect(
+    [...(list?.querySelectorAll("dt") ?? [])].map((dt) => dt.textContent),
+  ).toEqual(hidden);
 
   const volume = document.querySelector<HTMLButtonElement>(
     '[aria-label="Sort"] button[aria-label="Sort by Volume"]',
