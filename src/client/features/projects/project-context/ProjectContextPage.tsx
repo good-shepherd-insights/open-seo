@@ -27,6 +27,7 @@ import { SectionHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Textarea } from "@/client/components/ui/textarea";
+import { formatLongDate } from "@/shared/format";
 
 const SECTION_HINTS: Record<ProjectContextSectionKey, string> = {
   business_overview: "What you sell, who buys it, and where.",
@@ -387,13 +388,13 @@ function ResearchLog({
               <div className="min-w-0 space-y-0.5">
                 <p className="text-sm text-foreground">{entry.summary}</p>
                 <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-                  <span>{entry.entryDate}</span>
+                  <span>{formatLongDate(entry.entryDate)}</span>
                   <Provenance by={entry.createdBy} />
                 </div>
               </div>
               <RowActions>
                 <InlineConfirm
-                  label={`Delete log entry from ${entry.entryDate}`}
+                  label={`Delete log entry from ${formatLongDate(entry.entryDate)}`}
                   pending={update.isPending}
                   onConfirm={() =>
                     update.mutate([{ removeResearchLog: [entry.id] }])

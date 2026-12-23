@@ -1,5 +1,6 @@
 import { sortBy } from "remeda";
 import { fullDay } from "@/server/features/reports/blocks/format";
+import { span } from "@/shared/format";
 import { Legend, STATUS_LEGEND } from "@/server/features/reports/blocks/kit";
 import {
   empty,
@@ -273,5 +274,5 @@ export const coverRange = (dates: string[]) => {
   if (!first || !last) return null;
   return first.slice(0, 10) === last.slice(0, 10)
     ? fullDay(last)
-    : `${fullDay(first).replace(/, \d{4}$/, first.slice(0, 4) === last.slice(0, 4) ? "" : "$&")} to ${fullDay(last)}`;
+    : span({ from: first, to: last });
 };

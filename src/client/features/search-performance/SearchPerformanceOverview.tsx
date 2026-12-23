@@ -7,6 +7,7 @@ import type {
   DetailSelection,
   FilterInput,
 } from "@/client/features/search-performance/searchPerformanceQueries";
+import { span } from "@/shared/format";
 
 /**
  * The part of the page above the tables: the metric chart and the biggest
@@ -60,7 +61,7 @@ export function SearchPerformanceOverview({
         filterInput={filterInput}
         hasQueries={hasQueries}
         showPosition={showPosition}
-        comparedWith={`Compared with ${report.range.prevStartDate} to ${report.range.prevEndDate}`}
+        comparedWith={`Compared with ${span({ from: report.range.prevStartDate, to: report.range.prevEndDate })}`}
         onSelect={onSelect}
       />
     </>

@@ -1,7 +1,8 @@
 import { HistoryReadRepository } from "@/server/features/history/HistoryReadRepository";
 import type { KeyRow } from "@/server/features/analyses/analysisMath";
-import { day, fullDay, num } from "@/server/features/reports/blocks/format";
+import { num } from "@/server/features/reports/blocks/format";
 import { PRODUCT_NAME } from "@/shared/branding";
+import { span } from "@/shared/format";
 
 // Reads of the saved Google history for the analyses, and the words they
 // share. Nothing here calls Google.
@@ -30,8 +31,6 @@ export function periods(to: string, days: number) {
   return { current, previous };
 }
 
-export const span = (range: Range) =>
-  `${day(range.from)} to ${fullDay(range.to)}`;
 export const against = (current: Range, previous: Range) =>
   `${span(current)} against ${span(previous)}`;
 

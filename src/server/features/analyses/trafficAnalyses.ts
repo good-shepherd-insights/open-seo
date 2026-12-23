@@ -15,11 +15,11 @@ import {
   SC,
   SC_LIMIT,
   source,
-  span,
   against,
   totalIn,
   LOST_MIN_CLICKS,
 } from "@/server/features/analyses/analysisData";
+import { span } from "@/shared/format";
 import {
   day,
   fullDay,

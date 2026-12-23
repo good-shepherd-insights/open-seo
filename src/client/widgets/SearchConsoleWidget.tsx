@@ -1,4 +1,5 @@
 import { PRODUCT_NAME } from "@/shared/branding";
+import { span } from "@/shared/format";
 import { useState } from "react";
 import { z } from "zod";
 import { SearchConsoleConnection } from "./SearchConsoleConnection";
@@ -157,10 +158,12 @@ export function SearchConsoleWidget({
     <section className="space-y-3">
       <div>
         <h1 className="text-2xl font-semibold">Search Performance</h1>
-        <p className="break-all text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
           {data.siteUrl}
-          {isGenerativeAi ? " · Generative AI" : ""} · {data.startDate} to{" "}
-          {data.endDate}
+          {isGenerativeAi ? " · Generative AI" : ""}
+          {data.startDate && data.endDate
+            ? ` · ${span({ from: data.startDate, to: data.endDate })}`
+            : ""}
         </p>
       </div>
       {previous && (

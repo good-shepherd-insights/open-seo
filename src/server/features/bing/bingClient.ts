@@ -1,6 +1,6 @@
 import { sort } from "remeda";
 import { z } from "zod";
-import { span } from "@/server/features/analyses/analysisData";
+import { span } from "@/shared/format";
 import { AppError } from "@/server/lib/errors";
 import { BingReconnectError } from "./bingOAuth";
 

@@ -1,24 +1,7 @@
 // Number and date words shared by the report blocks. Dates are UTC so a
 // report reads the same wherever it is opened.
 
-export const day = (iso: string | null | undefined) =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        timeZone: "UTC",
-      })
-    : "";
-
-export const fullDay = (iso: string | null | undefined) =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "";
+export { day, fullDay } from "@/shared/format";
 
 export const longDay = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {

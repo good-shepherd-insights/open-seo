@@ -17,8 +17,8 @@ import {
   SC,
   SC_LIMIT,
   source,
-  span,
 } from "@/server/features/analyses/analysisData";
+import { span } from "@/shared/format";
 import { num, pathOf } from "@/server/features/reports/blocks/format";
 import type { AnalysisResult } from "@/shared/analyses";
 
