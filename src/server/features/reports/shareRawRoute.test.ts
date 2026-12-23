@@ -27,6 +27,9 @@ vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
 
 const TOKEN = "a".repeat(32);
 const HTML = "<!doctype html><html><body>report</body></html>";
+// Every served report gets the wrap rule after its doctype (report-sandbox.ts).
+const SERVED =
+  "<!doctype html><style>body{overflow-wrap:break-word}</style><html><body>report</body></html>";
 
 /** Framed is the normal case; the `Sec-Fetch-Dest` header is what says so. */
 const framed = () =>
@@ -71,7 +74,7 @@ describe("handleSharedReportRequest", () => {
     const response = await handleSharedReportRequest(TOKEN, framed());
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe(HTML);
+    expect(await response.text()).toBe(SERVED);
     expect(Object.fromEntries(response.headers)).toEqual({
       "content-type": "text/html; charset=utf-8",
       "content-security-policy": REPORT_CSP,
@@ -111,7 +114,7 @@ describe("handleSharedReportRequest", () => {
     const response = await handleSharedReportRequest(TOKEN, noFetchMetadata());
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe(HTML);
+    expect(await response.text()).toBe(SERVED);
   });
 
   it.each([

@@ -28,6 +28,8 @@ vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
 }));
 
 const HTML = "<!doctype html><html><body>report</body></html>";
+// Every served report gets the wrap rule after its doctype (report-sandbox.ts).
+const WRAP = "<style>body{overflow-wrap:break-word}</style>";
 
 const request = () => new Request("https://app.example.com/r/report-1");
 
@@ -50,7 +52,9 @@ describe("handleReportRequest", () => {
     const response = await handleReportRequest("report-1", request());
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe(HTML);
+    expect(await response.text()).toBe(
+      HTML.replace("<!doctype html>", `<!doctype html>${WRAP}`),
+    );
     expect(Object.fromEntries(response.headers)).toEqual({
       "content-type": "text/html; charset=utf-8",
       "content-security-policy": REPORT_CSP,
@@ -79,7 +83,7 @@ describe("handleReportRequest", () => {
     ).text();
 
     expect(body).toMatch(
-      /^<!doctype html><style>@font-face\{font-family:Onest;src:url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\) format\("woff2"\);font-weight:400 700\}<\/style><html>/,
+      /^<!doctype html><style>@font-face\{font-family:Onest;src:url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\) format\("woff2"\);font-weight:400 700\}<\/style><style>body\{overflow-wrap:break-word\}<\/style><html>/,
     );
   });
 
@@ -93,7 +97,7 @@ describe("handleReportRequest", () => {
     );
 
     expect(await response.text()).toBe(
-      `<!doctype html><html><body>report<script>${PRINT_SCRIPT}</script></body></html>`,
+      `<!doctype html>${WRAP}<html><body>report<script>${PRINT_SCRIPT}</script></body></html>`,
     );
     expect(response.headers.get("content-security-policy")).toBe(
       reportCsp({ print: true }),
@@ -116,7 +120,7 @@ describe("handleReportRequest", () => {
     // The spliced tag carries no attributes, so the dangling tag absorbs
     // nothing but a valueless `<script` attribute name.
     expect(body).toBe(
-      '<!doctype html><html><body><script src="https://evil.example/x.js" ' +
+      `<!doctype html>${WRAP}<html><body><script src="https://evil.example/x.js" ` +
         `<script>${PRINT_SCRIPT}</script></body></html>`,
     );
     expect(response.headers.get("content-security-policy")).not.toContain(

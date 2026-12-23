@@ -46,4 +46,29 @@ describe("report-sandbox", () => {
     ).toBe(true);
     expect(html.split(`nonce="${nonce}"`).length).toBe(2);
   });
+  // A stored report's own styles never set wrapping, so one long URL ran off
+  // the printed page and the phone screen. Both report addresses (/r/<id> and
+  // /s/<token>/raw) are served through reportDocumentResponse.
+  const OWN_STYLE = "<style>body{overflow-wrap:normal}</style>";
+  async function served() {
+    const response = reportDocumentResponse(
+      `<!doctype html><html><head>${OWN_STYLE}</head><body>https://example.com/AVeryLongUnbrokenPath</body></html>`,
+      { cacheControl: "no-store" },
+    );
+    return response.text();
+  }
+
+  it("lets a long word in a report wrap", async () => {
+    expect(await served()).toContain(
+      "<style>body{overflow-wrap:break-word}</style>",
+    );
+  });
+
+  // Equal selectors: the later rule wins, so ours must come first.
+  it("keeps a report's own wrapping rule", async () => {
+    const html = await served();
+    const ours = html.indexOf("overflow-wrap:break-word");
+    expect(ours).toBeGreaterThan(-1);
+    expect(ours).toBeLessThan(html.indexOf(OWN_STYLE));
+  });
 });

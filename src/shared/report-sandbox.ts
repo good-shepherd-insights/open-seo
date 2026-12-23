@@ -160,6 +160,14 @@ function withOnest(html: string) {
 }
 
 /**
+ * Lets a long unbroken word (a full URL, say) wrap instead of running off the
+ * page or the screen. Served ahead of the report's own styles, so a report
+ * that sets its own wrapping keeps it. break-word, not anywhere: it leaves
+ * table column widths alone.
+ */
+const WRAP_STYLE = "<style>body{overflow-wrap:break-word}</style>";
+
+/**
  * The one response both report documents are served with — `/r/<id>` for a
  * member and `/s/<token>/raw` for a link holder — so the sandbox, the print
  * script and the header set cannot drift between them. Only the cache scope
@@ -179,7 +187,7 @@ export function reportDocumentResponse(
   // The widget only loads where it has a map to draw.
   const mapGrants = options.mapGrants ?? [];
   const nonce = mapGrants.length > 0 ? crypto.randomUUID() : undefined;
-  const withFont = withOnest(html);
+  const withFont = withOnest(afterDoctype(html, WRAP_STYLE));
   const document = nonce
     ? withWidgetScript(withFont, nonce, mapGrants)
     : withFont;
