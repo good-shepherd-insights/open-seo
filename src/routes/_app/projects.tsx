@@ -145,9 +145,10 @@ function ArchivedProjects() {
       <SectionHeader title="Archived" />
       <ul className="divide-y divide-border overflow-hidden rounded-[1.25rem] border border-border bg-card">
         {archived.map((project) => (
+          // Phones: Restore and Delete drop below the name, which keeps the row's width to wrap in full.
           <li
             key={project.id}
-            className="flex items-center justify-between gap-3 p-7"
+            className="flex items-center justify-between gap-3 p-7 max-sm:flex-col max-sm:items-start"
           >
             <span className="flex min-w-0 flex-col">
               <span className="font-medium text-muted-foreground wrap-anywhere">
@@ -157,7 +158,8 @@ function ArchivedProjects() {
                 {project.domain ?? "No domain set"}
               </span>
             </span>
-            <span className="flex shrink-0 gap-1">
+            {/* Phones: pulled back by the buttons' 12px padding, so "Restore" lines up with the name. */}
+            <span className="flex shrink-0 gap-1 max-sm:-ml-3">
               <Button
                 variant="ghost"
                 size="sm"
