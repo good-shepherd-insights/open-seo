@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, MapPin, Search } from "lucide-react";
+import { CheckIcon, ChevronRight, MapPin, Search } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -259,10 +259,7 @@ export function KeywordAreaField({
                     key={row.value ?? "whole"}
                     type="button"
                     aria-pressed={on}
-                    className={cn(
-                      "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left hover:bg-muted",
-                      on && "bg-muted",
-                    )}
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left hover:bg-accent"
                     onClick={() =>
                       pick(
                         row.value,
@@ -276,6 +273,7 @@ export function KeywordAreaField({
                     <span className="flex-none text-[13px] text-muted-foreground">
                       {row.type}
                     </span>
+                    {on ? <CheckIcon className="size-4 flex-none" /> : null}
                   </button>
                 );
               })}
