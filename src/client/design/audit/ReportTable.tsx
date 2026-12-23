@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
+import { STACK } from "@/client/components/table/stacked";
 import {
   Select,
   SelectContent,
@@ -46,29 +47,40 @@ export function ReportTable<TRow, TSort extends string>({
   const grid = {
     gridTemplateColumns: `minmax(170px,1.6fr) repeat(${columns.length},minmax(0,1fr))`,
   };
+  const sortButtons = columns.map((column) => {
+    const active = sorting.sort === column.sort;
+    const order = active && sorting.order === "desc" ? "asc" : "desc";
+    return (
+      <button
+        key={column.label}
+        type="button"
+        // The arrow is the only sign of the sort, so its state is spoken too.
+        aria-label={`Sort by ${column.label}${active ? `, sorted ${sorting.order === "asc" ? "ascending" : "descending"}` : ""}`}
+        aria-pressed={active}
+        className="min-h-9 cursor-pointer text-left hover:text-foreground"
+        onClick={() => onSort({ sort: column.sort, order })}
+      >
+        {column.label}
+        {active ? (sorting.order === "asc" ? " ↑" : " ↓") : ""}
+      </button>
+    );
+  });
   return (
     <div>
+      {/* Phones hide the header row, so its sort buttons wrap in a row above the stacked rows. A printed page can be narrower than md, so print hides the row too. */}
+      <div
+        role="group"
+        aria-label="Sort"
+        className={`flex flex-wrap items-center gap-x-5 text-xs font-medium text-muted-foreground ${STACK.md.sortRow} [&_button]:min-h-11 print:hidden`}
+      >
+        {sortButtons}
+      </div>
       <div
         className="hidden min-h-9 items-center gap-3.5 text-[13px] text-muted-foreground md:grid"
         style={grid}
       >
         <span>Page</span>
-        {columns.map((column) => {
-          const active = sorting.sort === column.sort;
-          const order = active && sorting.order === "desc" ? "asc" : "desc";
-          return (
-            <button
-              key={column.label}
-              type="button"
-              aria-label={`Sort by ${column.label}`}
-              className="min-h-9 cursor-pointer text-left hover:text-foreground"
-              onClick={() => onSort({ sort: column.sort, order })}
-            >
-              {column.label}
-              {active ? (sorting.order === "asc" ? " ↑" : " ↓") : ""}
-            </button>
-          );
-        })}
+        {sortButtons}
       </div>
       {rows.map((row) => (
         <button
