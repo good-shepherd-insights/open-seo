@@ -172,7 +172,7 @@ export function KeyFileStep({
   );
 }
 
-/** One row of a check list: a pass/fail/warn mark, its name, and its state. */
+/** One row of a check list: a pass/fail/warn mark, its name, and its state (under the name on phones). */
 export function CheckRow({
   name,
   mark,
@@ -186,7 +186,7 @@ export function CheckRow({
   why?: string;
   state: string;
   checking: boolean;
-  /** A white row of its own that stacks on phones, not a line in a bordered list. */
+  /** A white row of its own, not a line in a bordered list. */
   separate?: boolean;
 }) {
   const shown = checking ? null : mark;
@@ -201,9 +201,8 @@ export function CheckRow({
   return (
     <li
       className={cn(
-        "flex items-start gap-3 px-4 py-3",
-        separate &&
-          "rounded-xl bg-card max-sm:flex-col max-sm:gap-2 sm:items-center sm:gap-4",
+        "flex items-start gap-3 px-4 py-3 max-sm:flex-col max-sm:gap-2",
+        separate && "rounded-xl bg-card sm:items-center sm:gap-4",
       )}
     >
       <span className="min-w-0 flex-1">
