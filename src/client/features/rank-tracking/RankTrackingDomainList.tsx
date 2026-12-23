@@ -56,6 +56,7 @@ import type { RankTrackingListSearch } from "@/types/schemas/rank-tracking-searc
 import { QueryError } from "@/client/components/QueryState";
 import { useAnalyzeWithSam } from "@/client/features/sam/SamInsight";
 import { formatRunDay } from "@/client/lib/db-timestamp";
+import { formatCount } from "@/shared/format";
 
 type ConfigSummary = Awaited<
   ReturnType<typeof getRankTrackingConfigSummaries>
@@ -315,6 +316,14 @@ function DomainRow({
           )}
           &middot; {devicesLabel(summary.devices)} &middot;{" "}
           {scheduleLabel(summary.scheduleInterval)}
+          {summary.keywordCount > 0 && (
+            // Phones hide the Keywords column, so the count joins this line.
+            <span className="sm:hidden">
+              {" "}
+              &middot; {formatCount(summary.keywordCount)} keyword
+              {summary.keywordCount !== 1 ? "s" : ""}
+            </span>
+          )}
           {summary.scheduleInterval !== "manual" && summary.nextCheckAt && (
             <> &middot; Next: {formatNextCheck(summary.nextCheckAt)}</>
           )}
@@ -359,7 +368,9 @@ function DomainRow({
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
               Keywords
             </p>
-            <p className="font-medium tabular-nums">{summary.keywordCount}</p>
+            <p className="font-medium tabular-nums">
+              {formatCount(summary.keywordCount)}
+            </p>
           </div>
         )}
       </div>
