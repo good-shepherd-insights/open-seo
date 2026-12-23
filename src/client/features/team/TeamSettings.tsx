@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
+import { STACK } from "@/client/components/table/stacked";
 import { EditAccessModal } from "@/client/features/team/EditAccessModal";
 import {
   InviteTeammateModal,
@@ -190,9 +191,9 @@ export function TeamSettings() {
             <TableHeader>
               <TableRow>
                 <TableHead>Member</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-10" />
+                <TableHead className={STACK.sm.column}>Role</TableHead>
+                <TableHead className={STACK.sm.column}>Status</TableHead>
+                <TableHead className={`${STACK.sm.column} w-10`} />
               </TableRow>
             </TableHeader>
             <TableBody>

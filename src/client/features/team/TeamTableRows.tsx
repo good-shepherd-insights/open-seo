@@ -5,6 +5,7 @@ import { RowActionsMenu } from "@/client/components/RowActionsMenu";
 import { Badge } from "@/client/components/ui/badge";
 import { DropdownMenuItem } from "@/client/components/ui/dropdown-menu";
 import { TableCell, TableRow } from "@/client/components/ui/table";
+import { STACK } from "@/client/components/table/stacked";
 import { formatRunDay } from "@/client/lib/db-timestamp";
 import { hasOrgPermission } from "@/lib/org-permissions";
 
@@ -96,55 +97,69 @@ export function MemberRow({
   const canTransferOwnership = isOwner && !isSelf && !memberIsOwner;
   const canEditAccess = canManageTeam && !isSelf && !memberIsOwner;
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
+  const role = <Badge variant="secondary">{formatRole(member.role)}</Badge>;
+  const status = <Badge variant="success">Active</Badge>;
+  const actions = canRemove ? (
+    <RowActionsMenu label={`Actions for ${member.user.email}`}>
+      {canEditAccess ? (
+        <DropdownMenuItem onClick={onEditAccess}>
+          <FolderLock />
+          Edit access
+        </DropdownMenuItem>
+      ) : null}
+      {canTransferOwnership ? (
+        <DropdownMenuItem onClick={onTransferOwnership}>
+          <Crown />
+          Transfer ownership
+        </DropdownMenuItem>
+      ) : null}
+      <DropdownMenuItem
+        variant="destructive"
+        disabled={isRemoving}
+        onClick={() => setIsConfirmingRemove(true)}
+      >
+        <Trash2 />
+        Remove member
+      </DropdownMenuItem>
+    </RowActionsMenu>
+  ) : null;
 
   return (
     <TableRow>
-      <TableCell className="max-w-[280px] min-w-24 wrap-anywhere">
-        <p className="font-medium" data-ph-mask>
-          {member.user.name || member.user.email}
-          {isSelf ? (
-            <span className="font-normal text-muted-foreground"> (you)</span>
-          ) : null}
-        </p>
-        <p className="text-xs text-muted-foreground" data-ph-mask>
-          {member.user.email}
-        </p>
+      <TableCell className="min-w-24 wrap-anywhere max-sm:pr-4 sm:max-w-[280px]">
+        {/* Phones: the actions sit at the top right of the name. */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-medium" data-ph-mask>
+              {member.user.name || member.user.email}
+              {isSelf ? (
+                <span className="font-normal text-muted-foreground">
+                  {" "}
+                  (you)
+                </span>
+              ) : null}
+            </p>
+            <p className="text-xs text-muted-foreground" data-ph-mask>
+              {member.user.email}
+            </p>
+          </div>
+          {actions ? <div className="shrink-0 sm:hidden">{actions}</div> : null}
+        </div>
         <PickedProjects
           projectIds={member.projectIds}
           projectNames={projectNames}
         />
+        <dl className={STACK.sm.list}>
+          <dt>Role</dt>
+          <dd>{role}</dd>
+          <dt>Status</dt>
+          <dd>{status}</dd>
+        </dl>
       </TableCell>
-      <TableCell>
-        <Badge variant="secondary">{formatRole(member.role)}</Badge>
-      </TableCell>
-      <TableCell>
-        <Badge variant="success">Active</Badge>
-      </TableCell>
-      <TableCell>
-        {canRemove ? (
-          <RowActionsMenu label={`Actions for ${member.user.email}`}>
-            {canEditAccess ? (
-              <DropdownMenuItem onClick={onEditAccess}>
-                <FolderLock />
-                Edit access
-              </DropdownMenuItem>
-            ) : null}
-            {canTransferOwnership ? (
-              <DropdownMenuItem onClick={onTransferOwnership}>
-                <Crown />
-                Transfer ownership
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={isRemoving}
-              onClick={() => setIsConfirmingRemove(true)}
-            >
-              <Trash2 />
-              Remove member
-            </DropdownMenuItem>
-          </RowActionsMenu>
-        ) : null}
+      <TableCell className={STACK.sm.column}>{role}</TableCell>
+      <TableCell className={STACK.sm.column}>{status}</TableCell>
+      <TableCell className={STACK.sm.column}>
+        {actions}
         {isConfirmingRemove ? (
           <ConfirmDialog
             title={`Remove ${member.user.email} from this organization?`}
@@ -182,45 +197,57 @@ export function InvitationRow({
   onResend: () => void;
   onCancel: () => void;
 }) {
+  const role = (
+    <Badge variant="secondary">{formatRole(invitation.role ?? "member")}</Badge>
+  );
+  const status = (
+    <>Invited &middot; expires {formatRunDay(invitation.expiresAt)}</>
+  );
+  const actions = canManageTeam ? (
+    <RowActionsMenu label={`Actions for the invitation to ${invitation.email}`}>
+      <DropdownMenuItem disabled={isResending} onClick={onResend}>
+        <Send />
+        Resend invitation
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        variant="destructive"
+        disabled={isCanceling}
+        onClick={onCancel}
+      >
+        <Trash2 />
+        Cancel invitation
+      </DropdownMenuItem>
+    </RowActionsMenu>
+  ) : null;
+
   return (
     <TableRow>
-      <TableCell className="max-w-[280px] min-w-24 wrap-anywhere">
-        <p className="font-medium" data-ph-mask>
-          {invitation.email}
-        </p>
+      <TableCell className="min-w-24 wrap-anywhere max-sm:pr-4 sm:max-w-[280px]">
+        {/* Phones: the actions sit at the top right of the name. */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-medium" data-ph-mask>
+              {invitation.email}
+            </p>
+          </div>
+          {actions ? <div className="shrink-0 sm:hidden">{actions}</div> : null}
+        </div>
         <PickedProjects
           projectIds={invitation.projectIds}
           projectNames={projectNames}
         />
+        <dl className={STACK.sm.list}>
+          <dt>Role</dt>
+          <dd>{role}</dd>
+          <dt>Status</dt>
+          <dd>{status}</dd>
+        </dl>
       </TableCell>
-      <TableCell>
-        <Badge variant="secondary">
-          {formatRole(invitation.role ?? "member")}
-        </Badge>
+      <TableCell className={STACK.sm.column}>{role}</TableCell>
+      <TableCell className={`${STACK.sm.column} text-xs text-muted-foreground`}>
+        {status}
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">
-        Invited &middot; expires {formatRunDay(invitation.expiresAt)}
-      </TableCell>
-      <TableCell>
-        {canManageTeam ? (
-          <RowActionsMenu
-            label={`Actions for the invitation to ${invitation.email}`}
-          >
-            <DropdownMenuItem disabled={isResending} onClick={onResend}>
-              <Send />
-              Resend invitation
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={isCanceling}
-              onClick={onCancel}
-            >
-              <Trash2 />
-              Cancel invitation
-            </DropdownMenuItem>
-          </RowActionsMenu>
-        ) : null}
-      </TableCell>
+      <TableCell className={STACK.sm.column}>{actions}</TableCell>
     </TableRow>
   );
 }
