@@ -261,6 +261,13 @@ export function DataTable<TData>({
 }) {
   const columns = table.getVisibleLeafColumns();
   const rows = table.getRowModel().rows;
+  // A stacking table puts its checkbox on the first text line and gives the
+  // last column still showing the right inset (STACK select and inset).
+  const stacks = columns.some((c) => c.columnDef.meta?.hiddenWhenStacked);
+  const lastShown = stacks
+    ? columns.filter((c) => !c.columnDef.meta?.hiddenWhenStacked).at(-1)?.id
+    : undefined;
+  const inset = (id: string) => id === lastShown && STACK[stackAt].inset;
 
   return (
     <TableCard className={className}>
@@ -284,7 +291,10 @@ export function DataTable<TData>({
                     key={header.id}
                     className={stackClass(
                       header.column.columnDef.meta,
-                      header.column.columnDef.meta?.headerClassName,
+                      cn(
+                        inset(header.column.id),
+                        header.column.columnDef.meta?.headerClassName,
+                      ),
                       stackAt,
                     )}
                   >
@@ -309,12 +319,16 @@ export function DataTable<TData>({
                     <TableCell
                       key={column.id}
                       // The checkbox column keeps its loaded width (the loaded cell
-                      // drops its right padding beside a checkbox; on phones it also
-                      // takes no spare width), so the next column starts where it
-                      // will when rows arrive.
+                      // drops its right padding beside a checkbox; below the stack
+                      // width it also takes no spare width), so the next column
+                      // starts where it will when rows arrive.
                       className={stackClass(
                         column.columnDef.meta,
-                        column.id === "select" ? "pr-0 max-sm:w-px" : undefined,
+                        cn(
+                          inset(column.id),
+                          column.id === "select" &&
+                            `pr-0 ${STACK[stackAt].loadingSelect}`,
+                        ),
                         stackAt,
                       )}
                     >
@@ -379,7 +393,13 @@ export function DataTable<TData>({
                           key={cell.id}
                           className={stackClass(
                             cell.column.columnDef.meta,
-                            typeof meta === "function" ? meta(row) : meta,
+                            cn(
+                              inset(cell.column.id),
+                              stacks &&
+                                cell.column.id === "select" &&
+                                STACK[stackAt].select,
+                              typeof meta === "function" ? meta(row) : meta,
+                            ),
                             stackAt,
                           )}
                         >

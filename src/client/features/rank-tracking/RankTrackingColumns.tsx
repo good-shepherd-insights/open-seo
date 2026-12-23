@@ -8,11 +8,7 @@ import { Button } from "@/client/components/ui/button";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
-import {
-  STACK,
-  STACKED_FULL,
-  STACKED_SELECT,
-} from "@/client/components/table/stacked";
+import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
 import {
   CpcCell,
   DeviceRankCell,
@@ -393,10 +389,7 @@ export function useRankTrackingColumns(options: {
     return actions
       ? [
           pinnedColumn,
-          {
-            ...makeSelectionColumn<RankTrackingRow>(actions.selectAnchorRef),
-            meta: STACKED_SELECT,
-          },
+          makeSelectionColumn<RankTrackingRow>(actions.selectAnchorRef),
           keyword,
           ...cols.map(wideOnly),
         ]

@@ -2,11 +2,7 @@ import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import type { MutableRefObject } from "react";
 import { makeSelectionColumn } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
-import {
-  STACK,
-  STACKED_FULL,
-  STACKED_SELECT,
-} from "@/client/components/table/stacked";
+import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import type {
@@ -113,8 +109,6 @@ export function buildDimensionColumns(
           </dl>
         </>
       ),
-      // While stacked only this column shows, so it takes the table's right inset.
-      meta: { headerClassName: "max-md:pr-4", cellClassName: "max-md:pr-4" },
     }),
     dimensionHelper.accessor("clicks", {
       header: ({ column }) => (
@@ -172,7 +166,7 @@ export function buildStrikingColumns(
   anchorRef: MutableRefObject<SelectionAnchor | null>,
 ): ColumnDef<StrikingRow>[] {
   return [
-    { ...makeSelectionColumn<StrikingRow>(anchorRef), meta: STACKED_SELECT },
+    makeSelectionColumn<StrikingRow>(anchorRef),
     strikingHelper.accessor("query", {
       enableSorting: false,
       header: () => "Query",
@@ -211,8 +205,6 @@ export function buildStrikingColumns(
           </dl>
         </>
       ),
-      // Phones show only this column, so it takes the table's right inset.
-      meta: { headerClassName: "max-sm:pr-4", cellClassName: "max-sm:pr-4" },
     }),
     strikingHelper.accessor("page", {
       enableSorting: false,

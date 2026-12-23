@@ -118,3 +118,48 @@ it("keeps a loading row's checkbox cell at its loaded width, so the next column 
   }
   await act(async () => root.unmount());
 });
+
+it("puts a stacked row's checkbox on its first text line, at the table's own breakpoint", async () => {
+  const root = await render({ hiddenWhenStacked: true }, "md", false, true);
+  const cell = [...(document.querySelector("tbody td")?.classList ?? [])];
+  expect(cell, "stacked checkbox cell").toContain("max-md:pt-2.5");
+  expect(cell, "stacked checkbox cell").toContain("max-md:align-top");
+  await act(async () => root.unmount());
+
+  const loading = await render({ hiddenWhenStacked: true }, "md", true, true);
+  const skeleton = [...(document.querySelector("tbody td")?.classList ?? [])];
+  expect(skeleton, "loading checkbox cell").toContain("max-md:w-px");
+  expect(skeleton, "loading checkbox cell").not.toContain("max-sm:w-px");
+  await act(async () => loading.unmount());
+
+  const flat = await render(undefined, undefined, false, true);
+  const flatCell = [...(document.querySelector("tbody td")?.classList ?? [])];
+  expect(flatCell, "checkbox cell of a table that never stacks").not.toContain(
+    "max-sm:pt-2.5",
+  );
+  await act(async () => flat.unmount());
+});
+
+const shownCellClasses = () =>
+  [...document.querySelectorAll("thead th, tbody td")]
+    .filter((cell) => !cell.classList.contains("hidden"))
+    .map((cell) => [...cell.classList]);
+
+it("gives the last column still showing the table's right inset while stacked", async () => {
+  const root = await render({ hiddenWhenStacked: true }, "md");
+  for (const classes of shownCellClasses())
+    expect(classes, "last showing cell").toContain("max-md:pr-4");
+  await act(async () => root.unmount());
+
+  const loading = await render({ hiddenWhenStacked: true }, "md", true);
+  for (const classes of shownCellClasses())
+    expect(classes, "last showing loading cell").toContain("max-md:pr-4");
+  await act(async () => loading.unmount());
+
+  const flat = await render();
+  for (const classes of shownCellClasses())
+    expect(classes, "cell of a table that never stacks").not.toContain(
+      "max-sm:pr-4",
+    );
+  await act(async () => flat.unmount());
+});

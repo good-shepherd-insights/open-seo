@@ -7,23 +7,37 @@ const LIST =
 // Where a table stops stacking: `column` hides a column below that width,
 // `list` shows the stacked list below it, `sortRow` shows the sort buttons
 // of the hidden columns below it. sm (640px) unless the columns don't fit there.
+// DataTable adds the rest: `select` puts a stacked row's checkbox on its first
+// 20px text line, not the middle of the stacked values; `inset` gives the last
+// column still showing the table's right inset (the hidden cells after it take
+// `last:pr-4` away from it); `loadingSelect` keeps a loading row's checkbox
+// cell as narrow as the loaded one.
 export const STACK = {
   sm: {
     column: "hidden sm:table-cell",
     list: `${LIST} sm:hidden`,
     sortRow: "sm:hidden",
+    select: "max-sm:pt-2.5 max-sm:align-top",
+    inset: "max-sm:pr-4",
+    loadingSelect: "max-sm:w-px",
   },
   md: {
     column: "hidden md:table-cell",
     list: `${LIST} md:hidden`,
     sortRow: "md:hidden",
+    select: "max-md:pt-2.5 max-md:align-top",
+    inset: "max-md:pr-4",
+    loadingSelect: "max-md:w-px",
+  },
+  lg: {
+    column: "hidden lg:table-cell",
+    list: `${LIST} lg:hidden`,
+    sortRow: "lg:hidden",
+    select: "max-lg:pt-2.5 max-lg:align-top",
+    inset: "max-lg:pr-4",
+    loadingSelect: "max-lg:w-px",
   },
 } as const;
 // A stacked value too long for the value column, such as a page address: it
 // gets its own full-width line under its label and breaks anywhere.
 export const STACKED_FULL = "col-span-2 [overflow-wrap:anywhere]";
-// Selection column meta for a stacked table: on phones the 16px checkbox sits
-// centred on the first 20px line of the row, not the middle of the stacked values.
-export const STACKED_SELECT = {
-  cellClassName: "max-sm:pt-2.5 max-sm:align-top",
-};

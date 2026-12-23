@@ -14,7 +14,7 @@ import {
 } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { formatRunDay } from "@/client/lib/db-timestamp";
-import { STACK, STACKED_SELECT } from "@/client/components/table/stacked";
+import { STACK } from "@/client/components/table/stacked";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { IntentBadge } from "@/client/features/keywords/components";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
@@ -64,10 +64,7 @@ export function SavedKeywordsTable({
   const selectAnchorRef = useSelectionAnchor();
   const columns = useMemo<ColumnDef<SavedKeywordRow>[]>(
     () => [
-      {
-        ...makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
-        meta: STACKED_SELECT,
-      },
+      makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
       columnHelper.accessor("keyword", {
         header: ({ column }) => (
           <SortableHeader column={column} label="Keyword" />
@@ -106,11 +103,7 @@ export function SavedKeywordsTable({
             </dl>
           </>
         ),
-        // Phones show only this column, so it takes the table's right inset.
-        meta: {
-          headerClassName: "max-sm:pr-4",
-          cellClassName: "max-sm:pr-4 max-sm:whitespace-normal",
-        },
+        meta: { cellClassName: "max-sm:whitespace-normal" },
       }),
       columnHelper.accessor("searchVolume", {
         header: ({ column }) => (
