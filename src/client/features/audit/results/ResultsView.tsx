@@ -12,10 +12,8 @@ import type {
   AuditResultsData,
 } from "@/client/features/audit/results/types";
 import { isLighthouseFailure } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
-import {
-  IssuesView,
-  resolveIssueSeverity,
-} from "@/client/features/audit/results/IssuesView";
+import { IssuesView } from "@/client/features/audit/results/IssuesView";
+import { resolveIssueSeverity } from "@/shared/audit-issues";
 import { PagesTable } from "@/client/features/audit/results/PagesTable";
 import { ShopifyCrawlWarning } from "@/client/features/audit/results/ShopifyCrawlWarning";
 import { ShopifyRateLimitAlert } from "@/client/features/audit/results/ShopifyRateLimitAlert";

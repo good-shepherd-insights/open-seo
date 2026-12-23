@@ -5,6 +5,7 @@ import { sort } from "remeda";
 import {
   getIssueDescriptor,
   ISSUE_SEVERITY_ORDER,
+  resolveIssueSeverity,
   type IssueSeverity,
 } from "@/shared/audit-issues";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
@@ -27,17 +28,6 @@ interface IssueGroup {
   explanation: string;
   howToFix: string;
   count: number;
-}
-
-export function resolveIssueSeverity(issue: {
-  issueType: string;
-  severity: string;
-}): IssueSeverity {
-  const descriptor = getIssueDescriptor(issue.issueType);
-  if (descriptor) return descriptor.severity;
-  return issue.severity === "critical" || issue.severity === "warning"
-    ? issue.severity
-    : "info";
 }
 
 function toIssueGroups(summaries: IssueGroupSummary[]): IssueGroup[] {

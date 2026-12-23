@@ -3,9 +3,9 @@ import {
   CRAWL_STOP_ISSUE_TYPES,
   getIssueDescriptor,
   ISSUE_SEVERITY_ORDER,
+  resolveIssueSeverity,
   type IssueSeverity,
 } from "@/shared/audit-issues";
-import { resolveIssueSeverity } from "@/client/features/audit/results/IssuesView";
 import type { AuditLighthouseRow } from "@/client/features/audit/results/types";
 import type {
   getAuditReportOverview,

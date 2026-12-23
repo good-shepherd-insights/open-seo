@@ -304,3 +304,14 @@ export function getIssueDescriptor(
 ): AuditIssueDescriptor | null {
   return issueRegistry[issueType] ?? null;
 }
+
+export function resolveIssueSeverity(issue: {
+  issueType: string;
+  severity: string;
+}): IssueSeverity {
+  const descriptor = getIssueDescriptor(issue.issueType);
+  if (descriptor) return descriptor.severity;
+  return issue.severity === "critical" || issue.severity === "warning"
+    ? issue.severity
+    : "info";
+}
