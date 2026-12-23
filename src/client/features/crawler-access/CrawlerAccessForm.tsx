@@ -117,7 +117,8 @@ export function CrawlerAccessForm({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-3">
+      {/* Save errors name the domain, which can be one unbroken word. */}
+      <form.Form className="space-y-3 wrap-anywhere">
         {!lockHost ? (
           <form.AppField name="host">
             {(field) => (

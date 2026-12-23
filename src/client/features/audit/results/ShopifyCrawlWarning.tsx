@@ -109,7 +109,8 @@ export function ShopifyCrawlWarning({
     return (
       <Alert variant={signedAndStillLimited ? "warning" : "success"}>
         {signedAndStillLimited ? <ShieldAlert /> : <ShieldCheck />}
-        <AlertDescription className="text-foreground">
+        {/* A long store domain has no break points; it wraps instead of widening the page. */}
+        <AlertDescription className="text-foreground wrap-anywhere">
           {signedAndStillLimited ? (
             <>
               Shopify limited this crawl despite your signature. To check that
@@ -171,7 +172,8 @@ export function ShopifyCrawlWarning({
 
         {canStoreCrawlerAccess ? (
           <>
-            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+            {/* Step 2 names the store domain, which can be one unbroken word. */}
+            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground wrap-anywhere">
               <li>
                 In Shopify admin, go to Online Store &rarr; Preferences &rarr;
                 Crawler access and click Create signature.
