@@ -5,7 +5,6 @@ import { requireProjectContext } from "@/serverFunctions/middleware";
 import { INDEXNOW_ATTESTATION } from "@/shared/indexnow";
 import {
   indexNowProjectSchema,
-  setIndexNowBuilderSchema,
   submitIndexNowUrlsSchema,
 } from "@/types/schemas/indexnow";
 
@@ -14,12 +13,10 @@ export const getIndexNowSetup = createServerFn({ method: "GET" })
   .validator(indexNowProjectSchema)
   .handler(async ({ context }) => IndexNowService.getSetup(context));
 
-export const setIndexNowBuilder = createServerFn({ method: "POST" })
+export const createIndexNowKey = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(setIndexNowBuilderSchema)
-  .handler(async ({ data, context }) =>
-    IndexNowService.setBuilder(context, context, data.builder),
-  );
+  .validator(indexNowProjectSchema)
+  .handler(async ({ context }) => IndexNowService.createKey(context, context));
 
 export const checkIndexNowKeyFiles = createServerFn({ method: "GET" })
   .middleware(requireProjectContext)

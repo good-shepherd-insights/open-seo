@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "cn";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { Badge } from "@/client/components/ui/badge";
@@ -41,7 +41,7 @@ export const keyFileReady = (hosts: KeyFileHost[] | undefined) => {
   return used.length > 0 && used.every((host) => host.status === "found");
 };
 
-function downloadKeyFile(key: string) {
+export function downloadKeyFile(key: string) {
   const url = URL.createObjectURL(new Blob([key], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;
@@ -50,6 +50,43 @@ function downloadKeyFile(key: string) {
   URL.revokeObjectURL(url);
 }
 
+function Step({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <li className="flex min-w-0 gap-3">
+      <span
+        aria-hidden
+        className="size-6 flex-none rounded-full bg-foreground text-center text-xs leading-6 font-semibold text-background"
+      >
+        {n}
+      </span>
+      <div className="min-w-0 wrap-anywhere">{children}</div>
+    </li>
+  );
+}
+
+/** The muted "Add your key file" box; its content depends on the step. */
+export function KeyFileBox({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-4 rounded-3xl bg-muted p-4 sm:p-6">
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 className="font-semibold">Add your key file</h3>
+          <span className="text-sm text-muted-foreground">
+            One time, a few minutes
+          </span>
+        </div>
+        <p className="mt-1 max-w-[760px] text-(--body)">
+          The key file proves the site is yours. IndexNow reads it before it
+          takes any page {PRODUCT_NAME} sends. Leave it in place for as long as
+          you use IndexNow.
+        </p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** The three steps and the check, once the key exists. */
 export function KeyFileStep({
   domain,
   indexNowKey,
@@ -72,47 +109,36 @@ export function KeyFileStep({
       : hosts;
   const fileName = `${indexNowKey}.txt`;
   return (
-    <div className="flex flex-col gap-3.5 rounded-3xl bg-muted p-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <h3 className="font-semibold">Add your key file</h3>
-        <span className="text-sm text-muted-foreground">
-          One time, a few minutes
-        </span>
-      </div>
-      <p className="max-w-3xl text-(--body)">
-        The key file proves the site is yours. IndexNow reads it before it takes
-        any page {PRODUCT_NAME} sends. Leave it in place for as long as you use
-        IndexNow.
-      </p>
-      <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-(--body)">
-        <li>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            Download your key file.
+    <KeyFileBox>
+      <ol aria-label="Steps" className="flex flex-col gap-3.5">
+        <Step n={1}>
+          Download your key file.
+          <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
             <Button
               variant="outline"
               onClick={() => downloadKeyFile(indexNowKey)}
             >
-              <Download aria-hidden />
               Download key file
             </Button>
-            <code className="text-sm break-all">{fileName}</code>
+            <span className="text-sm text-(--body)">{fileName}</span>
           </span>
-        </li>
-        <li>
+        </Step>
+        <Step n={2}>
           Upload it to the top folder of your site, the same place as your home
           page. Don’t rename it or change what’s inside.
-        </li>
-        <li>
+        </Step>
+        <Step n={3}>
           Check that it opens at this address:{" "}
           <SafeExternalLink
             url={`https://${domain}/${fileName}`}
             label={`https://${domain}/${fileName}`}
-            className="inline-flex items-center gap-1 break-all text-foreground underline underline-offset-2"
+            // The flex users get the icon's 4px from gap-1; this inline link needs a margin.
+            className="inline text-foreground underline underline-offset-2 [&_svg]:ml-1"
           />
-        </li>
+        </Step>
       </ol>
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
-        <Button variant="outline" pending={checking} onClick={onCheck}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button pending={checking} onClick={onCheck}>
           {checking ? "Checking…" : hosts ? "Check again" : "Check key file"}
         </Button>
         <span className="text-sm text-muted-foreground">
@@ -122,7 +148,7 @@ export function KeyFileStep({
       <ul
         aria-label="Key file checks"
         aria-live="polite"
-        className="divide-y divide-border rounded-xl border border-border bg-card"
+        className="flex flex-col gap-2"
       >
         {shown.map(({ host, status }) => (
           <CheckRow
@@ -138,10 +164,11 @@ export function KeyFileStep({
             why={status ? KEY_FILE_STATES[status].why : undefined}
             state={status ? KEY_FILE_STATES[status].label : "Not checked yet"}
             checking={checking}
+            separate
           />
         ))}
       </ul>
-    </div>
+    </KeyFileBox>
   );
 }
 
@@ -152,12 +179,15 @@ export function CheckRow({
   why,
   state,
   checking,
+  separate,
 }: {
   name: string;
   mark: "pass" | "fail" | "warn" | null;
   why?: string;
   state: string;
   checking: boolean;
+  /** A white row of its own that stacks on phones, not a line in a bordered list. */
+  separate?: boolean;
 }) {
   const shown = checking ? null : mark;
   const tone =
@@ -169,7 +199,13 @@ export function CheckRow({
           ? "warning"
           : "secondary";
   return (
-    <li className="flex items-start gap-3 px-4 py-3">
+    <li
+      className={cn(
+        "flex items-start gap-3 px-4 py-3",
+        separate &&
+          "rounded-xl bg-card max-sm:flex-col max-sm:gap-2 sm:items-center sm:gap-4",
+      )}
+    >
       <span className="min-w-0 flex-1">
         <span className="block wrap-anywhere">{name}</span>
         {why && !checking ? (

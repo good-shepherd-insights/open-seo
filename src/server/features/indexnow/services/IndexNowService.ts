@@ -18,13 +18,9 @@ import { readBoundedText } from "@/server/lib/scrape";
 import { WriteLock } from "@/server/lib/writeLock";
 import { INDEXNOW_USER_AGENT, PRODUCT_NAME } from "@/shared/branding";
 import {
-  BUILT_IN_BUILDERS,
   INDEXNOW_ATTESTATION,
-  INDEXNOW_BUILDER_NAMES,
   INDEXNOW_MAX_HOSTS,
   INDEXNOW_TAKEN_OUTCOMES,
-  NO_FILE_BUILDERS,
-  type IndexNowBuilder,
   type IndexNowOutcome,
   type IndexNowSource,
 } from "@/shared/indexnow";
@@ -81,11 +77,8 @@ async function loadProject(scope: ProjectScope) {
 }
 
 async function getSetup(scope: ProjectScope) {
-  const [project, builder] = await Promise.all([
-    loadProject(scope),
-    IndexNowRepository.getBuilder(scope.projectId),
-  ]);
-  return { domain: project.domain, key: project.indexnowKey, builder };
+  const project = await loadProject(scope);
+  return { domain: project.domain, key: project.indexnowKey };
 }
 
 /** The project's key, created on first use. The project needs a website. */
@@ -111,17 +104,13 @@ async function setUp(scope: ProjectScope) {
   return { domain: project.domain, key: saved.indexnowKey };
 }
 
-/** Saves what the site is built on. Choosing "other" means sending from
- *  here, which needs the key. */
-async function setBuilder(
+/** Creates the key on the first "Download key file". */
+async function createKey(
   scope: ProjectScope,
   caller: Pick<IndexNowCaller, "userId" | "role">,
-  builder: IndexNowBuilder,
 ) {
   requireOrgPermission(caller, { integration: ["manage"] });
-  if (builder === "other") await setUp(scope);
-  await IndexNowRepository.setBuilder(scope.projectId, builder, caller.userId);
-  return { builder };
+  return setUp(scope);
 }
 
 async function checkKeyFile(host: string, key: string): Promise<KeyFileStatus> {
@@ -206,18 +195,6 @@ async function endpoint() {
     );
   }
   return parsed.data;
-}
-
-function refusalFor(builder: IndexNowBuilder | null): string | null {
-  if (builder === "other") return null;
-  if (!builder)
-    return "Set up IndexNow in Site Audit first: choose what your site is built on.";
-  const name = INDEXNOW_BUILDER_NAMES[builder];
-  if (BUILT_IN_BUILDERS.includes(builder))
-    return `${name} already sends your changes to IndexNow, so ${PRODUCT_NAME} doesn't send for this site.`;
-  if (NO_FILE_BUILDERS.includes(builder))
-    return `${name} can't host the key file IndexNow needs, so ${PRODUCT_NAME} can't send for this site.`;
-  return `Your ${name} plugin sends your changes. To send from ${PRODUCT_NAME} instead, choose to add the key file in Site Audit.`;
 }
 
 async function sendHost(
@@ -326,10 +303,20 @@ async function submit(
   urls: string[],
 ) {
   requireOrgPermission(caller, { integration: ["manage"] });
-  const refusal = refusalFor(
-    await IndexNowRepository.getBuilder(scope.projectId),
-  );
-  if (refusal) throw new AppError("VALIDATION_ERROR", refusal);
+  // Only the first "Download key file" in Site Audit creates the key.
+  const { domain, indexnowKey: key } = await loadProject(scope);
+  if (!domain) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Add the project's website before using IndexNow.",
+    );
+  }
+  if (!key) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Set up IndexNow in Site Audit first: download your key file.",
+    );
+  }
   const confirmed =
     caller.source === "app"
       ? caller.attested
@@ -346,7 +333,6 @@ async function submit(
   }
 
   const sendTo = await endpoint();
-  const { domain, key } = await setUp(scope);
   const grouped = groupByHost(domain, urls);
   const leftOut: LeftOut[] = [...grouped.leftOut];
   const entries = [...grouped.hosts];
@@ -377,7 +363,7 @@ async function getHistory(scope: ProjectScope) {
 
 export const IndexNowService = {
   getSetup,
-  setBuilder,
+  createKey,
   checkKeyFiles,
   submit,
   getHistory,

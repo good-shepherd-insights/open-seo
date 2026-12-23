@@ -21,7 +21,7 @@ export const submitIndexNowUrlsTool = {
   config: {
     title: "Submit URLs to IndexNow",
     description:
-      "Tell Bing, Yandex, Seznam, Naver, Yep, and other IndexNow search engines that pages on the project's website changed, so they recrawl them sooner. Google does not use IndexNow. Submit only new, updated, redirected, or removed pages, not the whole site. Works only after IndexNow is set up in Site Audit with the site's own key file and someone on the project has sent once there and ticked the confirmation; sites on Wix, Shopify, GoDaddy or Duda already send by themselves and are refused. Pages sent in the last 10 minutes are left out, and a host IndexNow asked to slow down is refused until the time in its result. Uses no credits. To check a page's Google index status, use inspect_urls.",
+      "Tell Bing, Yandex, Seznam, Naver, Yep, and other IndexNow search engines that pages on the project's website changed, so they recrawl them sooner. Google does not use IndexNow. Submit only new, updated, redirected, or removed pages, not the whole site. Works only after IndexNow is set up in Site Audit with the site's own key file and someone on the project has sent once there and ticked the confirmation. Pages sent in the last 10 minutes are left out, and a host IndexNow asked to slow down is refused until the time in its result. Uses no credits. To check a page's Google index status, use inspect_urls.",
     inputSchema,
     outputSchema: z.looseObject({
       hosts: z.array(

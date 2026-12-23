@@ -63,30 +63,44 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("IndexNowService.submit refusals", () => {
-  it.each([
-    [null, "Set up IndexNow in Site Audit first"],
-    ["wix", "Wix already sends your changes"],
-    ["squarespace", "Squarespace can't host the key file"],
-    ["wordpress", "Your WordPress plugin sends your changes"],
-  ] as const)("refuses builder %s without sending", async (builder, text) => {
-    if (builder) await IndexNowService.setBuilder(scope, owner, builder);
-    await expect(IndexNowService.submit(scope, app, [PAGE])).rejects.toThrow(
-      text,
+  it("refuses a site without a key, fetching nothing and creating no key", async () => {
+    await testDb.client.execute(
+      "UPDATE projects SET indexnow_key = NULL WHERE id = 'project'",
     );
-    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(IndexNowService.submit(scope, sam, [PAGE])).rejects.toThrow(
+      "Set up IndexNow in Site Audit first: download your key file.",
+    );
+    expect(
+      publicFetch,
+      "no key file check without a key",
+    ).not.toHaveBeenCalled();
+    expect(fetchMock, "no IndexNow post without a key").not.toHaveBeenCalled();
+    expect(
+      (await IndexNowService.getSetup(scope)).key,
+      "a refused send creates no key",
+    ).toBeNull();
+  });
+
+  it("asks for the website first when the project has none, even with a key", async () => {
+    await testDb.client.execute(
+      "UPDATE projects SET domain = NULL WHERE id = 'project'",
+    );
+    await expect(IndexNowService.submit(scope, sam, [PAGE])).rejects.toThrow(
+      "Add the project's website before using IndexNow.",
+    );
+    expect(
+      publicFetch,
+      "no key file check without a website",
+    ).not.toHaveBeenCalled();
   });
 
   it("refuses a member who can't manage integrations", async () => {
     await expect(
       IndexNowService.submit(scope, { ...app, role: "member" }, [PAGE]),
     ).rejects.toThrow();
-    await expect(
-      IndexNowService.setBuilder(scope, { ...owner, role: "member" }, "other"),
-    ).rejects.toThrow();
   });
 
   it("refuses SAM until a person has confirmed in the app", async () => {
-    await IndexNowService.setBuilder(scope, owner, "other");
     const refused = IndexNowService.submit(scope, sam, [PAGE]);
     await expect(refused).rejects.toThrow("tick the confirmation first");
     await expect(refused).rejects.toMatchObject({ code: "FORBIDDEN" });
@@ -108,8 +122,6 @@ describe("IndexNowService.submit refusals", () => {
 });
 
 describe("IndexNowService.submit", () => {
-  beforeEach(() => IndexNowService.setBuilder(scope, owner, "other"));
-
   it("sends one list per host to the shared address with keyLocation", async () => {
     const result = await IndexNowService.submit(scope, app, [
       PAGE,
@@ -270,16 +282,39 @@ describe("IndexNowService.checkKeyFiles", () => {
   });
 });
 
-describe("IndexNowService.setBuilder", () => {
-  it("creates the key only when sending from here", async () => {
-    await testDb.client.execute(
+describe("IndexNowService.createKey", () => {
+  const noKey = () =>
+    testDb.client.execute(
       "UPDATE projects SET indexnow_key = NULL WHERE id = 'project'",
     );
-    await IndexNowService.setBuilder(scope, owner, "wix");
-    expect((await IndexNowService.getSetup(scope)).key).toBeNull();
-    await IndexNowService.setBuilder(scope, owner, "other");
-    const setup = await IndexNowService.getSetup(scope);
-    expect(setup).toMatchObject({ builder: "other", domain: "openseo.so" });
-    expect(setup.key).toMatch(/^[0-9a-f]{32}$/);
+
+  it("refuses a member who can't manage integrations and creates no key", async () => {
+    await noKey();
+    await expect(
+      IndexNowService.createKey(scope, { ...owner, role: "member" }),
+      "a member can't create the key",
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(
+      (await IndexNowService.getSetup(scope)).key,
+      "a refused member leaves the project without a key",
+    ).toBeNull();
+  });
+
+  it("returns the same key on a second call", async () => {
+    await noKey();
+    const first = await IndexNowService.createKey(scope, owner);
+    expect(first.key, "the first call creates a key").toMatch(/^[0-9a-f]{32}$/);
+    expect(
+      await IndexNowService.createKey(scope, owner),
+      "a second call returns the first key",
+    ).toEqual(first);
+  });
+
+  it("keeps a key the project already has", async () => {
+    expect(
+      await IndexNowService.createKey(scope, owner),
+      "an existing key is never replaced",
+    ).toEqual({ domain: "openseo.so", key: KEY });
+    expect((await IndexNowService.getSetup(scope)).key).toBe(KEY);
   });
 });

@@ -11,19 +11,6 @@ export const INDEXNOW_BUILDERS = [
   "webflow",
   "other",
 ] as const;
-export type IndexNowBuilder = (typeof INDEXNOW_BUILDERS)[number];
-
-/** Each builder's name as its maker writes it, for copy. */
-export const INDEXNOW_BUILDER_NAMES: Record<IndexNowBuilder, string> = {
-  wix: "Wix",
-  shopify: "Shopify",
-  godaddy: "GoDaddy",
-  duda: "Duda",
-  wordpress: "WordPress",
-  squarespace: "Squarespace",
-  webflow: "Webflow",
-  other: "Other or custom",
-};
 
 /** Per-request URL cap (indexnow.org/documentation). */
 export const INDEXNOW_MAX_URLS = 10_000;
@@ -31,21 +18,6 @@ export const INDEXNOW_MAX_URLS = 10_000;
 /** Hosts (the domain and its subdomains) one list sends for: bounds a
  *  request's outbound fetches (per host, a key check and up to 3 tries). */
 export const INDEXNOW_MAX_HOSTS = 10;
-
-/** Builders that already send to IndexNow themselves
- *  (bing.com/indexnow/getstarted), so a second sender would only repeat them. */
-export const BUILT_IN_BUILDERS: readonly IndexNowBuilder[] = [
-  "wix",
-  "shopify",
-  "godaddy",
-  "duda",
-];
-
-/** Builders that can't host a file at the site root. */
-export const NO_FILE_BUILDERS: readonly IndexNowBuilder[] = [
-  "squarespace",
-  "webflow",
-];
 
 /** Who sent a list: the app (a person who ticked the box), SAM, the REST
  *  API, or another MCP client. */

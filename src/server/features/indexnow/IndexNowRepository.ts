@@ -1,36 +1,14 @@
 import { and, desc, eq, gt, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { indexnowSettings, indexnowSubmissions } from "@/db/schema";
+import { indexnowSubmissions } from "@/db/schema";
 import {
   INDEXNOW_TAKEN_OUTCOMES,
-  type IndexNowBuilder,
   type IndexNowOutcome,
   type IndexNowSource,
 } from "@/shared/indexnow";
 
 const urlListSchema = z.array(z.string());
-
-async function getBuilder(projectId: string) {
-  const [row] = await db
-    .select({ builder: indexnowSettings.builder })
-    .from(indexnowSettings)
-    .where(eq(indexnowSettings.projectId, projectId))
-    .limit(1);
-  return row?.builder ?? null;
-}
-
-async function setBuilder(
-  projectId: string,
-  builder: IndexNowBuilder,
-  updatedBy: string,
-) {
-  const row = { builder, updatedBy, updatedAt: new Date().toISOString() };
-  await db
-    .insert(indexnowSettings)
-    .values({ projectId, ...row })
-    .onConflictDoUpdate({ target: indexnowSettings.projectId, set: row });
-}
 
 /** Whether a person on the project has confirmed this version in the app.
  *  Any confirmed list counts, whatever IndexNow answered: the gate is about
@@ -163,8 +141,6 @@ async function history(projectId: string, limit: number) {
 }
 
 export const IndexNowRepository = {
-  getBuilder,
-  setBuilder,
   hasAttestation,
   sentSince,
   retryAfter,

@@ -6,8 +6,8 @@ import {
 } from "@/shared/indexnow";
 import { projects } from "./app.schema";
 
-// Which website builder the project's site runs on: built-in senders and
-// builders that can't host the key file are never sent for.
+// Unused since the builder picker went: nothing reads or writes it. Kept, with
+// no migration, until a later cleanup drops it.
 export const indexnowSettings = sqliteTable("indexnow_settings", {
   projectId: text("project_id")
     .primaryKey()

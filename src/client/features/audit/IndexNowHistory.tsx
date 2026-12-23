@@ -20,7 +20,7 @@ import type {
 } from "@/shared/indexnow";
 import { formatDayTime } from "@/client/lib/db-timestamp";
 
-export const BING_INDEXNOW_URL = "https://www.bing.com/webmasters/indexnow";
+const BING_INDEXNOW_URL = "https://www.bing.com/webmasters/indexnow";
 
 const SOURCE_WORDS: Record<IndexNowSource, string> = {
   app: "You",
