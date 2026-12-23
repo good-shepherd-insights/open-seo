@@ -42,7 +42,8 @@ export function SamFindingsCard({ projectId }: { projectId: string }) {
               key={finding.id}
               className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3"
             >
-              <div className="min-w-0 flex-1 basis-64">
+              {/* A finding can hold a long unbroken word, such as an address. */}
+              <div className="min-w-0 flex-1 basis-64 wrap-anywhere">
                 <p className="text-sm font-medium">{finding.card}</p>
                 <p
                   className={cn(

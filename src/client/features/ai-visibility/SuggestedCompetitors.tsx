@@ -71,12 +71,18 @@ export function SuggestedCompetitors({
             key={row.key}
             className="flex items-center justify-between gap-3 py-2"
           >
-            <span className="flex items-center gap-2 text-sm">
-              <DomainFavicon domain={row.domain} />
-              {row.domain}
-              <span className="ml-2 text-xs text-muted-foreground">
-                cited in {row.answerCount}{" "}
-                {row.answerCount === 1 ? "answer" : "answers"}
+            {/* A long domain wraps beside Add; its icon stays on the first line. */}
+            <span className="flex min-w-0 items-start gap-2 text-sm">
+              <span className="flex h-lh shrink-0 items-center">
+                <DomainFavicon domain={row.domain} />
+              </span>
+              {/* On phones the count goes under the name, so the name gets the width. */}
+              <span className="min-w-0 wrap-anywhere">
+                {row.domain}
+                <span className="block text-xs text-muted-foreground sm:ml-4 sm:inline">
+                  cited in {row.answerCount}{" "}
+                  {row.answerCount === 1 ? "answer" : "answers"}
+                </span>
               </span>
             </span>
             <Button

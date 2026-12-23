@@ -41,8 +41,9 @@ export function SuggestedSearches({
         Suggested searches
       </h2>
       {items.length > 0 ? (
-        // The same grid as Recent searches.
-        <ul className="grid gap-2 md:grid-cols-2">
+        // The same grid as Recent searches. One column on phones, as wide as
+        // the card: an auto column grows to the longest unbroken word.
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {items.map((item) => (
             <li key={item.key}>
               {renderLink(item, {
@@ -53,14 +54,17 @@ export function SuggestedSearches({
                       className="size-4 shrink-0 text-muted-foreground"
                       aria-hidden
                     />
-                    <span className="min-w-0 flex-1 font-medium break-words">
-                      {item.label}
-                    </span>
-                    {item.note ? (
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {item.note}
+                    {/* On phones the note goes under the search, so the search gets the row's width. */}
+                    <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+                      <span className="min-w-0 font-medium break-words sm:flex-1">
+                        {item.label}
                       </span>
-                    ) : null}
+                      {item.note ? (
+                        <span className="text-xs text-muted-foreground sm:shrink-0">
+                          {item.note}
+                        </span>
+                      ) : null}
+                    </span>
                     <ChevronRight
                       className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
                       aria-hidden
