@@ -306,7 +306,7 @@ export function BingView({
                 <div className="space-y-3 rounded-3xl bg-muted p-5">
                   <div>
                     <h3 className="font-semibold">Bing</h3>
-                    <p className="break-all text-sm text-muted-foreground">
+                    <p className="wrap-anywhere text-sm text-muted-foreground">
                       Bing Webmaster Tools
                       {connectionQuery.data?.siteUrl
                         ? ` · ${connectionQuery.data.siteUrl}`

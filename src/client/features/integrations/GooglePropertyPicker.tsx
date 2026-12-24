@@ -187,7 +187,7 @@ export function GooglePropertyPicker({
                           key={group.accountId}
                           items={group.items}
                         >
-                          <ComboboxLabel className="break-all">
+                          <ComboboxLabel className="wrap-anywhere">
                             {group.label}
                           </ComboboxLabel>
                           <ComboboxCollection>

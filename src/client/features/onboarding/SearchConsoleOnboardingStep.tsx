@@ -176,7 +176,10 @@ function GscConnect({
           </span>
           <span className="min-w-0 text-(--body)">
             Connected to{" "}
-            <span className="font-mono break-all">{connection?.property}</span>.
+            <span className="font-mono wrap-anywhere">
+              {connection?.property}
+            </span>
+            .
           </span>
         </div>
       ) : (

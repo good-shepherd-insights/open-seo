@@ -163,7 +163,7 @@ function AccountRow({
   const status = loading ? null : accountStatus(account, provider);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-      <span className="min-w-0 break-all">
+      <span className="min-w-0 wrap-anywhere">
         {label}
         {status ? (
           <span className="text-muted-foreground"> · {status}</span>

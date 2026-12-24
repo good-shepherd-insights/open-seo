@@ -51,7 +51,7 @@ export function BacklinksOverviewPanels({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold break-all">
+          <h2 className="text-lg font-semibold wrap-anywhere">
             {data.displayTarget}
           </h2>
           <Badge variant="outline">{RESEARCH_SCOPE_LABELS[data.scope]}</Badge>

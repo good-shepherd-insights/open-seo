@@ -32,7 +32,7 @@ const columnHelper = createColumnHelper<ReferringDomainRow>();
 const baseColumns = [
   columnHelper.accessor("domain", {
     id: "domain" satisfies ReferringDomainsSortField,
-    meta: { cellClassName: "font-medium break-all" },
+    meta: { cellClassName: "font-medium wrap-anywhere" },
     header: ({ column }) => (
       <SortableHeader
         column={column}
@@ -47,7 +47,7 @@ const baseColumns = [
         <SafeExternalLink
           url={getDomainWebsiteHref(domain)}
           label={domain}
-          className="inline-flex items-center gap-1 break-all text-foreground underline underline-offset-4 hover:decoration-2"
+          className="inline-flex items-center gap-1 wrap-anywhere text-foreground underline underline-offset-4 hover:decoration-2"
         />
       );
     },

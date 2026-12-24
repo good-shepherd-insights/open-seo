@@ -161,7 +161,7 @@ function CitationsList({
                 citation.matchedBrand ? "font-medium text-foreground" : ""
               }`}
             >
-              <span className="break-all">
+              <span className="wrap-anywhere">
                 {citation.title || formatUrlForDisplay(citation.url)}
               </span>
               <ExternalLink className="mt-1 size-3 shrink-0" />

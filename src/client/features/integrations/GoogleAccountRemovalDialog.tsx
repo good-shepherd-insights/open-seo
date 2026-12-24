@@ -82,7 +82,7 @@ export function GoogleAccountRemovalDialog({
             You can reconnect it anytime.
           </DialogDescription>
         </DialogHeader>
-        <p className="break-all text-sm font-medium">{label}</p>
+        <p className="wrap-anywhere text-sm font-medium">{label}</p>
         {impact.isPending ? (
           <p role="status" className="text-sm text-muted-foreground">
             Checking connected projects…

@@ -700,7 +700,7 @@ export function DomainOverviewPage({
 
             <Card className="gap-0 py-0">
               <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">
-                <h2 className="text-lg font-semibold break-all">
+                <h2 className="text-lg font-semibold wrap-anywhere">
                   {state.overview.displayTarget}
                 </h2>
                 <Badge variant="outline">

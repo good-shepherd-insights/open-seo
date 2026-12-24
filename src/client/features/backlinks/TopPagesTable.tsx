@@ -33,7 +33,7 @@ const columns = [
         <SafeExternalLink
           url={page}
           label={page}
-          className="inline-flex items-center gap-1 break-all underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1 wrap-anywhere underline-offset-4 hover:underline"
         />
       ) : (
         "-"

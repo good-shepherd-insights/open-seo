@@ -90,7 +90,7 @@ function Section({
                     className={
                       columns[column]?.right
                         ? "text-right tabular-nums"
-                        : "break-all"
+                        : "wrap-anywhere"
                     }
                   >
                     {cell}

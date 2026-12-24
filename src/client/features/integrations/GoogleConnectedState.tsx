@@ -60,7 +60,7 @@ export function GoogleConnectedState({
           <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
         ) : null}
         {email ? (
-          <p className="mt-1 break-all text-sm text-muted-foreground">
+          <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">
             {email}
           </p>
         ) : null}

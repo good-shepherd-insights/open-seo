@@ -232,7 +232,9 @@ function Picker({
                       />
                     </label>
                   </td>
-                  <td className="py-2 pr-3.5 break-all">{path(page.url)}</td>
+                  <td className="py-2 pr-3.5 wrap-anywhere">
+                    {path(page.url)}
+                  </td>
                   <td className="py-2 pr-3.5 text-sm text-muted-foreground">
                     {page.template}
                   </td>

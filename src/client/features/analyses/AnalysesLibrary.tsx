@@ -93,7 +93,7 @@ export function AnalysesLibrary({ projectId }: { projectId: string }) {
                   {(["gsc", "ga4"] as const).map((need) => (
                     <span
                       key={need}
-                      className="inline-flex min-h-11 min-w-0 items-center gap-2 break-all"
+                      className="inline-flex min-h-11 min-w-0 items-center gap-2 wrap-anywhere"
                     >
                       <NeedMark ok={connected[need] !== null} />
                       <span>

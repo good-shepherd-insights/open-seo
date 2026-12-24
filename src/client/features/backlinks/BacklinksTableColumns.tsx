@@ -52,7 +52,7 @@ function BacklinksSourceLink({
     <SafeExternalLink
       url={url}
       label={truncateMiddle(extractUrlPath(url), maxLength)}
-      className={`inline-flex items-center gap-1 break-all underline-offset-4 hover:underline ${muted ? "text-xs text-muted-foreground" : "text-sm"}`}
+      className={`inline-flex items-center gap-1 wrap-anywhere underline-offset-4 hover:underline ${muted ? "text-xs text-muted-foreground" : "text-sm"}`}
     />
   );
 }
@@ -104,7 +104,7 @@ function SourceCell({
   const { row, depth, expandable, expanded } = displayRow;
   if (depth > 0) {
     return (
-      <div className="break-all pl-6">
+      <div className="wrap-anywhere pl-6">
         {row.urlFrom ? (
           <BacklinksSourceLink url={row.urlFrom} maxLength={48} muted />
         ) : (
@@ -116,7 +116,7 @@ function SourceCell({
 
   const domainLabel = row.domainFrom?.replace(/^www\./, "") ?? "-";
   return (
-    <div className="flex items-start gap-1.5 break-all">
+    <div className="flex items-start gap-1.5 wrap-anywhere">
       {expandable && row.domainFrom && onToggleDomain ? (
         <Button
           variant="ghost"
@@ -173,7 +173,7 @@ function buildBaseColumns(
       ),
       meta: { headerClassName: "min-w-[180px]" },
       cell: linkCell((row) => (
-        <div className="break-all">
+        <div className="wrap-anywhere">
           {row.urlTo ? (
             <BacklinksSourceLink url={row.urlTo} maxLength={40} />
           ) : (
