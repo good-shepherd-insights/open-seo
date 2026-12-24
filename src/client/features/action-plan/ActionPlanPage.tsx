@@ -123,7 +123,7 @@ function StatusDot({ status }: { status: ActionPlanStatus }) {
 
 const formatDay = (iso: string | null | undefined) =>
   iso
-    ? new Date(iso).toLocaleDateString("en-US", {
+    ? new Date(iso).toLocaleDateString(undefined, {
         month: "short",
         day: "numeric",
         year: "numeric",

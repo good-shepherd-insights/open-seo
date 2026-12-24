@@ -356,14 +356,17 @@ function StatusText({ status }: { status: AgentStatus }) {
 }
 
 const formatDay = (ms: number) =>
-  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  new Date(ms).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 
 // A time today, a day before that.
 function formatMoment(ms: number) {
   const date = new Date(ms);
   return date.toDateString() === new Date().toDateString()
     ? keepTimeWithAmPm(
-        date.toLocaleTimeString("en-US", {
+        date.toLocaleTimeString(undefined, {
           hour: "numeric",
           minute: "2-digit",
         }),

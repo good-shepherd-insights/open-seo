@@ -35,7 +35,7 @@ type Outcome =
 
 const timeOf = (iso: string) =>
   keepTimeWithAmPm(
-    new Date(iso).toLocaleTimeString("en-US", {
+    new Date(iso).toLocaleTimeString(undefined, {
       hour: "numeric",
       minute: "2-digit",
     }),
