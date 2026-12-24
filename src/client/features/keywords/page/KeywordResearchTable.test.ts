@@ -55,9 +55,6 @@ it("stacks the metrics under the keyword below md", async () => {
     );
   }
   const list = document.querySelector("tbody dl");
-  expect(list?.className, "stacked list shows below md").toContain(
-    STACK.md.list,
-  );
   expect(
     [...(list?.querySelectorAll("dt") ?? [])].map((dt) => dt.textContent),
     "stacked labels",

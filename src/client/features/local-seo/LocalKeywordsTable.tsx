@@ -143,7 +143,7 @@ export function LocalKeywordsTable({
       cell: (context) => (
         <>
           {keywordButton(context.row.original.id, context.row.original.keyword)}
-          {/* Not STACK.md.list: its 6rem label column, row gap and baseline alignment would change this list's layout. */}
+          {/* Not STACK.md.list: its row gap and baseline alignment would change this list's layout. */}
           <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs font-normal text-muted-foreground md:hidden">
             <dt>Avg. rank</dt>
             <dd className="tabular-nums">
@@ -175,13 +175,8 @@ export function LocalKeywordsTable({
           cell: ({ row }) => (
             <>
               {keywordButton(row.original.id, row.original.keyword)}
-              {/* Labels size to their text and stay on one line: a check's date and time is wider than the shared 6rem label column. */}
-              <dl
-                className={cn(
-                  STACK.sm.list,
-                  "grid-cols-[auto_1fr] whitespace-nowrap",
-                )}
-              >
+              {/* Labels stay on one line: a check's date and time can pass the label column's 8rem cap, which then grows to fit. */}
+              <dl className={cn(STACK.sm.list, "whitespace-nowrap")}>
                 {doneChecks.map((check) => (
                   <Fragment key={check.id}>
                     <dt>{formatDayTime(check.createdAt)}</dt>

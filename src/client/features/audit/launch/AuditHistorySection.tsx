@@ -22,7 +22,11 @@ import {
 } from "@/client/components/ui/table";
 import { formatDate, StatusBadge } from "@/client/features/audit/shared";
 import { formatNumber } from "@/client/features/keywords/utils";
-import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
+import {
+  FIXED_LABELS,
+  STACK,
+  STACKED_FULL,
+} from "@/client/components/table/stacked";
 
 type AuditHistory = Awaited<ReturnType<typeof getAuditHistory>>;
 
@@ -106,7 +110,7 @@ function AuditHistoryTable({
                 </div>
                 {/* Phones: the audit's details stack under its date instead of scrolling sideways. */}
                 {/* mt-2: 8px between View and the first detail. */}
-                <dl className={cn(STACK.sm.list, "mt-2")}>
+                <dl className={cn(STACK.sm.list, FIXED_LABELS, "mt-2")}>
                   <dt>URL</dt>
                   <dd className={`${STACKED_FULL} text-foreground`}>
                     {audit.startUrl}

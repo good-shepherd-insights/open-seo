@@ -1,9 +1,13 @@
 // Phones show a table's first column only, with the row's values stacked under
 // it (as in the Local SEO keyword table); wider screens show the columns.
-// Labels get one fixed width, so values line up from row to row, and sit on
-// the first line of a value that wraps.
+// The label column is as wide as the list's longest label, up to 8rem (a
+// longer label wraps), so rows with the same labels line up; labels sit on the
+// first line of a value that wraps.
 const LIST =
-  "mt-1 grid grid-cols-[6rem_1fr] items-baseline gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground";
+  "mt-1 grid grid-cols-[fit-content(8rem)_1fr] items-baseline gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground";
+// For a list whose labels vary per row: one fixed label column keeps the values
+// lined up down the table. Use as cn(STACK.x.list, FIXED_LABELS).
+export const FIXED_LABELS = "grid-cols-[6rem_1fr]";
 // Where a table stops stacking: `column` hides a column below that width,
 // `list` shows the stacked list below it, `sortRow` shows the sort buttons
 // of the hidden columns below it. sm (640px) unless the columns don't fit there.

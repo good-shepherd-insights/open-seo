@@ -241,7 +241,7 @@ function StackedCounts({
 }) {
   return (
     // Labels size to their text and stay on one line, so the info button sits right after "AI search volume".
-    <dl className={cn(STACK.sm.list, "grid-cols-[auto_1fr] whitespace-nowrap")}>
+    <dl className={cn(STACK.sm.list, "whitespace-nowrap")}>
       <dt>{MENTIONS_LABEL}</dt>
       <dd className="tabular-nums">{formatCount(mentions)}</dd>
       <dt>{VOLUME_LABEL}</dt>

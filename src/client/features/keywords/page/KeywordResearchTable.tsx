@@ -5,6 +5,7 @@ import {
   type RowSelectionState,
 } from "@tanstack/react-table";
 import type { ReactNode } from "react";
+import { cn } from "cn";
 import {
   DataTable,
   makeSelectionColumn,
@@ -18,7 +19,7 @@ import {
 } from "@/client/features/keywords/components";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
-import { STACK } from "@/client/components/table/stacked";
+import { FIXED_LABELS, STACK } from "@/client/components/table/stacked";
 import { Spinner } from "@/client/components/ui/spinner";
 import { formatNumber } from "@/client/features/keywords/utils";
 import type { KeywordResearchDisplayRow } from "@/client/features/keywords/groupSharedVolumeRows";
@@ -111,7 +112,11 @@ export function KeywordResearchTable({
             </div>
             {/* Below md the metrics stack under the keyword; a grouped keyword shares its parent's numbers. */}
             <dl
-              className={`${STACK.md.list} ${row.original.parentKeyword ? "pl-4" : ""}`}
+              className={cn(
+                STACK.md.list,
+                FIXED_LABELS,
+                row.original.parentKeyword && "pl-4",
+              )}
             >
               {row.original.parentKeyword ? null : (
                 <>

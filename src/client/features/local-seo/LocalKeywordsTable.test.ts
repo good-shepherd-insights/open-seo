@@ -74,9 +74,6 @@ describe("LocalKeywordsTable", () => {
       m[1].slice(0, 6),
     );
     expect(labels, "stacked check labels").toEqual(["Feb 15", "Jan 15"]);
-    expect(markup, "labels on one line").toContain(
-      "grid-cols-[auto_1fr] whitespace-nowrap",
-    );
     const checkHeaders = [
       ...markup.matchAll(/<th[^>]*class="([^"]*)"[^>]*>(.*?)<\/th>/g),
     ].filter((m) => /Jan 15|Feb 15/.test(m[2]));

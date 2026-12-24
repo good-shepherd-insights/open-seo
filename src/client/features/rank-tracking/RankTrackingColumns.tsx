@@ -1,6 +1,7 @@
 import { useMemo, type MutableRefObject } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Star } from "lucide-react";
+import { cn } from "cn";
 import { makeSelectionColumn } from "@/client/components/table/DataTable";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { Badge } from "@/client/components/ui/badge";
@@ -8,7 +9,11 @@ import { Button } from "@/client/components/ui/button";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
-import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
+import {
+  FIXED_LABELS,
+  STACK,
+  STACKED_FULL,
+} from "@/client/components/table/stacked";
 import {
   CpcCell,
   DeviceRankCell,
@@ -148,7 +153,12 @@ function StackedRowValues({
     // Shared label width, so values line up on every row; values at one size. The previous rank's
     // fixed table width would leave a gap before the arrow here.
     <dl
-      className={`${STACK.lg.list} [&_dd_*]:text-xs [&_dd_.w-6]:w-auto ${className ?? ""}`}
+      className={cn(
+        STACK.lg.list,
+        FIXED_LABELS,
+        "[&_dd_*]:text-xs [&_dd_.w-6]:w-auto",
+        className,
+      )}
     >
       <dt>Position</dt>
       <dd>

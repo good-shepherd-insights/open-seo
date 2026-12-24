@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Save } from "lucide-react";
-import { cn } from "cn";
 import { QueryState } from "@/client/components/QueryState";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { Button } from "@/client/components/ui/button";
@@ -119,12 +118,7 @@ function DetailBody({
                             </span>
                             {/* Phones: impressions stack under the key instead of hiding. */}
                             {/* A number never splits: the label column gives way instead. */}
-                            <dl
-                              className={cn(
-                                STACK.sm.list,
-                                "grid-cols-[minmax(min-content,6rem)_auto]",
-                              )}
-                            >
+                            <dl className={STACK.sm.list}>
                               <dt>Impressions</dt>
                               <dd className="whitespace-nowrap tabular-nums">
                                 {formatCount(row.impressions)}

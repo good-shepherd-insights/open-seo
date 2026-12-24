@@ -2,9 +2,11 @@
 import { act, createElement as h } from "react";
 import { createRoot } from "react-dom/client";
 import type { ColumnDef } from "@tanstack/react-table";
+import { cn } from "cn";
 import { expect, it } from "vitest";
 import { DataTable, useDataTable } from "./DataTable";
 import { SortableHeader } from "./SortableHeader";
+import { STACK } from "./stacked";
 
 type Row = { name: string; score: number };
 const ROWS: Row[] = [
@@ -162,4 +164,11 @@ it("gives the last column still showing the table's right inset while stacked", 
       "max-sm:pr-4",
     );
   await act(async () => flat.unmount());
+});
+
+it("a list's own grid-cols replaces the stacked list's in cn", () => {
+  const merged = cn(STACK.md.list, "grid-cols-[minmax(0,1fr)_auto]");
+  expect(merged.match(/grid-cols-\S+/g)).toEqual([
+    "grid-cols-[minmax(0,1fr)_auto]",
+  ]);
 });
