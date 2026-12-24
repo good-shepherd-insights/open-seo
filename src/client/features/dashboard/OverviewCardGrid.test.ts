@@ -45,11 +45,15 @@ it("keeps what is open in a card when the saved order arrives", async () => {
     );
   });
   await act(async () => toggle()?.click());
-  await act(async () => {
-    order.resolve(["domainOverview"]);
-    // The query tells React on its next tick.
-    await new Promise((done) => setTimeout(done, 0));
-  });
-  expect(toggle()?.textContent).toBe("open");
+  await act(async () => order.resolve(["domainOverview"]));
+  // React Query hands the saved order to the page on a later timer tick; the
+  // grid stops being busy once it is on screen.
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector('[aria-busy="false"]'),
+      "the saved order is on screen",
+    ).not.toBeNull(),
+  );
+  expect(toggle()?.textContent, "the card stays open").toBe("open");
   await act(async () => root.unmount());
 });

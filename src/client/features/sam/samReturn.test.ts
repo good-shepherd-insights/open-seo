@@ -42,7 +42,16 @@ it("a checkout return link offers SAM's question and never starts a run", async 
   await act(async () => {
     root.render(h(QueryClientProvider, { client: new QueryClient() }, h(Card)));
   });
-  expect(createSamSession).not.toHaveBeenCalled();
+  // A run would call createSamSession only after loading SAM's server module.
+  // Load it here first, so a run that wrongly started has had its chance to
+  // call before the check.
+  await act(async () => {
+    await import("@/serverFunctions/sam");
+  });
+  expect(
+    createSamSession,
+    "a return link never starts a billed run",
+  ).not.toHaveBeenCalled();
   const buttons = [...document.querySelectorAll("button")];
   expect(buttons.map((b) => b.textContent)).toContain("Ask SAM");
   await act(async () => root.unmount());

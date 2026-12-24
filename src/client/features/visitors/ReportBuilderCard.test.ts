@@ -41,6 +41,14 @@ it("stacks every count under the row's first cell on phones", async () => {
     (button) => button.textContent === "Run",
   );
   await act(async () => run?.click());
+  // React Query hands the report to the page on a later timer tick, so wait
+  // for the table the person sees before reading anything in it.
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector("tbody td:first-child dl"),
+      "the report table shows after Run",
+    ).not.toBeNull(),
+  );
 
   const metricCells = [
     ...document.querySelectorAll("thead th:not(:first-child)"),

@@ -63,7 +63,14 @@ it("asking swaps the ask tray for SAM's working tray, and closing swaps back", a
 
   expect(samBoxes().map((box) => box.tagName)).toEqual(["SECTION"]);
   expect(document.activeElement).toBe(samBoxes()[0]);
-  expect(createSamSession).toHaveBeenCalledTimes(1);
+  // The run loads SAM's server module before it calls it, so the call can land
+  // after act returns.
+  await vi.waitFor(() =>
+    expect(
+      createSamSession,
+      "asking starts one SAM session",
+    ).toHaveBeenCalledTimes(1),
+  );
 
   // Before the run exists, Stop closes.
   await click(
