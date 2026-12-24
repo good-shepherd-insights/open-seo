@@ -331,7 +331,7 @@ function SourceRow({
               <SafeExternalLink
                 url={row.url || `https://${row.domain}`}
                 label={row.title || row.url || row.domain}
-                className="flex items-start gap-1.5 text-sm text-foreground underline underline-offset-4 wrap-anywhere hover:decoration-2"
+                className="flex items-start text-sm text-foreground underline underline-offset-4 wrap-anywhere hover:decoration-2"
               />
               <p className="mt-1 text-xs text-muted-foreground wrap-anywhere">
                 {row.domain}

@@ -132,8 +132,7 @@ export function KeyFileStep({
           <SafeExternalLink
             url={`https://${domain}/${fileName}`}
             label={`https://${domain}/${fileName}`}
-            // The flex users get the icon's 4px from gap-1; this inline link needs a margin.
-            className="inline text-foreground underline underline-offset-2 [&_svg]:ml-1"
+            className="inline text-foreground underline underline-offset-2"
           />
         </Step>
       </ol>

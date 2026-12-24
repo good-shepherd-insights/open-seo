@@ -236,7 +236,7 @@ export function SearchPerformanceDetailSheet({
                   <SafeExternalLink
                     url={selection.key}
                     label={displayKey(selection.key)}
-                    className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+                    className="inline-flex items-center underline-offset-4 hover:underline"
                   />
                 ) : (
                   selection.key
