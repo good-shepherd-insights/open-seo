@@ -10,6 +10,7 @@ import {
   SheetBrand,
 } from "@/client/components/PrintDocument";
 import { SECONDARY_DOMAIN } from "@/shared/branding";
+import { formatCount } from "@/shared/format";
 import { describeIssue, ms } from "@/client/design/audit/auditReportFormat";
 import {
   ISSUE_SEVERITY_ORDER,
@@ -247,9 +248,9 @@ const lengthCell = (value: string | null, low: number, high: number) =>
   !value ? (
     <span className="wrn">none</span>
   ) : value.length < low || value.length > high ? (
-    <span className="wrn">{value.length}</span>
+    <span className="wrn">{formatCount(value.length)}</span>
   ) : (
-    value.length
+    formatCount(value.length)
   );
 const yesNo = (value: boolean | null, flag = true) =>
   value ? "Yes" : flag ? <span className="wrn">No</span> : "No";
@@ -408,12 +409,12 @@ export function SiteAuditReportDocument({
         <div className="kp">
           <Tile
             label="Pages crawled"
-            value={pageCount.toLocaleString("en-US")}
+            value={formatCount(pageCount)}
             sub={
               audit.pathPrefix
                 ? `Subfolder ${audit.pathPrefix}/`
                 : unread
-                  ? `${unread} couldn’t be read`
+                  ? `${formatCount(unread)} couldn’t be read`
                   : "Whole site, none blocked"
             }
           />
@@ -421,21 +422,21 @@ export function SiteAuditReportDocument({
             label="Indexable by Google"
             value={
               <>
-                {indexable.length}
-                <small> of {pages.length}</small>
+                {formatCount(indexable.length)}
+                <small> of {formatCount(pages.length)}</small>
               </>
             }
-            sub={`${pages.length - indexable.length} redirect, error or noindex`}
+            sub={`${formatCount(pages.length - indexable.length)} redirect, error or noindex`}
           />
           <Tile
             label="Issues found"
-            value={totalIssues.toLocaleString("en-US")}
+            value={formatCount(totalIssues)}
             sub={
               <span className="pr">
                 {SEVERITIES.map((s) => (
                   <em key={s} title={SEVL[s]}>
                     <i className="dot" style={{ background: SEVC[s] }} />{" "}
-                    {instances[s].toLocaleString("en-US")}
+                    {formatCount(instances[s])}
                   </em>
                 ))}
               </span>
@@ -490,11 +491,11 @@ export function SiteAuditReportDocument({
               label={`Since ${shortDay(data.previousStartedAt)}`}
               value={
                 <>
-                  <span className="gd">−{fixedCount}</span>{" "}
-                  <span className="bad">+{newCount}</span>
+                  <span className="gd">−{formatCount(fixedCount)}</span>{" "}
+                  <span className="bad">+{formatCount(newCount)}</span>
                 </>
               }
-              sub={`${fixedCount} fixed, ${newCount} new, ${stillCount} still open`}
+              sub={`${formatCount(fixedCount)} fixed, ${formatCount(newCount)} new, ${formatCount(stillCount)} still open`}
             />
           ) : (
             <Tile label="Since the last audit" value={dash} sub="First audit" />
@@ -503,7 +504,7 @@ export function SiteAuditReportDocument({
         <div className="sec">
           <div className="sh">
             <h2>Pages by status</h2>
-            <span className="cap">{pages.length} pages</span>
+            <span className="cap">{formatCount(pages.length)} pages</span>
           </div>
           <div className="stk">
             {statusSegments
@@ -512,21 +513,26 @@ export function SiteAuditReportDocument({
                 <i
                   key={label}
                   style={{ flex: `${count} 0 0`, background: color }}
-                  title={`${label}: ${count}`}
+                  title={`${label}: ${formatCount(count)}`}
                 />
               ))}
           </div>
           <Legend
             items={statusSegments
               .filter(([, count]) => count)
-              .map(([label, count, color]) => [`${label} ${count}`, color])}
+              .map(([label, count, color]) => [
+                `${label} ${formatCount(count)}`,
+                color,
+              ])}
           />
         </div>
         <div className="sec">
           <div className="sh">
             <h2>Issues by severity</h2>
             <span className="cap">
-              {totalIssues} issues on {pagesWith(null)} of {pages.length} pages
+              {formatCount(totalIssues)} issues on{" "}
+              {formatCount(pagesWith(null))} of {formatCount(pages.length)}{" "}
+              pages
             </span>
           </div>
           <div className="bars" style={{ "--lw": "260px" } as CSSProperties}>
@@ -537,7 +543,8 @@ export function SiteAuditReportDocument({
                   <>
                     {SEVL[s]}{" "}
                     <span className="mut">
-                      · {bySeverity(s).length} types, {pagesWith(s)} pages
+                      · {bySeverity(s).length} types,{" "}
+                      {formatCount(pagesWith(s))} pages
                     </span>
                   </>
                 }
@@ -598,11 +605,13 @@ export function SiteAuditReportDocument({
                           {SEVL[row.severity]}
                         </span>
                       </td>
-                      <td className="r">{row.pages}</td>
+                      <td className="r">{formatCount(row.pages)}</td>
                       <td className="mut">
                         <span className="u">
                           {example ? pathOf(example) : "–"}
-                          {row.pages > 1 ? ` +${row.pages - 1}` : ""}
+                          {row.pages > 1
+                            ? ` +${formatCount(row.pages - 1)}`
+                            : ""}
                         </span>
                       </td>
                     </tr>
@@ -641,7 +650,8 @@ export function SiteAuditReportDocument({
         </div>
         <div className="sec">
           <p className="cap">
-            Pages affected by each issue type, {pageCount} pages crawled
+            Pages affected by each issue type, {formatCount(pageCount)} pages
+            crawled
           </p>
           <div className="bars" style={{ "--lw": "250px" } as CSSProperties}>
             {SEVERITIES.map((s) => {
@@ -668,7 +678,9 @@ export function SiteAuditReportDocument({
           <div className="sec">
             <div className="sh">
               <h2>Can search engines use your pages?</h2>
-              <span className="cap">Pages, out of {pages.length}</span>
+              <span className="cap">
+                Pages, out of {formatCount(pages.length)}
+              </span>
             </div>
             <div className="bars" style={{ "--lw": "250px" } as CSSProperties}>
               {healthRows.map(([label, count, color]) => (
@@ -738,9 +750,10 @@ export function SiteAuditReportDocument({
             />
           </div>
           <p className="cap" style={{ marginTop: -12 }}>
-            Google Lighthouse, {testedUrls.length} pages tested (
-            {audit.lighthouseCompleted} tests, {audit.lighthouseFailed} failed).
-            Averages across tested pages.
+            Google Lighthouse, {formatCount(testedUrls.length)} pages tested (
+            {formatCount(audit.lighthouseCompleted)} tests,{" "}
+            {formatCount(audit.lighthouseFailed)} failed). Averages across
+            tested pages.
           </p>
           <div className="sec">
             <div className="sh">
@@ -1021,7 +1034,10 @@ export function SiteAuditReportDocument({
               </div>
               <div
                 className="bars"
-                style={{ gridTemplateColumns: "300px minmax(0,1fr) 44px" }}
+                style={{
+                  gridTemplateColumns:
+                    "300px minmax(0,1fr) minmax(44px,max-content)",
+                }}
               >
                 {speed.causes.slice(0, 8).map((cause) => (
                   <Bar
@@ -1030,7 +1046,7 @@ export function SiteAuditReportDocument({
                     value={cause.pages}
                     max={Math.max(speed.testedPages, 1)}
                     color="#257de0"
-                    label={`${cause.pages} of ${speed.testedPages}`}
+                    label={`${formatCount(cause.pages)} of ${formatCount(speed.testedPages)}`}
                   />
                 ))}
               </div>
@@ -1075,16 +1091,16 @@ export function SiteAuditReportDocument({
             </p>
           </div>
           <div className="kp k4">
-            <Tile label="Issues then" value={totalBefore} />
-            <Tile label="Issues now" value={totalNow} />
+            <Tile label="Issues then" value={formatCount(totalBefore)} />
+            <Tile label="Issues now" value={formatCount(totalNow)} />
             <Tile
               label="Fixed"
-              value={<span className="gd">{fixedCount}</span>}
+              value={<span className="gd">{formatCount(fixedCount)}</span>}
               sub={`${changes.fixed.length} issue types`}
             />
             <Tile
               label="New"
-              value={<span className="bad">{newCount}</span>}
+              value={<span className="bad">{formatCount(newCount)}</span>}
               sub={`${changes.added.length} issue types`}
             />
           </div>
@@ -1093,7 +1109,8 @@ export function SiteAuditReportDocument({
             <div
               className="bars"
               style={{
-                gridTemplateColumns: "90px minmax(0,1fr) 84px",
+                gridTemplateColumns:
+                  "90px minmax(0,1fr) minmax(84px,max-content)",
                 rowGap: 4,
               }}
             >
@@ -1126,7 +1143,7 @@ export function SiteAuditReportDocument({
                   className="v mut"
                   style={{ fontWeight: 400 }}
                 >
-                  {shortDay(previous)} · {row.before}
+                  {shortDay(previous)} · {formatCount(row.before)}
                 </span>,
                 <span
                   key={`${row.severity}-a`}
@@ -1141,7 +1158,7 @@ export function SiteAuditReportDocument({
                   />
                 </span>,
                 <span key={`${row.severity}-av`} className="v">
-                  {shortDay(audit.startedAt)} · {row.now}
+                  {shortDay(audit.startedAt)} · {formatCount(row.now)}
                 </span>,
               ])}
             </div>
@@ -1229,7 +1246,7 @@ export function SiteAuditReportDocument({
                     className={`v ${change > 0 ? "bad" : change < 0 ? "gd" : ""}`}
                     style={{ fontWeight: change ? 500 : 400 }}
                   >
-                    {row.before} → {row.now}
+                    {formatCount(row.before)} → {formatCount(row.now)}
                     {change === 0 ? (
                       <span className="mut"> no change</span>
                     ) : null}
@@ -1272,6 +1289,7 @@ export function SiteAuditReportDocument({
           heads={SEARCH_HEADS}
           rows={pages.map((page) => {
             const ok = isOk(page);
+            const issueCount = issueCounts.get(page.url);
             const status =
               page.fetchClass !== "ok" ? (
                 <span className="mut">Not read</span>
@@ -1298,13 +1316,13 @@ export function SiteAuditReportDocument({
                   No
                 </span>
               ),
-              issueCounts.get(page.url) ?? dash,
+              issueCount === undefined ? dash : formatCount(issueCount),
               page.responseTimeMs !== null ? (
                 <span
                   key="t"
                   className={page.responseTimeMs > 1500 ? "bad" : undefined}
                 >
-                  {page.responseTimeMs.toLocaleString("en-US")}
+                  {formatCount(page.responseTimeMs)}
                 </span>
               ) : (
                 dash
@@ -1334,14 +1352,14 @@ export function SiteAuditReportDocument({
                   none
                 </span>
               ) : (
-                page.crawlDepth
+                formatCount(page.crawlDepth)
               ),
             ];
           })}
         />
         <p className="cap">
           {truncated
-            ? `The first ${pages.length} of ${pageCount} pages, by address. `
+            ? `The first ${formatCount(pages.length)} of ${formatCount(pageCount)} pages, by address. `
             : ""}
           Phone, Comp.: Lighthouse performance (0–100), tested pages only. Title
           10–60 and description 70–160 characters recommended. Clicks deep:
@@ -1376,25 +1394,25 @@ export function SiteAuditReportDocument({
                 key="w"
                 className={orZero(page.wordCount) < 150 ? "wrn" : undefined}
               >
-                {orZero(page.wordCount).toLocaleString("en-US")}
+                {formatCount(orZero(page.wordCount))}
               </span>,
               <span key="h1" className={page.h1Count === 1 ? undefined : "wrn"}>
-                {orZero(page.h1Count)}
+                {formatCount(orZero(page.h1Count))}
               </span>,
-              orZero(page.h2Count),
-              orZero(page.h3Count),
-              orZero(page.h4Count),
-              orZero(page.h5Count),
-              orZero(page.h6Count),
-              orZero(page.imagesTotal),
+              formatCount(orZero(page.h2Count)),
+              formatCount(orZero(page.h3Count)),
+              formatCount(orZero(page.h4Count)),
+              formatCount(orZero(page.h5Count)),
+              formatCount(orZero(page.h6Count)),
+              formatCount(orZero(page.imagesTotal)),
               <span
                 key="alt"
                 className={orZero(page.imagesMissingAlt) ? "wrn" : undefined}
               >
-                {orZero(page.imagesMissingAlt)}
+                {formatCount(orZero(page.imagesMissingAlt))}
               </span>,
-              orZero(page.internalLinkCount),
-              orZero(page.externalLinkCount),
+              formatCount(orZero(page.internalLinkCount)),
+              formatCount(orZero(page.externalLinkCount)),
               yesNo(page.hasStructuredData),
               yesNo(Boolean(page.ogTitle)),
               yesNo(Boolean(page.ogDescription)),
@@ -1444,9 +1462,9 @@ export function SiteAuditReportDocument({
       "Crawl scope",
       audit.pathPrefix ? `Subfolder ${audit.pathPrefix}/` : "Domain",
     ],
-    ["Page limit", audit.maxPages !== null ? String(audit.maxPages) : "–"],
-    ["Read", String(pageCount)],
-    ["Couldn’t be read", String(unread)],
+    ["Page limit", audit.maxPages !== null ? formatCount(audit.maxPages) : "–"],
+    ["Read", formatCount(pageCount)],
+    ["Couldn’t be read", formatCount(unread)],
     ["Render JavaScript", audit.renderJavaScript ? "On" : "Off"],
     [
       "Skipped paths",
@@ -1454,7 +1472,7 @@ export function SiteAuditReportDocument({
     ],
     [
       "Speed tests",
-      `${audit.lighthouseCompleted} worked, ${audit.lighthouseFailed} failed`,
+      `${formatCount(audit.lighthouseCompleted)} worked, ${formatCount(audit.lighthouseFailed)} failed`,
     ],
   ];
   docPages.push({
@@ -1490,8 +1508,8 @@ export function SiteAuditReportDocument({
         )}
         {logTruncated ? (
           <p className="cap">
-            The first {issues.length} of {totalIssues} issues. Every issue is in
-            the Site audit and its export.
+            The first {formatCount(issues.length)} of {formatCount(totalIssues)}{" "}
+            issues. Every issue is in the Site audit and its export.
           </p>
         ) : null}
         <div className="sec keep" style={{ marginTop: 12 }}>

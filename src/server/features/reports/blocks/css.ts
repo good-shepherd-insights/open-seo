@@ -79,7 +79,7 @@ font:14px/var(--lh) Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:va
 .wr .tb thead{display:table-header-group}.wr .tb tr{break-inside:avoid}
 .wr .hm .cell{display:inline-flex;min-width:36px;height:24px;align-items:center;justify-content:center;border-radius:4px;font-style:normal;font-size:12px;font-weight:600}
 .wr .ch{display:block;max-width:100%;height:auto}
-.wr .bars{display:grid;grid-template-columns:var(--lw,200px) minmax(0,1fr) 56px;gap:var(--u) var(--pad);align-items:center;font-size:12.5px}
+.wr .bars{display:grid;grid-template-columns:var(--lw,200px) minmax(0,1fr) minmax(56px,max-content);gap:var(--u) var(--pad);align-items:center;font-size:12.5px}
 .wr .bars .br{display:contents}
 .wr .bars .n{min-width:0;overflow-wrap:anywhere}
 .wr .trk{position:relative;height:16px;display:block;background:#f1f3f5;border-radius:0 4px 4px 0}.wr .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:#84b9f3}
