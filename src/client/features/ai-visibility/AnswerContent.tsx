@@ -175,7 +175,7 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
                         <SafeExternalLink
                           url={source.url}
                           label={source.title || source.url}
-                          className="flex items-start gap-1 break-words text-sm font-medium hover:underline"
+                          className="flex items-start gap-1 wrap-anywhere text-sm font-medium hover:underline"
                         />
                       </div>
                     ))}
