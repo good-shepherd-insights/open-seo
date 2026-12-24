@@ -71,6 +71,12 @@ async function render() {
 }
 const buttons = () => [...document.querySelectorAll("button")];
 const click = () => act(async () => buttons()[0]?.click());
+// React Query hands a mutation's result to the page on a later timer tick, so
+// a test waits for what the person sees before it reads anything else.
+const waitFor = (selector: string, message: string) =>
+  vi.waitFor(() =>
+    expect(document.querySelector(selector), message).not.toBeNull(),
+  );
 
 it("offers one key file download to everyone; the first click creates the key and shows the steps", async () => {
   server.createIndexNowKey.mockImplementation(async () => {
@@ -89,6 +95,7 @@ it("offers one key file download to everyone; the first click creates the key an
   ).toEqual(["Download key file"]);
 
   await click();
+  await waitFor("ol > li", "the key file steps show after the download");
 
   expect(
     server.createIndexNowKey,
@@ -112,6 +119,7 @@ it("a failed key creation downloads nothing, shows the error and lets the person
   await render();
 
   await click();
+  await waitFor("[role=alert]", "a failed creation shows an error");
 
   expect(downloads, "a failed creation downloads nothing").toEqual([]);
   expect(
@@ -122,10 +130,12 @@ it("a failed key creation downloads nothing, shows the error and lets the person
     false,
   );
   await click();
-  expect(
-    server.createIndexNowKey,
-    "a second try calls the server again",
-  ).toHaveBeenCalledTimes(2);
+  await vi.waitFor(() =>
+    expect(
+      server.createIndexNowKey,
+      "a second try calls the server again",
+    ).toHaveBeenCalledTimes(2),
+  );
 });
 
 it("someone who can't manage integrations sees the hint in the tray instead of the button", async () => {
