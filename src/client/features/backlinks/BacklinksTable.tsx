@@ -1,5 +1,11 @@
 import { useMemo } from "react";
-import type { OnChangeFn, Row, SortingState } from "@tanstack/react-table";
+import {
+  flexRender,
+  type CellContext,
+  type OnChangeFn,
+  type Row,
+  type SortingState,
+} from "@tanstack/react-table";
 import {
   DataTable,
   makeSelectionColumn,
@@ -122,22 +128,30 @@ export function BacklinksTable({
   expansion: BacklinksDomainExpansion | null;
 }) {
   const selectAnchorRef = useSelectionAnchor();
-  const columns = useMemo(
-    () =>
-      [
-        makeSelectionColumn<BacklinksDisplayRow>(selectAnchorRef, (row) =>
-          row.original.kind === "link"
-            ? `Select ${row.original.row.urlFrom ?? row.original.row.domainFrom ?? "link"}`
-            : "Select row",
-        ),
-        ...buildBacklinksColumns(domainRatings, expansion?.toggleDomain),
-      ].map((column) => ({
-        ...column,
-        // Tints a domain's expanded links and its status row.
-        meta: { ...column.meta, cellClassName: tintExpandedRow },
-      })),
-    [domainRatings, expansion?.toggleDomain, selectAnchorRef],
-  );
+  const columns = useMemo(() => {
+    const select = makeSelectionColumn<BacklinksDisplayRow>(
+      selectAnchorRef,
+      (row) =>
+        row.original.kind === "link"
+          ? `Select ${row.original.row.urlFrom ?? row.original.row.domainFrom ?? "link"}`
+          : "Select row",
+    );
+    return [
+      {
+        ...select,
+        // A status row can't be selected; a disabled checkbox there does nothing.
+        cell: (context: CellContext<BacklinksDisplayRow, unknown>) =>
+          context.row.original.kind === "link"
+            ? flexRender(select.cell, context)
+            : null,
+      },
+      ...buildBacklinksColumns(domainRatings, expansion?.toggleDomain),
+    ].map((column) => ({
+      ...column,
+      // Tints a domain's expanded links and its status row.
+      meta: { ...column.meta, cellClassName: tintExpandedRow },
+    }));
+  }, [domainRatings, expansion?.toggleDomain, selectAnchorRef]);
   const displayRows = useMemo(
     () => buildDisplayRows(rows, expansion),
     [rows, expansion],
@@ -177,6 +191,7 @@ export function BacklinksTable({
     <DataTable
       table={table}
       empty={{ title: "No backlinks found for this target." }}
+      stackAt="xl"
       footer={
         <>
           {footer}

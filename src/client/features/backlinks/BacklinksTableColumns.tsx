@@ -6,6 +6,7 @@ import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Spinner } from "@/client/components/ui/spinner";
+import { STACK, STACKED_FULL } from "@/client/components/table/stacked";
 import type { BacklinksRow } from "./backlinksPageTypes";
 import type { BacklinksRowsSortField } from "@/types/schemas/backlinks";
 import {
@@ -59,7 +60,8 @@ function BacklinksSourceLink({
 
 function BacklinkFlags({ row }: { row: BacklinksRow }) {
   return (
-    <div className="flex flex-wrap gap-1">
+    // With no flags the div is empty; the stacked list then shows the dash.
+    <div className="flex flex-wrap gap-1 max-xl:empty:before:content-['-']">
       {row.isLost ? <Badge variant="destructive">Lost</Badge> : null}
       {row.isBroken ? <Badge variant="warning">Broken</Badge> : null}
       {row.isDofollow === false ? (
@@ -69,6 +71,85 @@ function BacklinkFlags({ row }: { row: BacklinksRow }) {
         <Badge variant="outline">{row.linksCount} links</Badge>
       ) : null}
     </div>
+  );
+}
+
+// Below xl the other columns stack under the source instead of squeezing it
+// beside eight columns.
+const stacked = { hiddenWhenStacked: true } as const;
+
+function targetLink(row: BacklinksRow) {
+  return row.urlTo ? (
+    <BacklinksSourceLink url={row.urlTo} maxLength={40} />
+  ) : (
+    "-"
+  );
+}
+
+function spamText(row: BacklinksRow) {
+  return row.spamScore != null ? (
+    Math.round(row.spamScore)
+  ) : (
+    <span title="Spam score unknown">-</span>
+  );
+}
+
+function drText(ratings: DomainRatings, row: BacklinksRow) {
+  const domain = row.domainFrom?.replace(/^www\./, "");
+  const dr = domain ? (ratings[domain] ?? null) : null;
+  return dr == null ? "-" : formatDecimal(dr);
+}
+
+function Seen({ row }: { row: BacklinksRow }) {
+  return (
+    <>
+      <div>{formatCompactDate(row.firstSeen)}</div>
+      {row.lastSeen ? (
+        <div className="text-xs text-muted-foreground">
+          Last {formatCompactDate(row.lastSeen)}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function StackedValues({
+  row,
+  ratings,
+}: {
+  row: BacklinksRow;
+  ratings: DomainRatings | null;
+}) {
+  return (
+    <dl className={STACK.xl.list}>
+      <dt>Target</dt>
+      <dd className={STACKED_FULL}>{targetLink(row)}</dd>
+      <dt>Anchor</dt>
+      <dd className="wrap-anywhere">
+        {row.anchor || "No anchor text"}
+        {row.itemType ? <div>{row.itemType}</div> : null}
+      </dd>
+      <dt>Flags</dt>
+      <dd>
+        <BacklinkFlags row={row} />
+      </dd>
+      <dt>Link</dt>
+      <dd className="tabular-nums">{formatNumber(row.rank)}</dd>
+      <dt>DA</dt>
+      <dd className="tabular-nums">{formatNumber(row.domainFromRank)}</dd>
+      {ratings ? (
+        <>
+          <dt>Ahrefs DR</dt>
+          <dd className="tabular-nums">{drText(ratings, row)}</dd>
+        </>
+      ) : null}
+      <dt>Spam</dt>
+      <dd className="tabular-nums">{spamText(row)}</dd>
+      <dt>First Seen</dt>
+      <dd>
+        <Seen row={row} />
+      </dd>
+    </dl>
   );
 }
 
@@ -82,7 +163,9 @@ function StatusCell({ status }: { status: "loading" | "error" | "empty" }) {
     );
   }
   return (
-    <span className="pl-6 text-sm text-muted-foreground">
+    // Block, so a wrapped line keeps the inset; 26px lines up with the domain
+    // name after its toggle (24px button, -4px margin, 6px gap).
+    <span className="block pl-6.5 text-sm text-muted-foreground">
       {status === "error"
         ? "Couldn't load this domain's links."
         : "No other links from this domain."}
@@ -93,9 +176,11 @@ function StatusCell({ status }: { status: "loading" | "error" | "empty" }) {
 function SourceCell({
   displayRow,
   onToggleDomain,
+  ratings,
 }: {
   displayRow: BacklinksDisplayRow;
   onToggleDomain?: (domain: string) => void;
+  ratings: DomainRatings | null;
 }) {
   if (displayRow.kind === "status") {
     return <StatusCell status={displayRow.status} />;
@@ -110,6 +195,7 @@ function SourceCell({
         ) : (
           <span className="text-muted-foreground">-</span>
         )}
+        <StackedValues row={row} ratings={ratings} />
       </div>
     );
   }
@@ -136,6 +222,7 @@ function SourceCell({
         {row.urlFrom ? (
           <BacklinksSourceLink url={row.urlFrom} maxLength={48} muted />
         ) : null}
+        <StackedValues row={row} ratings={ratings} />
       </div>
     </div>
   );
@@ -150,6 +237,7 @@ function linkCell(
 }
 
 function buildBaseColumns(
+  ratings: DomainRatings | null,
   onToggleDomain?: (domain: string) => void,
 ): ColumnDef<BacklinksDisplayRow>[] {
   return [
@@ -159,7 +247,11 @@ function buildBaseColumns(
       header: () => <HelpLabel label="Source" helpText="Page linking to you" />,
       meta: { headerClassName: "min-w-[200px]" },
       cell: ({ row }) => (
-        <SourceCell displayRow={row.original} onToggleDomain={onToggleDomain} />
+        <SourceCell
+          displayRow={row.original}
+          onToggleDomain={onToggleDomain}
+          ratings={ratings}
+        />
       ),
     },
     {
@@ -168,15 +260,9 @@ function buildBaseColumns(
       header: () => (
         <HelpLabel label="Target" helpText="Destination on your site" />
       ),
-      meta: { headerClassName: "min-w-[180px]" },
+      meta: { ...stacked, headerClassName: "min-w-[180px]" },
       cell: linkCell((row) => (
-        <div className="wrap-anywhere">
-          {row.urlTo ? (
-            <BacklinksSourceLink url={row.urlTo} maxLength={40} />
-          ) : (
-            "-"
-          )}
-        </div>
+        <div className="wrap-anywhere">{targetLink(row)}</div>
       )),
     },
     {
@@ -185,7 +271,7 @@ function buildBaseColumns(
       header: () => (
         <HelpLabel label="Anchor" helpText="Text or format of the link" />
       ),
-      meta: { headerClassName: "min-w-[150px]" },
+      meta: { ...stacked, headerClassName: "min-w-[150px]" },
       cell: linkCell((row) => (
         <div className="space-y-0.5 wrap-anywhere">
           <span className="text-sm">{row.anchor || "No anchor text"}</span>
@@ -204,7 +290,7 @@ function buildBaseColumns(
           helpText="Special backlink attributes, such as lost, broken, nofollow, or multiple links from the same source."
         />
       ),
-      meta: { headerClassName: "min-w-[110px]" },
+      meta: { ...stacked, headerClassName: "min-w-[110px]" },
       cell: linkCell((row) => <BacklinkFlags row={row} />),
     },
     {
@@ -220,6 +306,7 @@ function buildBaseColumns(
         />
       ),
       sortDescFirst: true,
+      meta: stacked,
       cell: linkCell((row) => (
         <div className="text-right tabular-nums text-sm">
           {formatNumber(row.rank)}
@@ -239,6 +326,7 @@ function buildBaseColumns(
         />
       ),
       sortDescFirst: true,
+      meta: stacked,
       cell: linkCell((row) => (
         <div className="text-right tabular-nums text-sm">
           {formatNumber(row.domainFromRank)}
@@ -258,18 +346,10 @@ function buildBaseColumns(
         />
       ),
       sortDescFirst: true,
-      cell: linkCell((row) => {
-        const value = row.spamScore;
-        return (
-          <div className="text-right tabular-nums text-sm">
-            {value != null ? (
-              Math.round(value)
-            ) : (
-              <span title="Spam score unknown">-</span>
-            )}
-          </div>
-        );
-      }),
+      meta: stacked,
+      cell: linkCell((row) => (
+        <div className="text-right tabular-nums text-sm">{spamText(row)}</div>
+      )),
     },
     {
       id: "firstSeen" satisfies BacklinksRowsSortField,
@@ -283,14 +363,10 @@ function buildBaseColumns(
         />
       ),
       sortDescFirst: true,
+      meta: stacked,
       cell: linkCell((row) => (
         <div className="whitespace-nowrap text-sm">
-          <div>{formatCompactDate(row.firstSeen)}</div>
-          {row.lastSeen ? (
-            <div className="text-xs text-muted-foreground">
-              Last {formatCompactDate(row.lastSeen)}
-            </div>
-          ) : null}
+          <Seen row={row} />
         </div>
       )),
     },
@@ -306,7 +382,7 @@ export function buildBacklinksColumns(
   domainRatings: DomainRatings | null,
   onToggleDomain?: (domain: string) => void,
 ): ColumnDef<BacklinksDisplayRow>[] {
-  const baseColumns = buildBaseColumns(onToggleDomain);
+  const baseColumns = buildBaseColumns(domainRatings, onToggleDomain);
   if (!domainRatings) return baseColumns;
 
   const ratings = domainRatings;
@@ -321,15 +397,12 @@ export function buildBacklinksColumns(
         />
       </span>
     ),
-    cell: linkCell((row) => {
-      const domain = row.domainFrom?.replace(/^www\./, "");
-      const dr = domain ? (ratings[domain] ?? null) : null;
-      return (
-        <div className="text-right tabular-nums text-sm">
-          {dr == null ? "-" : formatDecimal(dr)}
-        </div>
-      );
-    }),
+    meta: stacked,
+    cell: linkCell((row) => (
+      <div className="text-right tabular-nums text-sm">
+        {drText(ratings, row)}
+      </div>
+    )),
   };
 
   const insertAt =

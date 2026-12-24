@@ -37,6 +37,14 @@ export const STACK = {
     inset: "max-lg:pr-4",
     loadingSelect: "max-lg:w-px",
   },
+  xl: {
+    column: "hidden xl:table-cell",
+    list: `${LIST} xl:hidden`,
+    sortRow: "xl:hidden",
+    select: "max-xl:pt-2.5 max-xl:align-top",
+    inset: "max-xl:pr-4",
+    loadingSelect: "max-xl:w-px",
+  },
 } as const;
 // A stacked value too long for the value column, such as a page address: it
 // gets its own full-width line under its label and breaks anywhere.

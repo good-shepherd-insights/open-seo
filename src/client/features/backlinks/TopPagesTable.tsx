@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
 import type { OnChangeFn, SortingState } from "@tanstack/react-table";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
@@ -8,86 +9,95 @@ import {
 } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { HelpLabel } from "@/client/components/HelpLabel";
+import { STACK } from "@/client/components/table/stacked";
 import type { TopPageRow } from "./backlinksPageTypes";
 import type { TopPagesSortField } from "@/types/schemas/backlinks";
 import { formatNumber } from "./backlinksPageUtils";
 
 const columnHelper = createColumnHelper<TopPageRow>();
 
-// Column ids map to server-side sort fields; sorting re-queries DataForSEO
-// across all pages, not just the loaded page of results.
+// Each number is a table column and, below lg, a line under the address.
+const metrics = [
+  {
+    id: "backlinks",
+    label: "Backlinks",
+    helpText: "Total backlinks pointing to this page.",
+  },
+  {
+    id: "referringDomains",
+    label: "Referring Domains",
+    helpText: "Unique domains linking to this page.",
+  },
+  {
+    id: "rank",
+    label: "Rank",
+    helpText: "Authority score for this target page.",
+  },
+  {
+    id: "brokenBacklinks",
+    label: "Broken Backlinks",
+    helpText: "Backlinks pointing here that are currently broken.",
+  },
+] as const satisfies readonly {
+  id: TopPagesSortField & keyof TopPageRow;
+  label: string;
+  helpText: string;
+}[];
+
+// Sorting reorders the saved rows (useBacklinksPageData); it never buys a new run.
 const columns = [
   columnHelper.accessor("page", {
     id: "page",
     enableSorting: false,
-    meta: { cellClassName: "min-w-80" },
+    meta: { cellClassName: "lg:min-w-80" },
     header: () => (
       <HelpLabel
         label="Page"
         helpText="Page on the target site receiving backlinks."
       />
     ),
-    cell: ({ getValue }) => {
+    cell: ({ getValue, row }) => {
       const page = getValue();
-      return page ? (
-        <SafeExternalLink
-          url={page}
-          label={page}
-          className="inline-flex items-center gap-1 wrap-anywhere underline-offset-4 hover:underline"
-        />
-      ) : (
-        "-"
+      return (
+        <>
+          {page ? (
+            <SafeExternalLink
+              url={page}
+              label={page}
+              className="inline-flex items-center gap-1 wrap-anywhere underline-offset-4 hover:underline"
+            />
+          ) : (
+            "-"
+          )}
+          <dl className={STACK.lg.list}>
+            {metrics.map((metric) => (
+              <Fragment key={metric.id}>
+                <dt>{metric.label}</dt>
+                <dd className="tabular-nums">
+                  {formatNumber(row.original[metric.id])}
+                </dd>
+              </Fragment>
+            ))}
+          </dl>
+        </>
       );
     },
   }),
-  columnHelper.accessor("backlinks", {
-    id: "backlinks" satisfies TopPagesSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Backlinks"
-        helpText="Total backlinks pointing to this page."
-      />
-    ),
-    cell: ({ getValue }) => formatNumber(getValue()),
-    sortDescFirst: true,
-  }),
-  columnHelper.accessor("referringDomains", {
-    id: "referringDomains" satisfies TopPagesSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Referring Domains"
-        helpText="Unique domains linking to this page."
-      />
-    ),
-    cell: ({ getValue }) => formatNumber(getValue()),
-    sortDescFirst: true,
-  }),
-  columnHelper.accessor("rank", {
-    id: "rank" satisfies TopPagesSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Rank"
-        helpText="Authority score for this target page."
-      />
-    ),
-    cell: ({ getValue }) => formatNumber(getValue()),
-    sortDescFirst: true,
-  }),
-  columnHelper.accessor("brokenBacklinks", {
-    id: "brokenBacklinks" satisfies TopPagesSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Broken Backlinks"
-        helpText="Backlinks pointing here that are currently broken."
-      />
-    ),
-    cell: ({ getValue }) => formatNumber(getValue()),
-    sortDescFirst: true,
-  }),
+  ...metrics.map((metric) =>
+    columnHelper.accessor((row) => row[metric.id], {
+      id: metric.id,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={metric.label}
+          helpText={metric.helpText}
+        />
+      ),
+      cell: ({ getValue }) => formatNumber(getValue()),
+      sortDescFirst: true,
+      meta: { hiddenWhenStacked: true },
+    }),
+  ),
 ];
 
 export function TopPagesTable({
@@ -112,6 +122,7 @@ export function TopPagesTable({
     <DataTable
       table={table}
       empty={{ title: "No top pages found for this target." }}
+      stackAt="lg"
       {...frame}
     />
   );

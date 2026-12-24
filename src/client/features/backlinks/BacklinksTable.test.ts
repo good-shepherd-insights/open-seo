@@ -27,5 +27,8 @@ it("distinguishes zero from missing spam scores without changing boundary values
     .map((_, row) => $(row).find("td").eq(7).text())
     .get();
   expect(scores).toEqual(["-", "-", "0", "39", "40"]);
-  expect($("[title='Spam score unknown']")).toHaveLength(2);
+  // The Spam column's cells; the narrow-screen list repeats each value.
+  expect(
+    $("tbody tr td:nth-child(8) [title='Spam score unknown']"),
+  ).toHaveLength(2);
 });

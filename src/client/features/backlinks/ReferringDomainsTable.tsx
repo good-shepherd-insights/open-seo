@@ -11,6 +11,7 @@ import {
 } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { HelpLabel } from "@/client/components/HelpLabel";
+import { STACK } from "@/client/components/table/stacked";
 import type { ReferringDomainRow } from "./backlinksPageTypes";
 import type { ReferringDomainsSortField } from "@/types/schemas/backlinks";
 import {
@@ -26,9 +27,28 @@ import {
 } from "./DisavowSelection";
 
 const columnHelper = createColumnHelper<ReferringDomainRow>();
+// Below lg the numbers stack under the domain instead of squeezing it beside
+// seven columns.
+const stacked = { hiddenWhenStacked: true } as const;
 
-const baseColumns = [
-  columnHelper.accessor("domain", {
+function drText(ratings: DomainRatings, domain: string | null) {
+  const dr = domain ? (ratings[domain] ?? null) : null;
+  return dr == null ? "-" : formatDecimal(dr);
+}
+
+function issues(row: ReferringDomainRow) {
+  return (
+    <>
+      <div>Broken links: {formatNumber(row.brokenBacklinks)}</div>
+      <div className="text-muted-foreground">
+        Broken pages: {formatNumber(row.brokenPages)}
+      </div>
+    </>
+  );
+}
+
+function domainColumn(ratings: DomainRatings | null) {
+  return columnHelper.accessor("domain", {
     id: "domain" satisfies ReferringDomainsSortField,
     meta: { cellClassName: "font-medium wrap-anywhere" },
     header: ({ column }) => (
@@ -38,18 +58,49 @@ const baseColumns = [
         helpText="The referring site linking to your target."
       />
     ),
-    cell: ({ getValue }) => {
+    cell: ({ getValue, row }) => {
       const domain = getValue();
-      if (!domain) return "-";
+      const values = row.original;
       return (
-        <SafeExternalLink
-          url={getDomainWebsiteHref(domain)}
-          label={domain}
-          className="inline-flex items-center gap-1 wrap-anywhere text-foreground underline underline-offset-4 hover:decoration-2"
-        />
+        <>
+          {domain ? (
+            <SafeExternalLink
+              url={getDomainWebsiteHref(domain)}
+              label={domain}
+              className="inline-flex items-center gap-1 wrap-anywhere text-foreground underline underline-offset-4 hover:decoration-2"
+            />
+          ) : (
+            "-"
+          )}
+          <dl className={STACK.lg.list}>
+            <dt>Backlinks</dt>
+            <dd className="tabular-nums">{formatNumber(values.backlinks)}</dd>
+            <dt>Referring Pages</dt>
+            <dd className="tabular-nums">
+              {formatNumber(values.referringPages)}
+            </dd>
+            <dt>Rank</dt>
+            <dd className="tabular-nums">{formatNumber(values.rank)}</dd>
+            {ratings ? (
+              <>
+                <dt>Ahrefs DR</dt>
+                <dd className="tabular-nums">{drText(ratings, domain)}</dd>
+              </>
+            ) : null}
+            <dt>Spam</dt>
+            <dd className="tabular-nums">{formatDecimal(values.spamScore)}</dd>
+            <dt>First Seen</dt>
+            <dd>{formatCompactDate(values.firstSeen)}</dd>
+            <dt>Issues</dt>
+            <dd>{issues(values)}</dd>
+          </dl>
+        </>
       );
     },
-  }),
+  });
+}
+
+const baseColumns = [
   columnHelper.accessor("backlinks", {
     id: "backlinks" satisfies ReferringDomainsSortField,
     header: ({ column }) => (
@@ -61,6 +112,7 @@ const baseColumns = [
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
     sortDescFirst: true,
+    meta: stacked,
   }),
   columnHelper.accessor("referringPages", {
     id: "referringPages" satisfies ReferringDomainsSortField,
@@ -73,6 +125,7 @@ const baseColumns = [
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
     sortDescFirst: true,
+    meta: stacked,
   }),
   columnHelper.accessor("rank", {
     id: "rank" satisfies ReferringDomainsSortField,
@@ -85,6 +138,7 @@ const baseColumns = [
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
     sortDescFirst: true,
+    meta: stacked,
   }),
   columnHelper.accessor("spamScore", {
     id: "spamScore" satisfies ReferringDomainsSortField,
@@ -97,6 +151,7 @@ const baseColumns = [
     ),
     cell: ({ getValue }) => formatDecimal(getValue()),
     sortDescFirst: true,
+    meta: stacked,
   }),
   columnHelper.accessor("firstSeen", {
     id: "firstSeen" satisfies ReferringDomainsSortField,
@@ -109,6 +164,7 @@ const baseColumns = [
     ),
     cell: ({ getValue }) => formatCompactDate(getValue()),
     sortDescFirst: true,
+    meta: { ...stacked, cellClassName: "whitespace-nowrap" },
   }),
   columnHelper.accessor("brokenBacklinks", {
     id: "brokenBacklinks" satisfies ReferringDomainsSortField,
@@ -120,14 +176,10 @@ const baseColumns = [
       />
     ),
     cell: ({ row }) => (
-      <div className="text-sm">
-        <div>Broken links: {formatNumber(row.original.brokenBacklinks)}</div>
-        <div className="text-muted-foreground">
-          Broken pages: {formatNumber(row.original.brokenPages)}
-        </div>
-      </div>
+      <div className="text-sm whitespace-nowrap">{issues(row.original)}</div>
     ),
     sortDescFirst: true,
+    meta: stacked,
   }),
 ];
 
@@ -137,7 +189,8 @@ const baseColumns = [
  * otherwise it stays hidden. DR is loaded client-side from Ahrefs.
  */
 function buildReferringDomainColumns(domainRatings: DomainRatings | null) {
-  if (!domainRatings) return baseColumns;
+  const domain = domainColumn(domainRatings);
+  if (!domainRatings) return [domain, ...baseColumns];
 
   const ratings = domainRatings;
   const drColumn = columnHelper.display({
@@ -148,15 +201,13 @@ function buildReferringDomainColumns(domainRatings: DomainRatings | null) {
         helpText="Ahrefs Domain Rating (0-100) for this referring domain."
       />
     ),
-    cell: ({ row }) => {
-      const domain = row.original.domain;
-      const dr = domain ? (ratings[domain] ?? null) : null;
-      return dr == null ? "-" : formatDecimal(dr);
-    },
+    cell: ({ row }) => drText(ratings, row.original.domain),
+    meta: stacked,
   });
 
   const insertAt = baseColumns.findIndex((column) => column.id === "rank") + 1;
   return [
+    domain,
     ...baseColumns.slice(0, insertAt),
     drColumn,
     ...baseColumns.slice(insertAt),
@@ -226,6 +277,7 @@ export function ReferringDomainsTable({
     <DataTable
       table={table}
       empty={{ title: "No referring domains found for this target." }}
+      stackAt="lg"
       footer={
         <>
           {footer}
