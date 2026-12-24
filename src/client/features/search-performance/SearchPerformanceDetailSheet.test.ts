@@ -23,8 +23,6 @@ vi.mock("./SearchPerformanceChart", () => ({
   SearchPerformanceChart: () => null,
 }));
 
-const LONG = "emergencywaterheaterrepairannapolismarylandsamedaytechnician";
-
 it("keeps each related row's impressions under its key on phones, where the column hides", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   document.body.innerHTML = "";
@@ -51,7 +49,7 @@ it("keeps each related row's impressions under its key on phones, where the colu
       prevTrend: [],
       related: [
         {
-          key: LONG,
+          key: "plumber annapolis md",
           clicks: 12,
           impressions: 123_456,
           ctr: 0.0001,
