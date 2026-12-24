@@ -15,7 +15,7 @@ export function PageScroll({ children }: { children: ReactNode }) {
   useLayoutEffect(() => hold(0), [pathname]);
   return (
     <div
-      className="relative min-h-0 min-w-0 flex-1 overflow-auto [scrollbar-gutter:stable_both-edges]"
+      className="relative min-h-0 min-w-0 flex-1 overflow-auto [scrollbar-gutter:stable_both-edges] has-[[data-bulk-bar]]:pb-44 sm:has-[[data-bulk-bar]]:pb-20"
       onScroll={({ target, currentTarget }) => {
         if (target !== currentTarget) return;
         const { scrollTop, clientHeight } = currentTarget;
