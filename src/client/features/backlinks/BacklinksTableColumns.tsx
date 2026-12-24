@@ -152,9 +152,6 @@ function linkCell(
 function buildBaseColumns(
   onToggleDomain?: (domain: string) => void,
 ): ColumnDef<BacklinksDisplayRow>[] {
-  // Sortable column ids ("rank", "domainRank", "spamScore", "firstSeen") map
-  // to server-side sort fields — sorting re-queries DataForSEO across the
-  // full backlink profile, not just the loaded page.
   return [
     {
       id: "source",
@@ -303,8 +300,7 @@ function buildBaseColumns(
 /**
  * Columns for the backlinks table. When `domainRatings` is provided (the user
  * clicked "Ahrefs DR"), an Ahrefs DR column is inserted after DA; otherwise it
- * stays hidden. DR is loaded client-side from Ahrefs, so it can't participate
- * in server-side sorting.
+ * stays hidden. DR is loaded client-side from Ahrefs.
  */
 export function buildBacklinksColumns(
   domainRatings: DomainRatings | null,

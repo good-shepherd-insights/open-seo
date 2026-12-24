@@ -37,9 +37,10 @@ function loadFromStorage<T extends FilterValues>(tab: string, fallback: T): T {
       }
     }
 
-    // Filters persisted before the server-side-filtering change had no
-    // condition budget; values over the DataForSEO cap would fail every
-    // query on load, so start fresh instead.
+    // The filter panel never applies more conditions than this (Apply is
+    // disabled over its limit), so a stored set above it was saved before that
+    // limit existed. Start fresh rather than restore filters the panel itself
+    // would refuse to apply.
     if (countFilterConditions(result) > MAX_DATAFORSEO_FILTER_CONDITIONS) {
       return fallbackClone;
     }

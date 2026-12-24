@@ -27,8 +27,6 @@ import {
 
 const columnHelper = createColumnHelper<ReferringDomainRow>();
 
-// Column ids map to server-side sort fields; sorting re-queries DataForSEO
-// across all referring domains, not just the loaded page.
 const baseColumns = [
   columnHelper.accessor("domain", {
     id: "domain" satisfies ReferringDomainsSortField,
@@ -136,8 +134,7 @@ const baseColumns = [
 /**
  * Columns for the referring domains table. When `domainRatings` is provided
  * (the user clicked "Ahrefs DR"), an Ahrefs DR column is inserted after Rank;
- * otherwise it stays hidden. DR is loaded client-side from Ahrefs, so it can't
- * participate in server-side sorting.
+ * otherwise it stays hidden. DR is loaded client-side from Ahrefs.
  */
 function buildReferringDomainColumns(domainRatings: DomainRatings | null) {
   if (!domainRatings) return baseColumns;

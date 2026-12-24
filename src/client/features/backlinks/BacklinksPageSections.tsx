@@ -280,7 +280,8 @@ export function BacklinksResultsCard({
             activeTab={activeTab}
             filters={filters}
             onApplied={() => onPageChange(1)}
-            // Restored filters are also checked before the query can run.
+            // This view's Apply limit: a subfolder scope and hidden spam each
+            // take condition slots out of the 8.
             maxConditions={backlinksFilterConditionLimit(
               scope,
               activeTab === "backlinks" && hideSpam,

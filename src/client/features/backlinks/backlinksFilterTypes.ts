@@ -126,9 +126,10 @@ export function backlinksFilterConditionLimit(
 }
 
 /**
- * Mirrors how the server translates filters to DataForSEO conditions: each
- * include/exclude term is one condition, every other non-empty field is one.
- * Used to enforce DataForSEO's per-request condition budget before applying.
+ * Counts conditions the way the server builds them for DataForSEO
+ * (backlinksApiFilters): each include/exclude term is one, every other
+ * non-empty field is one. The panel caps on it, though table filters only
+ * narrow the saved rows and never reach DataForSEO.
  */
 export function countFilterConditions(values: Record<string, string>): number {
   let n = 0;
