@@ -89,9 +89,22 @@ export function DeviceRankCell({
     );
   }
 
-  // First check — no previous data
+  // First check — no previous data. Invisible "before →" placeholders put the lone
+  // pill in the badge column at the badge's size; below lg the row stacks into a list
+  // with no column to line up with. align-middle here and on old → new: an inline-flex
+  // box takes its baseline from the empty first span, which sat this pill 2px low.
   if (previousPosition === null) {
-    return <span className="tabular-nums">{position}</span>;
+    return (
+      <span className="inline-flex items-center gap-1.5 align-middle">
+        <span className="w-6 max-lg:hidden" aria-hidden />
+        <span aria-hidden className="opacity-0 max-lg:hidden">
+          →
+        </span>
+        <span className="rounded-full bg-muted px-2 py-0.5 tabular-nums text-xs font-semibold text-muted-foreground">
+          {position}
+        </span>
+      </span>
+    );
   }
 
   // Both exist — show old → new with colored badge
@@ -101,7 +114,7 @@ export function DeviceRankCell({
   if (change < 0) badgeClass = "bg-(--pill-failed-bg) text-(--pill-failed-fg)";
 
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-1.5 align-middle">
       <span className="w-6 text-right tabular-nums text-xs text-muted-foreground">
         {previousPosition}
       </span>

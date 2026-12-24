@@ -85,13 +85,14 @@ export function KeywordTrendHistoryTable({
               // Invisible placeholders matching the "before → after"
               // layout so the lone pill lines up under the position
               // badge column instead of floating; the stacked list
-              // below sm has no column to line up with.
-              <span className="inline-flex items-center gap-1.5">
+              // below sm has no column to line up with. The pill and
+              // align-middle match DeviceRankCell's first check.
+              <span className="inline-flex items-center gap-1.5 align-middle">
                 <span className="w-6 max-sm:hidden" aria-hidden />
                 <span aria-hidden className="opacity-0 max-sm:hidden">
                   →
                 </span>
-                <span className="rounded bg-muted px-1.5 py-0.5 tabular-nums text-xs font-semibold text-muted-foreground">
+                <span className="rounded-full bg-muted px-2 py-0.5 tabular-nums text-xs font-semibold text-muted-foreground">
                   {r.position}
                 </span>
               </span>
