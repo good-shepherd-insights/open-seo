@@ -118,7 +118,7 @@ export function AgentWalletSettings() {
                     const cells = [
                       [
                         "Wallet",
-                        "font-mono",
+                        "font-mono whitespace-nowrap",
                         `${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}`,
                       ],
                       [
@@ -130,7 +130,7 @@ export function AgentWalletSettings() {
                       ],
                       [
                         "Spent",
-                        "",
+                        "whitespace-nowrap",
                         formatUsd(wallet.spentUsd) +
                           (wallet.spendCapUsd == null
                             ? ""
