@@ -89,8 +89,8 @@ export function LocalPointResults({
                 >
                   <TableCell className="tabular-nums">{result.rank}</TableCell>
                   <TableCell>
-                    <p className="font-medium">{result.title}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="font-medium wrap-anywhere">{result.title}</p>
+                    <p className="text-xs wrap-anywhere text-muted-foreground">
                       {result.address}
                     </p>
                   </TableCell>
@@ -100,9 +100,11 @@ export function LocalPointResults({
                         ? "—"
                         : `${formatRating(result.rating)} ★`}
                     </p>
-                    <p className="text-muted-foreground">
-                      {result.reviews?.toLocaleString() ?? "—"}
-                    </p>
+                    {result.reviews != null ? (
+                      <p className="text-muted-foreground">
+                        {result.reviews.toLocaleString()}
+                      </p>
+                    ) : null}
                   </TableCell>
                 </TableRow>
               ))}
