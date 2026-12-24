@@ -76,9 +76,11 @@ function Overview({
       className="gap-4 px-5 pt-4 pb-5 text-[15px]"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="text-lg font-medium break-all">{data.displayTarget}</h2>
+        <h2 className="text-lg font-medium wrap-anywhere">
+          {data.displayTarget}
+        </h2>
         <Badge variant="outline">{RESEARCH_SCOPE_LABELS[data.scope]}</Badge>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           <SavedStamp
             savedAt={data.fetchedAt}
             queryKeys={[
